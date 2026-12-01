@@ -1,5 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/chess", "destination": "/chess.html" }
-  ]
-}
