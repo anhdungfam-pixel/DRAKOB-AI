@@ -7034,6 +7034,22 @@ document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.
 window.dkChess={open,url:URL_};
 })();
 </script>
+<script id=dkblast>
+/* DRAKOB · Block Blast AI: mở trang /blockblast trong tab mới */
+(function(){'use strict';
+const URL_='/blockblast';
+function open(){try{if(innerWidth<760)document.querySelector('#sb').classList.add('off')}catch(e){}const w=window.open(URL_,'_blank');if(!w){try{toast('Trình duyệt chặn tab mới. Hãy cho phép cửa sổ bật lên hoặc mở '+location.origin+URL_)}catch(e){}}}
+let tries=0;
+function mount(){if(document.getElementById('bbbtn'))return true;const a=document.getElementById('chbtn')||document.getElementById('lybtn')||(tries>25?(document.getElementById('vobtn')||document.getElementById('gsbtn')||document.getElementById('upbtn')):null);if(!a)return false;
+ const n=document.createElement('button');n.className='sbtn';n.id='bbbtn';n.style.cssText='display:flex;align-items:center;gap:8px';n.title='Mở Block Blast AI trong tab mới (Alt+Shift+P)';
+ n.innerHTML='<svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><rect x=3.5 y=3.5 width=7 height=7 rx=1.5 /><rect x=13.5 y=3.5 width=7 height=7 rx=1.5 /><rect x=3.5 y=13.5 width=7 height=7 rx=1.5 /><rect x=13.5 y=13.5 width=7 height=7 rx=1.5 /></svg><span>Block Blast AI</span><svg viewBox="0 0 24 24" width=12 height=12 fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round style="margin-left:auto;opacity:.6"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+ n.onclick=open;a.after(n);return true}
+const iv=setInterval(()=>{tries++;if(mount()||tries>60)clearInterval(iv)},250);
+try{const L=window.dkStudy&&dkStudy.slash&&dkStudy.slash.list;if(Array.isArray(L)){[['blockblast','Mở Block Blast AI (tab mới)'],['blast','Mở Block Blast AI (tab mới)']].forEach(c=>{if(!L.some(x=>x[0]===c[0]))L.splice(7,0,[c[0],c[1],null,open])})}}catch(e){}
+document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyP'||/^p$/i.test(e.key))){const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&0)return;e.preventDefault();open()}});
+window.dkBlast={open,url:URL_};
+})();
+</script>
 <script id=dkbrain>
 /* DRAKOB · nâng cấp trí tuệ: nguyên tắc chính xác, nghiên cứu sâu, tự kiểm tra, đối chiếu bằng model khác */
 (function(){'use strict';
@@ -7972,7 +7988,7 @@ const S2=dkStudio.make(cfg);window.dkSong=Object.assign(S2,{parse,normalize,chec
 if(window.dkTools)return;
 const G=id=>document.getElementById(id);let isOpen=false,lastF=null;
 const KEEP=new Set(['inst','stu','st','nc','a9o']);
-const ORD=['qr','qa','qg','bgb9','upbtn','kmbtn','mzbtn','gsbtn','d3btn','svbtn','vdbtn','vobtn','lybtn','chbtn','cpbtn'];
+const ORD=['qr','qa','qg','bgb9','upbtn','kmbtn','mzbtn','gsbtn','d3btn','svbtn','vdbtn','vobtn','lybtn','chbtn','bbbtn','cpbtn'];
 const ICON='<svg viewBox="0 0 24 24" width=18 height=18 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=3 y=8 width=18 height=12 rx=2 /><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13.5h18M10.5 13.5v1.5h3v-1.5"/></svg>';
 function css(){if(G('dktcss'))return;const s=document.createElement('style');s.id='dktcss';s.textContent=
 '#dktlh{display:none!important}'
