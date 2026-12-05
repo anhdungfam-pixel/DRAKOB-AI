@@ -5192,7 +5192,8 @@ function renderPvLines(fen, lines){
 
     if(k===1){
       setEvalDisplay(cpWhite||0, mateWhite, fen);
-      rememberEval(fen, {cpWhite: mateWhite!==null?(mateWhite>0?100000:-100000):cpWhite, mateWhite, bestSan: sans[0]||null, bestPvSan: sans.join(' '), bestPvUci: (info.pvUci||[]).slice(0,12), depth: info.depth});
+      const i2=lines[2];const sec2=i2?{secondSan:(uciLineToSan(fen,i2.pvUci||[],1)[0]||null),secondCpWhite:(i2.cp!==null&&i2.cp!==undefined)?(whiteToMove?i2.cp:-i2.cp):null,secondMateWhite:(i2.mate!==null&&i2.mate!==undefined)?(whiteToMove?i2.mate:-i2.mate):null}:{};
+      rememberEval(fen, Object.assign({cpWhite: mateWhite!==null?(mateWhite>0?100000:-100000):cpWhite, mateWhite, bestSan: sans[0]||null, bestPvSan: sans.join(' '), bestPvUci: (info.pvUci||[]).slice(0,12), depth: info.depth}, sec2));
     }
   });
   document.getElementById('statDepth').textContent = maxDepth||'-';
@@ -5218,11 +5219,14 @@ function isBookMove(node){
   return !!OPENING_BOOK.find(o=>o.moves.split(' ').length>=node.ply && o.moves.startsWith(movesSoFar));
 }
 function maybeClassifyNode(node){
-  if(!node || !node.parent || node.classification) return;
+  if(!node || !node.parent) return;
   const before = evalByFen.get(node.parent.fen);
   const after = evalByFen.get(node.fen);
   if(!before || !after) return;
   if(before.depth<10 || after.depth<10) return;
+  const _d = Math.min(before.depth, after.depth);
+  if(node.classification && (node._clsD||0) >= _d-1) return;
+  node._clsD = _d;
   let loss;
   if(node.color==='w') loss = Math.max(0, before.cpWhite - after.cpWhite);
   else loss = Math.max(0, after.cpWhite - before.cpWhite);
@@ -5765,7 +5769,7 @@ async function runGameReview(){
       else loss = Math.max(0, after.cpWhite - before.cpWhite);
       loss = Math.min(loss, 1000);
       const cls = classify(node, loss, isBook, before, after);
-      node.classification = cls;
+      node.classification = cls; node._clsD = 99;
       node.evalCp = after.cpWhite;
       node.evalBeforeCp = before.cpWhite;
       node.evalBeforeMate = before.mateWhite;
@@ -5943,7 +5947,7 @@ function refreshBlunderList(line){
   blunders.forEach(n=>{
     const div = document.createElement('div');
     div.className='pv-line';
-    div.textContent = `Nước ${lmlMoveNumber(n)}${n.color==='w'?'.':'...'} ${n.san} — ${n.classification==='blunder'?'Sai lầm nghiêm trọng':'Sai lầm'} (tốt nhất: ${n.bestSan||'?'})`;
+    div.textContent = `Nước ${lmlMoveNumber(n)}${n.color==='w'?'.':'...'} ${n.san} — ${n.classification==='blunder'?'Sai lầm nghiêm trọng':(n.classification==='miss'?'Bỏ lỡ cơ hội':'Sai lầm')} (tốt nhất: ${n.bestSan||'?'})`;
     div.addEventListener('click', ()=>startPuzzleAt(n));
     list.appendChild(div);
   });
@@ -6664,14 +6668,15 @@ function storeEvalFromLines(fen, lines){
   const mateWhite = (l1.mate!==null && l1.mate!==undefined) ? (whiteToMove?l1.mate:-l1.mate) : null;
   const sans = uciLineToSan(fen, l1.pvUci, 12);
   const l2 = lines[2];
-  let secondCpWhite = null;
+  let secondCpWhite = null, secondMateWhite = null, secondSan = null;
   if(l2){
-    if(l2.mate!==null && l2.mate!==undefined) secondCpWhite = ((whiteToMove?l2.mate:-l2.mate) > 0) ? 100000 : -100000;
+    if(l2.mate!==null && l2.mate!==undefined){ secondMateWhite = whiteToMove?l2.mate:-l2.mate; secondCpWhite = secondMateWhite > 0 ? 100000 : -100000; }
     else if(l2.cp!==null && l2.cp!==undefined) secondCpWhite = whiteToMove?l2.cp:-l2.cp;
+    secondSan = (uciLineToSan(fen, l2.pvUci||[], 1)[0])||null;
   }
   rememberEval(fen, {
     cpWhite: mateWhite!==null?(mateWhite>0?100000:-100000):cpWhite,
-    mateWhite, secondCpWhite,
+    mateWhite, secondCpWhite, secondMateWhite, secondSan,
     bestSan: sans[0]||null, bestPvSan: sans.join(' '),
     bestPvUci: (l1.pvUci||[]).slice(0,12), depth: l1.depth
   });
@@ -6808,7 +6813,7 @@ function explainMistakeText(node){
 function maybeShowCoachFeedback(node){
   const toggle = document.getElementById('botCoachToggle');
   if(toggle && !toggle.checked) return;
-  if(!['inaccuracy','mistake','blunder'].includes(node.classification)) return;
+  if(!['inaccuracy','mistake','blunder','miss'].includes(node.classification)) return;
   const moveNo = lmlMoveNumber(node)+(node.color==='w'?'.':'...');
   const info = CLASS_INFO[node.classification];
   const explain = explainMistakeText(node);
@@ -8611,6 +8616,65 @@ function init(){
 init();
 </script>
 <script id="dklabels">
+/* ===== DRAKOB Cờ Vua: đếm vật chất theo chuỗi ăn quân (không cần engine, không cần chess.js) =====
+   Dùng để phát hiện HY SINH thật sự: sau nước đi, đối phương ăn quân bằng cả chuỗi ăn - ăn lại
+   thì bên vừa đi mất ròng bao nhiêu điểm vật chất so với trước khi đi. Bỏ qua quân bị ghim (xấp xỉ). */
+(function(root){
+const V={p:1,n:3,b:3,r:5,q:9,k:0};
+const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],
+ KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],
+ DG=[[-1,-1],[-1,1],[1,-1],[1,1]],RK=[[-1,0],[1,0],[0,-1],[0,1]];
+const isW=c=>c>='A'&&c<='Z', own=(c,s)=>c&&(isW(c)===(s==='w')), opp=s=>s==='w'?'b':'w';
+function parse(fen){const f=String(fen).split(' ');const b=new Array(64).fill('');let i=0;
+ for(const ch of f[0]){if(ch==='/')continue;if(ch>='1'&&ch<='8'){i+=+ch;continue}if(i<64)b[i++]=ch}
+ return{b,turn:f[1]==='b'?'b':'w'}}
+function mat(b,s){let t=0;for(let i=0;i<64;i++){const c=b[i];if(!c)continue;const v=V[c.toLowerCase()];t+=own(c,s)?v:-v}return t}
+function attacked(b,sq,by){ // ô sq có bị phe `by` tấn công không
+ const r=sq>>3,c=sq&7;
+ const pr=by==='w'?r+1:r-1; // tốt phe by đứng ở hàng pr
+ if(pr>=0&&pr<8)for(const dc of[-1,1]){const cc=c+dc;if(cc>=0&&cc<8&&b[pr*8+cc]===(by==='w'?'P':'p'))return true}
+ for(const[dr,dc]of KN){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===(by==='w'?'N':'n'))return true}
+ for(const[dr,dc]of KG){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===(by==='w'?'K':'k'))return true}
+ for(const[dr,dc]of DG){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const x=b[rr*8+cc];if(x){if(own(x,by)&&/[bq]/i.test(x))return true;break}rr+=dr;cc+=dc}}
+ for(const[dr,dc]of RK){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const x=b[rr*8+cc];if(x){if(own(x,by)&&/[rq]/i.test(x))return true;break}rr+=dr;cc+=dc}}
+ return false}
+function caps(b,s){ // các nước ĂN QUÂN của phe s: [từ,đến,giá trị bị ăn,giá trị quân ăn,thăng cấp]
+ const out=[];
+ const add=(f,t,promo)=>{const x=b[t];if(!x||own(x,s)||x.toLowerCase()==='k')return;out.push([f,t,V[x.toLowerCase()],V[b[f].toLowerCase()],promo||0])};
+ for(let i=0;i<64;i++){const p=b[i];if(!p||!own(p,s))continue;const r=i>>3,c=i&7,k=p.toLowerCase();
+  if(k==='p'){const dr=s==='w'?-1:1,rr=r+dr;if(rr<0||rr>7)continue;for(const dc of[-1,1]){const cc=c+dc;if(cc<0||cc>7)continue;const t=rr*8+cc;if(b[t]&&!own(b[t],s)&&b[t].toLowerCase()!=='k')add(i,t,(rr===0||rr===7)?1:0)}}
+  else if(k==='n'){for(const[dr,dc]of KN){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8)add(i,rr*8+cc)}}
+  else if(k==='k'){for(const[dr,dc]of KG){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8)add(i,rr*8+cc)}}
+  else{const dirs=k==='b'?DG:k==='r'?RK:DG.concat(RK);for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const t=rr*8+cc;if(b[t]){add(i,t);break}rr+=dr;cc+=dc}}}}
+ return out}
+function qs(b,s,alpha,beta,d){
+ let stand=mat(b,s);if(d<=0)return stand;if(stand>=beta)return stand;let best=stand;if(stand>alpha)alpha=stand;
+ const L=caps(b,s);L.sort((x,y)=>(y[2]*10-y[3])-(x[2]*10-x[3]));
+ for(const[f,t,vv,av,pm]of L){
+  const pf=b[f],pt=b[t];b[t]=pm?(isW(pf)?'Q':'q'):pf;b[f]='';
+  let legal=true;if(pf.toLowerCase()==='k')legal=!attacked(b,t,opp(s));
+  let v=-1e9;
+  if(legal){v=-qs(b,opp(s),-beta,-alpha,d-1)+(pm?8:0)*0}
+  b[f]=pf;b[t]=pt;
+  if(!legal)continue;
+  // thưởng thăng cấp tính trong mat() vì quân đổi thành Hậu
+  if(v>best){best=v;if(v>alpha)alpha=v}
+  if(alpha>=beta)break}
+ return best}
+/* mức hy sinh (điểm vật chất) của nước đi: parentFen -> nodeFen. >=2 nghĩa là chủ động bỏ quân/chất */
+function sacrifice(parentFen,nodeFen){
+ try{
+  const P=parse(parentFen),N=parse(nodeFen),me=P.turn,op=opp(me);
+  const stay=mat(P.b,me);
+  const after=-qs(N.b,op,-99,99,8);
+  const nb=P.b.slice();const q0=qs(nb,op,-99,99,8); // nếu mình bỏ lượt, đối phương ăn được bao nhiêu
+  const threat=Math.max(0,stay+q0);
+  return (stay-after)-threat
+ }catch(e){return 0}}
+const api={sacrifice,qs,parse,mat,caps,attacked,V};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.dkSee=api;
+})(typeof window!=='undefined'?window:globalThis);
+
 /* ===== DRAKOB Cờ Vua: nhãn đánh giá nước đi kiểu Chess.com (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder, Forced)
    hiện trên bàn cờ (góc ô đích của nước đang xem) và trong danh sách nước đi ===== */
 (function(){
@@ -8619,10 +8683,18 @@ const COL={brilliant:'#1baca6',great:'#5c8bb0',best:'#96bc4b',excellent:'#96bc4b
 const ORDER=['brilliant','great','best','excellent','good','book','inaccuracy','mistake','miss','blunder','forced'];
 try{
  Object.assign(CLASS_COLOR,COL);
- CLASS_INFO.great={label:'Great Move',vi:'Nước đi rất hay',tag:'!',desc:'Nước đi then chốt: gần như là nước duy nhất giữ được thế cờ, các lựa chọn khác kém hẳn.'};
- CLASS_INFO.miss={label:'Miss',vi:'Bỏ lỡ cơ hội',tag:'✗',desc:'Bỏ lỡ cơ hội thắng quân hoặc thắng thế sau khi đối thủ vừa mắc lỗi.'};
+ CLASS_INFO.great={label:'Great Move',vi:'Nước đi rất hay',tag:'!',desc:'Nước then chốt: là nước tốt nhất và mọi lựa chọn khác đều làm mất từ 12% xác suất thắng trở lên.'};
+ CLASS_INFO.miss={label:'Miss',vi:'Bỏ lỡ cơ hội',tag:'✗',desc:'Không tận dụng lỗi của đối thủ (hoặc bỏ lỡ chiếu hết nhanh), khiến thế cờ chỉ còn cân bằng hoặc kém đi.'};
  CLASS_INFO.forced={label:'Forced',vi:'Nước bắt buộc',tag:'→',desc:'Thế cờ chỉ có đúng một nước đi hợp lệ.'};
  CLASS_INFO.best.vi='Nước đi tốt nhất';CLASS_INFO.excellent.vi='Rất tốt';CLASS_INFO.good.vi='Tốt';
+ Object.assign(CLASS_INFO.brilliant,{desc:'Hy sinh quân/chất thật sự mà vẫn là nước tốt nhất (hoặc gần nhất) của engine, khi bạn chưa thắng chắc và thế cờ sau đó không xấu đi.'});
+ Object.assign(CLASS_INFO.best,{desc:'Trùng với nước số 1 của engine (hoặc ngang bằng).'});
+ Object.assign(CLASS_INFO.excellent,{desc:'Rất sát nước tốt nhất: mất tối đa khoảng 2% xác suất thắng.'});
+ Object.assign(CLASS_INFO.good,{desc:'Nước hợp lý: mất khoảng 2–5% xác suất thắng.'});
+ Object.assign(CLASS_INFO.inaccuracy,{desc:'Có nước tốt hơn rõ rệt: mất khoảng 5–10% xác suất thắng.'});
+ Object.assign(CLASS_INFO.mistake,{desc:'Làm mất đáng kể lợi thế: mất khoảng 10–20% xác suất thắng.'});
+ Object.assign(CLASS_INFO.blunder,{desc:'Sai lầm nặng: mất hơn 20% xác suất thắng, hoặc bỏ lỡ chiếu hết / để bị chiếu hết.'});
+ Object.assign(CLASS_INFO.book,{desc:'Nằm trong lý thuyết khai cuộc (kể cả khi chuyển thế).'});
 }catch(e){}
 const ST='stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"';
 const TX=(s,fs)=>'<text x="12" y="'+(fs>12?17.2:17)+'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="'+fs+'" fill="#fff">'+s+'</text>';
@@ -8639,26 +8711,93 @@ const GLYPH={
 };
 function dkBadge(c,px){const g=GLYPH[c];if(!g)return '';const s=px||18;
  return '<svg class="dkbd" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" role="img" aria-label="'+((CLASS_INFO[c]||{}).label||c)+'"><circle cx="12" cy="12" r="12" fill="'+COL[c]+'"/>'+g+'</svg>'}
-/* ---- phân loại thêm: Great / Miss / Forced (bọc quanh classify gốc, lỗi thì giữ kết quả gốc) ---- */
+/* ---- phân loại V2 (theo tiêu chí Chess.com: điểm kỳ vọng mất đi; Best = nước số 1 của engine;
+        Brilliant = hy sinh thật + đúng/gần đúng nhất + không đã thắng sẵn + không xấu đi sau đó;
+        Great = nước then chốt (nước thay thế mất ≥12% xác suất thắng); Miss = bỏ lỡ lỗi của đối thủ/chiếu hết) ---- */
 const _cl=window.classify;
+const SEE=window.dkSee;
+const strip=s=>String(s==null?'':s).replace(/[+#?!]/g,'');
+const secVal=b=>b&&b.secondMateWhite!=null?(b.secondMateWhite>0?100000:-100000):(b?b.secondCpWhite:null);
 function legalCount(fen){try{return new Chess(fen).moves().length}catch(e){return 9}}
+const WP=cp=>typeof winPct==='function'?winPct(cp):50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1000,Math.min(1000,cp))))-1);
+function sacOf(node){try{return SEE?SEE.sacrifice(node.parent.fen,node.fen):0}catch(e){return 0}}
+function classifyV2(node,lossCp,isBook,before,after,H){
+ H=H||{};const legal=H.legalCount||legalCount,sac=H.sacrifice||sacOf,wpf=H.winPct||WP;
+ if(isBook)return 'book';
+ if(!node||!node.parent)return 'best';
+ if(legal(node.parent.fen)===1){node.winLoss=0;return 'forced'}
+ const me=node.color==='w'?1:-1,ev=!!(before&&after&&before.cpWhite!=null&&after.cpWhite!=null);
+ let wl,wB=null,wA=null;
+ if(ev){wB=wpf(me*before.cpWhite);wA=wpf(me*after.cpWhite);wl=Math.max(0,wB-wA)}else wl=Math.max(0,wpf(lossCp)-50);
+ const san=strip(node.san),sv=ev?secVal(before):null;
+ const isTop=ev&&!!before.bestSan&&strip(before.bestSan)===san;
+ const isSecond=ev&&!isTop&&!!before.secondSan&&sv!=null&&strip(before.secondSan)===san;
+ const wS=sv!=null&&ev?wpf(me*sv):null;
+ if(isTop)wl=0;else if(isSecond)wl=Math.min(wl,Math.max(0,wB-wS));
+ node.winLoss=Math.round(wl*10)/10;
+ // Bỏ lỡ chiếu hết nhanh: trước nước đi bên đi có chiếu hết ≤3 nước nhưng đã chơi nước chậm hơn / mất chiếu hết
+ let missMate=false;
+ if(ev&&!isTop&&before.mateWhite!=null&&me*before.mateWhite>0&&Math.abs(before.mateWhite)<=3){
+  const N=Math.abs(before.mateWhite);
+  const aM=after.mateWhite!=null&&me*after.mateWhite>0?Math.abs(after.mateWhite):(after.terminal&&me*after.cpWhite>0?0:null);
+  missMate=aM===null||aM>=N}
+ let c;
+ if(isTop||wl<=0.2)c='best';else if(wl<=2)c='excellent';else if(wl<=5)c='good';else if(wl<=10)c='inaccuracy';else if(wl<=20)c='mistake';else c='blunder';
+ if(missMate&&c!=='blunder')return 'miss';
+ if(c==='best'&&ev&&(isTop||wl<=0.3)&&node.ply>8&&!after.terminal){
+  const s=sac(node);
+  if(s>=2&&wB<88&&wA>=45){
+   const alt=isTop?wS:null;
+   if(alt==null||(wB-alt>=4&&alt<90))return 'brilliant'}}
+ if(c==='best'&&ev&&isTop&&wS!=null&&node.ply>2){
+  const recap=!!node.captured&&node.parent.to===node.to;
+  if(!recap&&wB-wS>=12&&wB>=25)return 'great'}
+ if(c==='excellent'||c==='good'||c==='inaccuracy'||c==='mistake'){
+  const pe=node.parent,prevErr=!!(pe&&pe.parent&&((pe.winLoss||0)>=8||pe.classification==='mistake'||pe.classification==='blunder'));
+  if(prevErr&&(c==='inaccuracy'||c==='mistake')&&wl>=5&&wA!=null&&wA<70)return 'miss';
+  let ms=false;try{ms=typeof detectMissedWin==='function'&&detectMissedWin(node,before,after)}catch(e){}
+  if(ms&&(c==='inaccuracy'||c==='mistake'))return 'miss'}
+ return c}
+window.dkCls={classifyV2,secVal,strip};
 if(typeof _cl==='function'){
  window.classify=function(node,lossCp,isBook,before,after){
-  let c=_cl.apply(this,arguments);
+  try{return classifyV2(node,lossCp,isBook,before,after)}catch(e){return _cl.apply(this,arguments)}}
+}
+/* ---- Khai cuộc: nhận theo VỊ TRÍ (chuyển thế vẫn là Book), chỉ khi ván bắt đầu từ thế chuẩn ---- */
+const STD='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq';
+const epd=f=>String(f||'').split(' ').slice(0,3).join(' ');
+let BOOKSET=null;
+function bookSet(){if(BOOKSET)return BOOKSET;BOOKSET=new Set();
+ try{OPENING_BOOK.forEach(o=>{const g=new Chess();for(const m of o.moves.split(' ')){if(!g.move(m,{sloppy:true}))break;BOOKSET.add(epd(g.fen()))}})}catch(e){}
+ return BOOKSET}
+const _ibm=window.isBookMove;
+if(typeof _ibm==='function'){
+ window.isBookMove=function(node){
   try{
-   if(!node||!node.parent||isBook||c==='book')return c;
-   if(legalCount(node.parent.fen)===1)return 'forced';
-   const mate0=before&&before.mateWhite!=null;
-   if(c==='best'&&before&&before.secondCpWhite!=null&&!mate0&&before.cpWhite!=null&&node.ply>2){
-    const me=node.color==='w'?1:-1,main=me*before.cpWhite,alt=me*before.secondCpWhite;
-    const aft=after&&after.cpWhite!=null?me*after.cpWhite:main;
-    if(main-alt>=130&&main>-250&&aft>-250&&!(main>=700&&alt>=300))return 'great'}
-   if(['excellent','good','inaccuracy','mistake'].includes(c)&&before&&after){
-    let ms=false;try{ms=typeof detectMissedWin==='function'&&detectMissedWin(node,before,after)}catch(e){}
-    const pc=node.parent&&node.parent.classification;
-    if(ms||((pc==='mistake'||pc==='blunder')&&(c==='inaccuracy'||c==='mistake')&&(node.winLoss||0)>=6))return 'miss'}
-  }catch(e){}
-  return c}
+   if(!node||!node.parent||node.ply>20)return false;
+   let r=node;while(r.parent)r=r.parent;if(epd(r.fen)!==STD)return false;
+   const S=bookSet();if(!S.size)return _ibm.apply(this,arguments);
+   for(let n=node;n&&n.parent;n=n.parent){if(!S.has(epd(n.fen)))return false}
+   return true
+  }catch(e){return _ibm.apply(this,arguments)}}
+}
+/* ---- nước nào cần xác minh sâu ở giai đoạn 2 (gần ngưỡng Chess.com 2/5/10/20%, nghi Great/Brilliant/Miss) ---- */
+const _rb=window.reviewBorderline;
+if(typeof _rb==='function'){
+ window.reviewBorderline=function(node,before,cls){
+  try{
+   if(cls==='book'||cls==='forced')return false;
+   const w=node.winLoss||0;
+   if([2,5,10,20].some(t=>Math.abs(w-t)<=1.2))return true;
+   const me=node.color==='w'?1:-1;
+   if(cls==='best'&&before&&before.cpWhite!=null&&node.ply>2){
+    const sv=secVal(before);
+    if(sv!=null&&WP(me*before.cpWhite)-WP(me*sv)>=8)return true;
+    if(node.ply>8&&sacOf(node)>=2)return true}
+   if((cls==='excellent'||cls==='good')&&node.parent&&(node.parent.winLoss||0)>=8&&w>=3)return true;
+   if(before&&before.mateWhite!=null&&me*before.mateWhite>0&&Math.abs(before.mateWhite)<=3&&cls!=='best')return true;
+   return false
+  }catch(e){return _rb.apply(this,arguments)}}
 }
 /* ---- nhãn trong danh sách nước đi ---- */
 const _ams=window.appendMoveSpan;
