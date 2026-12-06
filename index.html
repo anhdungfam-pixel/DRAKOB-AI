@@ -7088,12 +7088,12 @@ const URL_='/gamemaker';
 function open(){try{if(innerWidth<760)document.querySelector('#sb').classList.add('off')}catch(e){}const w=window.open(URL_,'_blank');if(!w){try{toast('Trình duyệt chặn tab mới. Hãy cho phép cửa sổ bật lên hoặc mở '+location.origin+URL_)}catch(e){}}}
 let tries=0;
 function mount(){if(document.getElementById('gmbtn'))return true;const a=document.getElementById('bbbtn')||document.getElementById('chbtn')||document.getElementById('lybtn')||(tries>25?(document.getElementById('vobtn')||document.getElementById('gsbtn')||document.getElementById('upbtn')):null);if(!a)return false;
- const n=document.createElement('button');n.className='sbtn';n.id='gmbtn';n.style.cssText='display:flex;align-items:center;gap:8px';n.title='Mở Xưởng tạo game trong tab mới (Alt+Shift+G)';
+ const n=document.createElement('button');n.className='sbtn';n.id='gmbtn';n.style.cssText='display:flex;align-items:center;gap:8px';n.title='Mở Xưởng tạo game trong tab mới (Alt+Shift+X)';
  n.innerHTML='<svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.1L1.6 14a3 3 0 0 0 5 2.6L8.4 15h7.2l1.8 1.6a3 3 0 0 0 5-2.6l-1.2-5.9A4 4 0 0 0 17.3 5z"/></svg><span>Xưởng tạo game</span><svg viewBox="0 0 24 24" width=12 height=12 fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round style="margin-left:auto;opacity:.6"><path d="M7 17 17 7M8 7h9v9"/></svg>';
  n.onclick=open;a.after(n);return true}
 const iv=setInterval(()=>{tries++;if(mount()||tries>60)clearInterval(iv)},250);
 try{const L=window.dkStudy&&dkStudy.slash&&dkStudy.slash.list;if(Array.isArray(L)){[['gamemaker','Mở Xưởng tạo game (tab mới)'],['taogame','Mở Xưởng tạo game (tab mới)']].forEach(c=>{if(!L.some(x=>x[0]===c[0]))L.splice(8,0,[c[0],c[1],null,open])})}}catch(e){}
-document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyG'||/^g$/i.test(e.key))){e.preventDefault();open()}});
+document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyX'||/^x$/i.test(e.key))){e.preventDefault();open()}});
 window.dkGameMaker={open,url:URL_};
 })();
 </script>
