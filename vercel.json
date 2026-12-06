@@ -38,6 +38,10 @@
     {
       "source": "/blockblast",
       "destination": "/blockblast.html"
+    },
+    {
+      "source": "/gamemaker",
+      "destination": "/gamemaker.html"
     }
   ]
 }

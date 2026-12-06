@@ -2791,6 +2791,7 @@ function usRows(){const d=DATA.us;if(!d)return '';let a=(d.users||[]).slice();co
   return '<div class=adu data-id="'+esc(u.id)+'"><div class=h><span class=av>'+esc(nm.charAt(0).toUpperCase())+'</span><span class=nm><b>'+esc(nm)+(u.admin?'<span class="adbd a">Quản trị</span>':'')+(u.blocked?'<span class="adbd x">Bị chặn</span>':'')+(u.limits?'<span class="adbd o">Hạn mức riêng</span>':'')+'</b><small>'+esc(u.email||'')+' · '+ago(u.last)+'</small></span><span class=st><b>'+fmt(u.today&&u.today.tokens)+' token</b>hôm nay · '+fmt(u.week)+' / 7 ngày</span></div>'
   +'<div class=ed><div class=adms style="margin:0 0 6px">Tạo '+esc(new Date(u.created).toLocaleDateString('vi-VN'))+' · '+fmt(u.chats)+' chat · 30 ngày: '+fmt(u.month)+' token · hôm nay: '+fmt(u.today&&u.today.requests)+' yêu cầu, '+fmt(u.today&&u.today.images)+' ảnh, '+fmt(u.today&&u.today.files)+' tệp</div>'
   +(u.admin?'<div class=adms>Quản trị viên không bị giới hạn.</div>':'<div class=adms style="margin:0">Hạn mức riêng (để trống = dùng hạn mức chung):</div><div class=adf><label>Token/ngày<input class=adin data-k=tokens type=number min=0 value="'+esc(lm.tokens!=null?lm.tokens:'')+'" placeholder="chung"></label><label>Ảnh/ngày<input class=adin data-k=images type=number min=0 value="'+esc(lm.images!=null?lm.images:'')+'" placeholder="chung"></label><label>Tệp/ngày<input class=adin data-k=files type=number min=0 value="'+esc(lm.files!=null?lm.files:'')+'" placeholder="chung"></label><label>Ngữ cảnh<input class=adin data-k=ctx type=number min=0 value="'+esc(lm.ctx!=null?lm.ctx:'')+'" placeholder="chung"></label></div>'
+   +'<div class=adrow style="margin:8px 0;align-items:center"><span class=adms style="margin:0">Điểm sử dụng: <b data-k=pt>'+(u.points==null?'chưa dùng':fmt(u.points))+'</b></span><input class=adin data-k=pd type=number step=1 placeholder="+/- điểm" style="max-width:130px"><button class=adbt data-a=pts>Cộng/trừ điểm</button></div>'
    +'<label style="display:flex;gap:8px;align-items:center;font:14px system-ui;margin:6px 0"><input type=checkbox data-k=blocked'+(u.blocked?' checked':'')+'> Chặn người này (không dùng được ứng dụng)</label>'
    +'<input class=adin data-k=note maxlength=300 placeholder="Ghi chú riêng (chỉ quản trị viên thấy)" value="'+esc(u.note||'')+'">'
    +'<div class=adrow style="margin-top:10px"><button class="adbt p" data-a=save>Lưu</button><button class=adbt data-a=reset>Đặt lại lượt dùng hôm nay</button><button class="adbt d" data-a=delchat>Xoá toàn bộ chat</button><span class=adms data-k=ms style="margin:0"></span></div>')+'</div></div>'}).join('')}
@@ -2806,6 +2807,7 @@ function wireUs(c){const l=G('adl');l.innerHTML=usRows();
    if(bl&&!await dlg({title:'Chặn người dùng này?',msg:'Họ sẽ không dùng được ứng dụng cho đến khi bạn bỏ chặn.',ok:'Chặn',danger:1}))return;
    btn.disabled=true;ms.textContent='Đang lưu…';const d=await call('admin_set_user',{p_uid:id,p_limits:lim,p_blocked:bl,p_note:nt});btn.disabled=false;
    if(d){ms.textContent='Đã lưu ✓';toast('Đã lưu cho người dùng');DATA.lg=null;const u=(DATA.us.users||[]).find(x=>x.id===id);if(u){u.limits=Object.keys(lim).length?lim:null;u.blocked=bl;u.note=nt||null}setTimeout(()=>{if(G('adl')&&tab==='us'){const keep=id;l.innerHTML=usRows();const k=l.querySelector('.adu[data-id="'+keep+'"]');if(k)k.classList.add('open')}},400)}else ms.textContent=''}
+  else if(btn.dataset.a==='pts'){const inp=card.querySelector('[data-k=pd]'),n=Math.trunc(+inp.value);if(!n){toast('Nhập số điểm cần cộng (số dương) hoặc trừ (số âm)');return}btn.disabled=true;const d=await call('admin_give_points',{p_uid:id,p_delta:n});btn.disabled=false;if(d){const u=(DATA.us.users||[]).find(x=>x.id===id);if(u)u.points=d.balance;const bb=card.querySelector('[data-k=pt]');if(bb)bb.textContent=fmt(d.balance);inp.value='';DATA.lg=null;toast((n>0?'Đã cộng ':'Đã trừ ')+fmt(Math.abs(n))+' điểm. Còn '+fmt(d.balance)+' điểm.')}}
   else if(btn.dataset.a==='delchat'){const u=(DATA.us.users||[]).find(x=>x.id===id);if(!await dlg({title:'Xoá toàn bộ chat của người này?',msg:'Xoá '+fmt(u&&u.chats)+' cuộc trò chuyện của '+((u&&(u.email||u.name))||'người dùng')+' trên máy chủ. Không thể hoàn tác. Người dùng sẽ thấy lịch sử trống sau khi tải lại.',ok:'Xoá chat',danger:1}))return;btn.disabled=true;ms.textContent='Đang xoá…';const d=await call('admin_delete_user_chats',{p_uid:id});btn.disabled=false;if(d){ms.textContent='';toast('Đã xoá '+fmt(d.count!=null?d.count:0)+' cuộc trò chuyện');DATA.lg=null;DATA.ov=null;if(u)u.chats=0;l.innerHTML=usRows();const k=l.querySelector('.adu[data-id="'+id+'"]');if(k)k.classList.add('open')}else ms.textContent=''}
   else if(btn.dataset.a==='reset'){if(!await dlg({title:'Đặt lại lượt dùng hôm nay?',msg:'Token, ảnh và tệp đã dùng hôm nay của người này sẽ về 0.',ok:'Đặt lại'}))return;btn.disabled=true;const d=await call('admin_reset_usage',{p_uid:id});btn.disabled=false;if(d){toast('Đã đặt lại lượt dùng hôm nay');DATA.lg=null;const u=(DATA.us.users||[]).find(x=>x.id===id);if(u)u.today={tokens:0,images:0,files:0,requests:0};l.innerHTML=usRows();const k=l.querySelector('.adu[data-id="'+id+'"]');if(k)k.classList.add('open')}}}}
 
@@ -2827,7 +2829,7 @@ function lgTab(){const d=DATA.lg;if(!d)return '';const r=d.rows||[];if(!r.length
  return '<p class=adms>'+r.length+' thao tác gần nhất (giữ tối đa 500). Khóa API chỉ ghi tên nhà cung cấp, không ghi nội dung khóa.</p>'+r.map(x=>'<div class=adlog><time>'+esc(when(x.at))+'</time><span><b>'+esc(x.action)+'</b>'+(x.detail?' · '+esc(x.detail):'')+'</span></div>').join('')}
 
 /* --- Mã tặng điểm (chỉ quản trị viên) --- */
-Object.assign(ERR,{bad_points:'Số điểm phải từ 1 đến 100.000.',bad_uses:'Số lượt dùng phải từ 1 đến 100.000.',bad_days:'Hạn dùng phải từ 1 đến 3650 ngày.',bad_format:'Mã chỉ gồm chữ A-Z, số và dấu gạch ngang (4-32 ký tự).',exists:'Mã này đã tồn tại.',no_code:'Không tìm thấy mã.'});
+Object.assign(ERR,{no_user:'Không tìm thấy người dùng.',admin_user:'Quản trị viên không dùng điểm.',bad_points:'Số điểm phải từ 1 đến 100.000.',bad_uses:'Số lượt dùng phải từ 1 đến 100.000.',bad_days:'Hạn dùng phải từ 1 đến 3650 ngày.',bad_format:'Mã chỉ gồm chữ A-Z, số và dấu gạch ngang (4-32 ký tự).',exists:'Mã này đã tồn tại.',no_code:'Không tìm thấy mã.'});
 function cdState(x){const now=Date.now();if(!x.active)return['Đã thu hồi','#c9473a'];if(x.expires_at&&new Date(x.expires_at).getTime()<now)return['Hết hạn','#c9473a'];if(x.used>=x.max_uses)return['Hết lượt','var(--mu)'];return['Đang dùng được','#2e7d32']}
 function cdTab(){const d=DATA.cd;if(!d)return '';const cfg=d.cfg||{start:50,cost:25},rows=d.rows||[];
  const lb=(t,i)=>'<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu);flex:1;min-width:130px">'+t+i+'</label>';
@@ -2835,8 +2837,8 @@ function cdTab(){const d=DATA.cd;if(!d)return '';const cfg=d.cfg||{start:50,cost
  +'<div class=adrow>'+lb('Số điểm tặng','<input class=adin id=cdp type=number min=1 max=100000 value=50>')+lb('Số lượt dùng','<input class=adin id=cdu type=number min=1 max=100000 value=1>')+lb('Hạn dùng (ngày, trống = không hết hạn)','<input class=adin id=cdd type=number min=1 max=3650>')+'</div>'
  +'<div class=adrow style="margin-top:6px">'+lb('Mã tự đặt (trống = tự tạo)','<input class=adin id=cdc maxlength=32 autocomplete=off spellcheck=false>')+lb('Ghi chú','<input class=adin id=cdn maxlength=200 autocomplete=off>')+'</div>'
  +'<div class=adrow style="margin-top:8px"><button class="adbt p" id=cdgo>Tạo mã</button><span class=adms id=cdm style="margin:0"></span></div><div id=cdnew style="margin-top:8px"></div>'
- +'<h3>Cấu hình điểm</h3><p class=adms style="margin:0 0 8px">Điểm ban đầu áp dụng cho tài khoản chưa từng dùng (tài khoản đã có điểm không bị đổi). Quản trị viên không bị trừ điểm.</p>'
- +'<div class=adrow>'+lb('Điểm ban đầu mỗi tài khoản','<input class=adin id=cds type=number min=0 max=100000 value='+(+cfg.start)+'>')+lb('Điểm trừ mỗi câu hỏi','<input class=adin id=cdk type=number min=1 max=100000 value='+(+cfg.cost)+'>')+'<button class=adbt id=cdsv style="align-self:flex-end">Lưu</button></div>'
+ +'<h3>Cấu hình điểm</h3><p class=adms style="margin:0 0 8px">Điểm ban đầu áp dụng cho tài khoản chưa từng dùng (tài khoản đã có điểm không bị đổi). Nạp lại mỗi ngày: nếu bật, mỗi ngày (giờ Việt Nam) tài khoản nào còn ít hơn mức này sẽ được nạp đủ mức này, tài khoản đang có nhiều hơn thì giữ nguyên. Quản trị viên không bị trừ điểm.</p>'
+ +'<div class=adrow>'+lb('Điểm ban đầu mỗi tài khoản','<input class=adin id=cds type=number min=0 max=100000 value='+(+cfg.start)+'>')+lb('Điểm trừ mỗi câu hỏi','<input class=adin id=cdk type=number min=1 max=100000 value='+(+cfg.cost)+'>')+lb('Mỗi ngày nạp lại tới (0 = tắt)','<input class=adin id=cdy type=number min=0 max=100000 value='+(+cfg.daily||0)+'>')+'<button class=adbt id=cdsv style="align-self:flex-end">Lưu</button></div>'
  +'<h3>Danh sách mã ('+rows.length+')</h3>'+(rows.length?rows.map(x=>{const s=cdState(x);return '<div class=adlog style="align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b style="font-family:ui-monospace,monospace;user-select:all">'+esc(x.code)+'</b> · +'+fmt(x.points)+' điểm · '+fmt(x.used)+'/'+fmt(x.max_uses)+' lượt'+(x.expires_at?' · hạn '+esc(new Date(x.expires_at).toLocaleDateString('vi-VN')):'')+(x.note?' · '+esc(x.note):'')+'<br><small style="color:'+s[1]+'">'+s[0]+'</small></span><span><button class=adbt data-cp="'+esc(x.code)+'">Chép</button> '+(x.active?'<button class=adbt data-rv="'+esc(x.code)+'">Thu hồi</button> ':'')+'<button class="adbt d" data-dl="'+esc(x.code)+'">Xóa</button></span></div>'}).join(''):'<p class=adms>Chưa có mã nào.</p>')}
 function wireCd(c){const m=t=>{const e=G('cdm');if(e)e.textContent=t};
  const cp=async t=>{try{await navigator.clipboard.writeText(t);toast('Đã chép mã')}catch(e){toast('Không chép tự động được, hãy bôi đen mã để chép')}};
@@ -2847,7 +2849,7 @@ function wireCd(c){const m=t=>{const e=G('cdm');if(e)e.textContent=t};
   m('Đã tạo ✓');DATA.lg=null;DATA.cd=null;await load('cd',1);
   const h=G('cdnew');if(h){h.innerHTML='<div class=pv style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>Mã mới: <b style="font-family:ui-monospace,monospace;font-size:16px;user-select:all">'+esc(d.code)+'</b></span><button class=adbt data-cp="'+esc(d.code)+'">Chép mã</button></div>';h.querySelector('[data-cp]').onclick=()=>cp(d.code)}
   cp(d.code)};
- G('cdsv').onclick=async()=>{const d=await call('admin_set_points_cfg',{p_start:+G('cds').value,p_cost:+G('cdk').value});if(d){toast('Đã lưu cấu hình điểm');DATA.lg=null;DATA.cd=null;load('cd',1)}};
+ G('cdsv').onclick=async()=>{const d=await call('admin_set_points_cfg',{p_start:+G('cds').value,p_cost:+G('cdk').value,p_daily:+G('cdy').value||0});if(d){toast('Đã lưu cấu hình điểm');DATA.lg=null;DATA.cd=null;load('cd',1)}};
  c.onclick=async e=>{const t=e.target.closest('button');if(!t||t.id)return;
   if(t.dataset.cp){cp(t.dataset.cp);return}
   if(t.dataset.rv){if(!await dlg({title:'Thu hồi mã '+t.dataset.rv+'?',msg:'Mã sẽ không dùng được nữa. Điểm đã nhận trước đó vẫn giữ nguyên.',ok:'Thu hồi',danger:1}))return;if(await call('admin_revoke_code',{p_code:t.dataset.rv,p_delete:false})){toast('Đã thu hồi mã');DATA.lg=null;DATA.cd=null;load('cd',1)}return}
@@ -7079,6 +7081,22 @@ document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.
 window.dkBlast={open,url:URL_};
 })();
 </script>
+<script id=dkgm>
+/* DRAKOB · Xưởng tạo game: mở trang /gamemaker trong tab mới */
+(function(){'use strict';
+const URL_='/gamemaker';
+function open(){try{if(innerWidth<760)document.querySelector('#sb').classList.add('off')}catch(e){}const w=window.open(URL_,'_blank');if(!w){try{toast('Trình duyệt chặn tab mới. Hãy cho phép cửa sổ bật lên hoặc mở '+location.origin+URL_)}catch(e){}}}
+let tries=0;
+function mount(){if(document.getElementById('gmbtn'))return true;const a=document.getElementById('bbbtn')||document.getElementById('chbtn')||document.getElementById('lybtn')||(tries>25?(document.getElementById('vobtn')||document.getElementById('gsbtn')||document.getElementById('upbtn')):null);if(!a)return false;
+ const n=document.createElement('button');n.className='sbtn';n.id='gmbtn';n.style.cssText='display:flex;align-items:center;gap:8px';n.title='Mở Xưởng tạo game trong tab mới (Alt+Shift+G)';
+ n.innerHTML='<svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.1L1.6 14a3 3 0 0 0 5 2.6L8.4 15h7.2l1.8 1.6a3 3 0 0 0 5-2.6l-1.2-5.9A4 4 0 0 0 17.3 5z"/></svg><span>Xưởng tạo game</span><svg viewBox="0 0 24 24" width=12 height=12 fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round style="margin-left:auto;opacity:.6"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+ n.onclick=open;a.after(n);return true}
+const iv=setInterval(()=>{tries++;if(mount()||tries>60)clearInterval(iv)},250);
+try{const L=window.dkStudy&&dkStudy.slash&&dkStudy.slash.list;if(Array.isArray(L)){[['gamemaker','Mở Xưởng tạo game (tab mới)'],['taogame','Mở Xưởng tạo game (tab mới)']].forEach(c=>{if(!L.some(x=>x[0]===c[0]))L.splice(8,0,[c[0],c[1],null,open])})}}catch(e){}
+document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyG'||/^g$/i.test(e.key))){e.preventDefault();open()}});
+window.dkGameMaker={open,url:URL_};
+})();
+</script>
 <script id=dklite>
 /* DRAKOB · Cài đặt rút gọn cho người dùng thường (không cần mật khẩu) + Độ tối + Phông chữ (dùng cho cả admin) */
 (function(){
@@ -7151,7 +7169,7 @@ window.dkLite={html,look,wire,apply,css,mix,lvl,fnt};
 (function(){
 if(window.dkPts)return;
 const A=window.A9,G=id=>document.getElementById(id),NF=n=>Number(n||0).toLocaleString('vi-VN');
-const PT={bal:null,cost:25,start:50,loaded:0};
+const PT={bal:null,cost:25,start:50,daily:0,loaded:0};
 let TK=null,busyP=null;
 A.pts=PT;A.pErr='';
 const css=document.createElement('style');css.textContent='#dkpt{margin:0 0 6px}#dkpt .dkp{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px}#dkpt .dkp b{font-size:15px;color:var(--ac)}#dkpt .dkp.low b{color:#c9473a}#dkpt small{margin-bottom:2px}#dkpt .sbtn{width:100%;margin-top:4px}';
@@ -7160,13 +7178,13 @@ const hostedP=m=>{try{const k=String(m||'').split('|')[0];return typeof P!=='und
 const tkOk=()=>!!TK&&Date.now()-TK.t<10*60*1000&&TK.n<50;
 async function load(){
  if(!A.user||!A.ready){if(!A.user&&PT.loaded){PT.loaded=0;PT.bal=null;TK=null;render()}return}
- try{const{data,error}=await A.rpc('points_status');if(error||!data||!data.ok)return;PT.bal=data.balance;PT.cost=data.cost;PT.start=data.start;PT.loaded=Date.now();render()}catch(e){}}
+ try{const{data,error}=await A.rpc('points_status');if(error||!data||!data.ok)return;PT.bal=data.balance;PT.cost=data.cost;PT.start=data.start;PT.daily=data.daily||0;PT.loaded=Date.now();render()}catch(e){}}
 function render(){
  const b=G('dkpt');if(!b)return;
  if(!A.user||!PT.loaded){b.innerHTML='';return}
  if(A.admin){b.innerHTML='<div class=dkp><span>Điểm sử dụng</span><b>Không giới hạn</b></div>';return}
  const low=Number(PT.bal)<PT.cost;
- b.innerHTML='<div class="dkp'+(low?' low':'')+'"><span>Điểm sử dụng</span><b>'+NF(PT.bal)+'</b></div><small>Mỗi câu hỏi '+PT.cost+' điểm'+(low?' · đã hết điểm':'')+'</small><button class=sbtn id=dkpr>Nhập mã tặng điểm</button>';
+ b.innerHTML='<div class="dkp'+(low?' low':'')+'"><span>Điểm sử dụng</span><b>'+NF(PT.bal)+'</b></div><small>Mỗi câu hỏi '+PT.cost+' điểm'+(low?' · đã hết điểm':'')+(PT.daily>0?'<br>Mỗi ngày nạp lại tới '+NF(PT.daily)+' điểm':'')+'</small><button class=sbtn id=dkpr>Nhập mã tặng điểm</button>';
  const r=G('dkpr');if(r)r.onclick=redeem}
 async function begin(){
  if(busyP)return busyP;
@@ -8143,7 +8161,7 @@ const S2=dkStudio.make(cfg);window.dkSong=Object.assign(S2,{parse,normalize,chec
 if(window.dkTools)return;
 const G=id=>document.getElementById(id);let isOpen=false,lastF=null;
 const KEEP=new Set(['inst','stu','st','nc','a9o']);
-const ORD=['qr','qa','qg','bgb9','upbtn','kmbtn','mzbtn','gsbtn','d3btn','svbtn','vdbtn','vobtn','lybtn','chbtn','bbbtn','cpbtn'];
+const ORD=['qr','qa','qg','bgb9','upbtn','kmbtn','mzbtn','gsbtn','d3btn','svbtn','vdbtn','vobtn','lybtn','chbtn','bbbtn','gmbtn','cpbtn'];
 const ICON='<svg viewBox="0 0 24 24" width=18 height=18 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=3 y=8 width=18 height=12 rx=2 /><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13.5h18M10.5 13.5v1.5h3v-1.5"/></svg>';
 function css(){if(G('dktcss'))return;const s=document.createElement('style');s.id='dktcss';s.textContent=
 '#dktlh{display:none!important}'
