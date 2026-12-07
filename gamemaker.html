@@ -275,6 +275,17 @@ input[type=checkbox]{accent-color:var(--acc)}
 .ai-f textarea{border-radius:6px;background:var(--bg)}
 .pside .btn,.side .btn{white-space:normal;text-align:left;justify-content:flex-start;line-height:1.3}
 .pi{display:inline-grid;place-items:center}.pi svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.apkw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:16px;overflow:auto;width:100%;align-content:start;align-items:start;grid-auto-rows:max-content}
+.apkw>.col{min-height:auto}.apkw .col>*{flex-shrink:0}.fld input[type=color]{width:34px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}.fld input,.fld select{width:100%}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.apkprev{display:flex;gap:14px;align-items:center}
+.apkck{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--mut);align-items:flex-start}
+.apkck .dot{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:#6f9a78}.apkck.warn .dot{background:var(--acc)}.apkck.warn{color:var(--txt)}
+.apkst{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--mut)}.apkbar{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.apkbar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.apkalt summary{cursor:pointer;font-size:12.5px;color:var(--mut)}.apkalt[open] summary{color:var(--txt)}
+.apkst b{flex:none;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:11px;color:var(--acc);font-weight:600}
+@media(max-width:860px){.apkw{grid-template-columns:1fr;padding:12px}.fgrid{grid-template-columns:1fr}}
 .covrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
 .covbox{width:100%;aspect-ratio:16/9;border:1px dashed #5a5043;border-radius:6px;background:var(--bg);display:grid;place-items:center;overflow:hidden;cursor:pointer;transition:border-color .12s}
 .covbox:hover,.covbox.over,.covbox:focus-visible{border-color:var(--acc);outline:0}
@@ -321,6 +332,7 @@ input[type=checkbox]{accent-color:var(--acc)}
    <section class="panel" id="p-paint"></section>
    <section class="panel" id="p-fx"></section>
    <section class="panel" id="p-d3"></section>
+   <section class="panel" id="p-apk"></section>
    <section class="panel" id="p-gal"></section>
   </div>
   <aside id="ai"></aside>
@@ -498,7 +510,7 @@ function runIn(frame,html,o){o=o||{};const K='k'+uid();let LS={};if(o.lsKey)try{
  frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');frame.setAttribute('allow','fullscreen; autoplay');frame.srcdoc=doc;return r}
 const askThumb=(r)=>new Promise(res=>{if(!r||!r.frame.contentWindow)return res(null);const prev=r.on;let done=false;const f=(t,d)=>{if(t==='thumb'&&!done){done=true;r.on=prev;res(d)}else prev&&prev(t,d)};r.on=f;try{r.frame.contentWindow.postMessage({__gm:r.K,t:'thumb'},'*')}catch(e){}setTimeout(()=>{if(!done){done=true;r.on=prev;res(null)}},1500)});
 /* tab */
-const TABS=[['code','Mã','<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'],['assets','Tài nguyên','<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'],['paint','Vẽ','<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></svg>'],['fx','Hiệu ứng','<svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>'],['d3','3D','<svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12 3 7"/></svg>'],['gal','Cộng đồng','<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 1 0-1-5.8M21 19c0-2.4-1.5-4.4-3.6-5"/></svg>']];
+const TABS=[['code','Mã','<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'],['assets','Tài nguyên','<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'],['paint','Vẽ','<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></svg>'],['fx','Hiệu ứng','<svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>'],['d3','3D','<svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12 3 7"/></svg>'],['apk','APK','<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6m0 0-2.5-2.5M12 14l2.5-2.5M9.5 18h5"/></svg>'],['gal','Cộng đồng','<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a3 3 0 1 0-1-5.8M21 19c0-2.4-1.5-4.4-3.6-5"/></svg>']];
 function buildRail(){const r=$('#rail');TABS.forEach(([k,t,svg])=>{const b=h('button',{class:'tab',id:'t-'+k,title:t,onclick:()=>openTab(k),html:svg+'<span>'+t+'</span>'});r.append(b)})}
 function openTab(k){G.cur=k;TABS.forEach(([n])=>{$('#t-'+n).classList.toggle('on',n===k);$('#p-'+n).classList.toggle('on',n===k)});LSset('gm_tab',k);const t=G.tabs[k];t&&t.show&&t.show()}
 function menuToggle(id){const m=$(id);const close=e=>{if(!m.contains(e.target)){m.classList.remove('open');document.removeEventListener('pointerdown',close,true)}};
@@ -983,7 +995,7 @@ const projJson=()=>JSON.stringify({format:'drakob-studio',v:1,project:PRJ});
 function sanitizeProject(o){if(!o||typeof o!=='object')throw new Error('Tệp không đúng định dạng');const p=newPrj(String(o.name||'Dự án nhập').slice(0,60));
  for(const k of ['html','css','js'])if(typeof o[k]==='string')p[k]=o[k].slice(0,2000000);
  if(o.assets&&typeof o.assets==='object'){let tot=0;for(const k of Object.keys(o.assets).slice(0,200)){const a=o.assets[k];if(!a||typeof a.data!=='string'||!/^data:[a-z0-9.+\/-]+;base64,/i.test(a.data))continue;const nm=safeName(k);tot+=a.data.length;if(tot>14e6)break;p.assets[nm]={type:['image','audio','font','data'].includes(a.type)?a.type:'data',mime:String(a.mime||'').slice(0,60),data:a.data,size:+a.size||Math.round(a.data.length*.75),w:+a.w||0,h:+a.h||0}}}
- if(o.scene&&Array.isArray(o.scene.objects)&&o.scene.objects.length<2000)p.scene=o.scene;if(o.paint&&typeof o.paint==='object')p.paint=o.paint;return p}
+ if(o.scene&&Array.isArray(o.scene.objects)&&o.scene.objects.length<2000)p.scene=o.scene;if(o.paint&&typeof o.paint==='object')p.paint=o.paint;if(o.apk&&typeof o.apk==='object'){const q=o.apk;p.apk={name:String(q.name||'').slice(0,40),pkg:String(q.pkg||'').slice(0,80),ver:String(q.ver||'1.0').slice(0,20),code:+q.code||1,orient:['auto','portrait','landscape'].includes(q.orient)?q.orient:'auto',full:q.full!==false,keep:q.keep!==false,net:q.net===true,vib:q.vib!==false,theme:/^#[0-9a-f]{6}$/i.test(q.theme)?q.theme:'#171512',icon:String(q.icon||'auto').slice(0,80),iconData:/^data:image\/png;base64,[A-Za-z0-9+\/=]{0,200000}$/.test(q.iconData||'')?q.iconData:''}}return p}
 async function importFile(f){try{const t=await f.text();
  if(/\.json$/i.test(f.name)){const j=JSON.parse(t);const p=sanitizeProject(j.format==='drakob-studio'?j.project:j);await saveNow();await DB.put(p);await openPrj(p);toast('Đã nhập dự án “'+p.name+'”','ok')}
  else{const p=newPrj(f.name.replace(/\.[^.]+$/,'').slice(0,60));await saveNow();await DB.put(p);await openPrj(p);openTab('code');await G.applySplit(t,true)}}catch(e){toast('Không nhập được: '+e.message,'bad')}}
@@ -1417,6 +1429,544 @@ function buildD3(){const P=$('#p-d3');
  normScene();renderList();renderInsp();syncSettings();cancelAnimationFrame(D3.raf);D3.raf=requestAnimationFrame(d3Frame);
  G.tabs.d3={show(){setTimeout(()=>{renderList()},0)}}}
 
+/* ====== Xuất APK (gói dự án Android + quy trình GitHub Actions) ====== */
+const APK_KW=new Set('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null'.split(' '));
+const pkgOk=s=>/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(s)&&s.length<=80&&s.split('.').every(x=>!APK_KW.has(x));
+function apkSlug(){const s=safeName(PRJ.name).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);return /^[a-z]/.test(s)?s:'g'+s}
+function apkCfg(){const a=PRJ.apk=PRJ.apk||{};const d={name:PRJ.name||'Game',pkg:'',ver:'1.0',code:1,orient:'auto',full:true,keep:true,net:false,vib:true,theme:'#171512',icon:'auto',iconData:''};for(const k in d)if(a[k]===undefined)a[k]=d[k];return a}
+const xmlEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const andStr=s=>xmlEsc(s).replace(/'/g,"\\'").replace(/^([@?])/,'\\$1');
+const hexOk=s=>/^#[0-9a-f]{6}$/i.test(s);
+
+/* biểu tượng ứng dụng */
+async function apkIconImg(a){
+ if(a.icon==='upload'&&a.iconData)return await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=a.iconData});
+ const as=PRJ.assets&&PRJ.assets[a.icon];if(as&&as.type==='image')return await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=as.data});
+ return null}
+function apkIconCanvas(size,img,a){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+ const rad=size*.2;x.beginPath();x.moveTo(rad,0);x.arcTo(size,0,size,size,rad);x.arcTo(size,size,0,size,rad);x.arcTo(0,size,0,0,rad);x.arcTo(0,0,size,0,rad);x.closePath();x.save();x.clip();
+ x.fillStyle=hexOk(a.theme)?a.theme:'#171512';x.fillRect(0,0,size,size);
+ if(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,s=Math.max(size/iw,size/ih);x.imageSmoothingQuality='high';x.drawImage(img,(size-iw*s)/2,(size-ih*s)/2,iw*s,ih*s)}
+ else{x.strokeStyle='#d9a441';x.lineWidth=Math.max(2,size*.025);x.strokeRect(size*.1,size*.1,size*.8,size*.8);
+  const ch=(String(a.name||'G').trim().match(/[A-Za-zÀ-ỹ0-9]/)||['G'])[0].toUpperCase();x.fillStyle='#d9a441';x.textAlign='center';x.textBaseline='middle';x.font='700 '+Math.round(size*.52)+'px Georgia,"Times New Roman",serif';x.fillText(ch,size/2,size*.54)}
+ x.restore();return c}
+const canvasBytes=c=>new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),'image/png'));
+
+/* các tệp sinh ra */
+function javaSrc(a){const pkg=a.pkg,col=(hexOk(a.theme)?a.theme:'#171512').slice(1).toUpperCase();
+ return `package ${pkg};
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JsResult;
+import android.webkit.MimeTypeMap;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.local";
+    private static final boolean ALLOW_NET = ${a.net?'true':'false'};
+    private static final boolean FULLSCREEN = ${a.full?'true':'false'};
+    private static final boolean KEEP_ON = ${a.keep?'true':'false'};
+    private static final int BG = 0xFF${col};
+    private static final int REQ_FILE = 77;
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        if (KEEP_ON) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        web = new WebView(this);
+        web.setBackgroundColor(BG);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setLongClickable(false);
+        web.setOnLongClickListener(v -> true);
+        web.setHapticFeedbackEnabled(false);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) return serve(u);
+                if (!ALLOW_NET) return reply(403, "text/plain", new byte[0]);
+                return null;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                String sc = u.getScheme();
+                if (ALLOW_NET && ("http".equals(sc) || "https".equals(sc))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                }
+                return true;
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onJsAlert(WebView v, String url, String msg, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())
+                    .setOnCancelListener(d -> r.cancel()).show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String msg, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())
+                    .setNegativeButton(android.R.string.cancel, (d, i) -> r.cancel())
+                    .setOnCancelListener(d -> r.cancel()).show();
+                return true;
+            }
+        });
+
+        web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private WebResourceResponse reply(int code, String mime, byte[] body) {
+        Map<String, String> h = new HashMap<>();
+        h.put("Cache-Control", "no-cache");
+        String enc = (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("xml")) ? "utf-8" : null;
+        return new WebResourceResponse(mime, enc, code, code == 200 ? "OK" : "Error", h, new ByteArrayInputStream(body));
+    }
+
+    private WebResourceResponse serve(Uri u) {
+        String p = u.getPath();
+        if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
+        p = p.substring(1);
+        if (p.contains("..")) return reply(404, "text/plain", new byte[0]);
+        try {
+            InputStream in = getAssets().open("www/" + p);
+            String ext = MimeTypeMap.getFileExtensionFromUrl(p).toLowerCase(Locale.ROOT);
+            String mime = mimeFor(ext);
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "no-cache");
+            String enc = (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("xml")) ? "utf-8" : null;
+            return new WebResourceResponse(mime, enc, 200, "OK", h, in);
+        } catch (Exception e) {
+            return reply(404, "text/plain", new byte[0]);
+        }
+    }
+
+    private String mimeFor(String ext) {
+        switch (ext) {
+            case "html": case "htm": return "text/html";
+            case "js": case "mjs": return "application/javascript";
+            case "css": return "text/css";
+            case "json": return "application/json";
+            case "wasm": return "application/wasm";
+            case "svg": return "image/svg+xml";
+            case "woff2": return "font/woff2";
+            case "woff": return "font/woff";
+            case "ttf": return "font/ttf";
+            case "otf": return "font/otf";
+            case "mp3": return "audio/mpeg";
+            case "ogg": return "audio/ogg";
+            case "wav": return "audio/wav";
+            default:
+                String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+                return m != null ? m : "application/octet-stream";
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_FILE) {
+            if (fileCb != null) {
+                fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+                fileCb = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus && FULLSCREEN) {
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) { web.onPause(); web.pauseTimers(); }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) { web.onResume(); web.resumeTimers(); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
+}
+`}
+function manifestXml(a){
+ const orient=a.orient==='portrait'?'portrait':a.orient==='landscape'?'sensorLandscape':'unspecified';
+ return `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+${a.net?'    <uses-permission android:name="android.permission.INTERNET" />\n':''}${a.vib?'    <uses-permission android:name="android.permission.VIBRATE" />\n':''}
+    <application
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+            android:screenOrientation="${orient}">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+`}
+function workflowYml(a){const nm=safeName(a.name)||'game';
+ return `name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Giữ nguyên khóa ký giữa các lần dựng để có thể cập nhật đè lên bản cũ
+      - name: Khôi phục khóa ký
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: apk-debug-key-\${{ github.repository }}
+
+      - name: Dựng APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Đặt tên tệp
+        run: cp app/build/outputs/apk/debug/app-debug.apk "${nm}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${nm}-apk
+          path: ${nm}.apk
+
+      - name: Tạo bản phát hành để tải trực tiếp
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh release create "apk-\${{ github.run_number }}" "${nm}.apk" --title "${nm} (lần dựng \${{ github.run_number }})" --notes "Tải tệp .apk bên dưới rồi cài lên điện thoại Android."
+`}
+function readmeTxt(a,files){return `${a.name} — gói dự án Android (tạo bởi Xưởng tạo game)
+
+CÁCH LẤY FILE .APK (miễn phí, không cần cài Android Studio)
+1. Vào github.com, tạo một kho (repository) mới.
+2. Giải nén gói này, rồi tải TOÀN BỘ nội dung lên kho: Add file → Upload files.
+   Nếu thư mục ẩn ".github" không lên được: chọn Add file → Create new file,
+   gõ tên  .github/workflows/build-apk.yml  rồi dán nội dung tệp build-apk.yml.txt trong gói này.
+3. Mở tab Actions, chọn "Build APK" → Run workflow (hoặc tự chạy sau khi tải lên). Đợi khoảng 3–6 phút.
+4. Vào mục Releases của kho (cột phải), tải tệp ${safeName(a.name)||'game'}.apk về điện thoại và cài đặt.
+   (Hoặc tải ở Actions → lần chạy → Artifacts.)
+
+CÀI TRÊN ĐIỆN THOẠI
+- Cho phép "Cài ứng dụng không rõ nguồn" cho trình duyệt/trình quản lý tệp khi được hỏi.
+- Tệp ký bằng khóa gỡ lỗi (debug), dùng tốt để chơi và chia sẻ; không dùng để đưa lên Google Play.
+- Muốn cập nhật bản mới: tải dự án mới từ Xưởng, ghi đè lên kho; khóa ký được giữ lại nên cài đè được.
+  Nếu khóa bị mất (kho không hoạt động lâu), hãy gỡ bản cũ rồi cài lại.
+
+DÙNG ANDROID STUDIO (trên máy tính)
+- Mở thư mục này bằng Android Studio → chờ đồng bộ → Build → Build APK(s).
+
+THÔNG TIN
+- Tên ứng dụng: ${a.name}
+- Mã gói: ${a.pkg}
+- Phiên bản: ${a.ver} (mã ${a.code})
+- Hướng màn hình: ${a.orient==='portrait'?'dọc':a.orient==='landscape'?'ngang':'tự xoay'}
+- Mạng: ${a.net?'cho phép':'tắt (game chạy ngoại tuyến hoàn toàn)'}
+- Game nằm trong app/src/main/assets/www/index.html (một tệp, đã nhúng tài nguyên).
+`}
+async function buildAndroid(){const a=apkCfg();if(!pkgOk(a.pkg))throw new Error('Mã gói không hợp lệ (ví dụ: vn.drakob.gamecuatoi)');
+ const name=(a.name||'Game').trim().slice(0,40)||'Game',pp=a.pkg.replace(/\./g,'/'),col=hexOk(a.theme)?a.theme:'#171512';
+ const code=Math.max(1,Math.min(2e9,Math.floor(+a.code||1))),ver=String(a.ver||'1.0').replace(/[^0-9A-Za-z._-]/g,'').slice(0,20)||'1.0';
+ const A={...a,name,code,ver,theme:col};
+ const files=[];
+ files.push({name:'.github/workflows/build-apk.yml',data:workflowYml(A)},{name:'build-apk.yml.txt',data:workflowYml(A)});
+ files.push({name:'settings.gradle',data:`pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "GameApp"
+include ':app'
+`},{name:'build.gradle',data:`plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
+`},{name:'gradle.properties',data:`org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+android.nonTransitiveRClass=true
+`},{name:'.gitignore',data:`.gradle/
+build/
+local.properties
+.idea/
+*.iml
+`});
+ files.push({name:'app/build.gradle',data:`plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace '${A.pkg}'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId '${A.pkg}'
+        minSdk 21
+        targetSdk 34
+        versionCode ${code}
+        versionName '${ver}'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress 'mp3', 'ogg', 'wav', 'wasm'
+    }
+}
+`},{name:'app/src/main/AndroidManifest.xml',data:manifestXml(A)},
+ {name:'app/src/main/java/'+pp+'/MainActivity.java',data:javaSrc(A)},
+ {name:'app/src/main/res/values/strings.xml',data:`<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${andStr(name)}</string>
+</resources>
+`},{name:'app/src/main/res/values/colors.xml',data:`<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">${col}</color>
+</resources>
+`},{name:'app/src/main/res/values/styles.xml',data:`<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+</resources>
+`});
+ const img=await apkIconImg(A);
+ for(const [d,s] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]])files.push({name:'app/src/main/res/mipmap-'+d+'/ic_launcher.png',data:await canvasBytes(apkIconCanvas(s,img,A))});
+ files.push({name:'app/src/main/assets/www/index.html',data:compose(PRJ)});
+ files.push({name:'README.txt',data:readmeTxt(A,files)});
+ return{files,A}}
+
+/* dựng trên máy chủ: bấm một nút, đợi vài phút, tải .apk */
+const ICO_SZ=[['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]];
+const CL={timer:null,tick:0,id:null,st:'idle',t0:0,url:'',file:'',size:0,msg:''};
+function apkNorm(){const a=apkCfg();return{name:(a.name||'Game').trim().slice(0,40)||'Game',pkg:a.pkg,ver:String(a.ver||'1.0').replace(/[^0-9A-Za-z._-]/g,'').slice(0,20)||'1.0',code:Math.max(1,Math.min(2e9,Math.floor(+a.code||1))),orient:a.orient,full:!!a.full,keep:!!a.keep,net:!!a.net,vib:!!a.vib,theme:hexOk(a.theme)?a.theme:'#171512',icon:a.icon,iconData:a.iconData}}
+async function apkIcons(A){const img=await apkIconImg(A),o={};for(const[d,s]of ICO_SZ){const b=await canvasBytes(apkIconCanvas(s,img,A));let bin='';for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192));o[d]=btoa(bin)}return o}
+const mmss=sec=>Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+function cloudStop(){if(CL.timer){clearInterval(CL.timer);CL.timer=null}}
+function cloudRender(){const el=$('#apkcloud');if(!el)return;el.innerHTML='';
+ const go=()=>cloudStart();
+ if(CL.st==='idle'||CL.st==='failed'){
+  el.append(h('div',{class:'lbl'},'Tạo APK ngay'),
+   CL.st==='failed'?h('div',{class:'apkck warn'},h('span',{class:'dot'}),h('span',null,CL.msg||'Dựng không thành công.')):h('div',{class:'hint'},'Máy chủ dựng giúp bạn, mất khoảng 3–6 phút. Không cần tài khoản GitHub hay cài thêm gì.'),
+   h('button',{class:'btn pri',style:'justify-content:center;padding:10px 14px',onclick:go},CL.st==='failed'?'Thử lại':'Tạo APK ngay'),
+   h('div',{class:'hint'},'Cần đăng nhập. Mỗi người được 3 lượt trong 24 giờ.'))}
+ else if(CL.st==='sending'){el.append(h('div',{class:'lbl'},'Tạo APK ngay'),h('div',{class:'row'},h('span',{class:'typing'},h('i'),h('i'),h('i')),h('span',null,'Đang gửi game lên máy chủ…')))}
+ else if(CL.st==='building'){const sec=Math.max(0,Math.round((Date.now()-CL.t0)/1000));
+  el.append(h('div',{class:'lbl'},'Đang dựng APK'),
+   h('div',{class:'apkst'},h('b',null,'✓'),h('span',null,'Đã gửi game lên máy chủ')),
+   h('div',{class:'apkst'},h('b',null,'2'),h('span',null,'Đang biên dịch ứng dụng · ',h('span',{id:'apkel'},mmss(sec)))),
+   h('div',{class:'apkst'},h('b',null,'3'),h('span',null,'Sẵn sàng để tải')),
+   h('div',{class:'apkbar'},h('i',{style:'width:'+Math.min(95,Math.round(sec/360*100))+'%'})),
+   h('div',{class:'hint'},'Bạn có thể đóng tab này, bản dựng vẫn chạy. Mở lại tab APK để lấy kết quả.'))}
+ else if(CL.st==='done'){
+  el.append(h('div',{class:'lbl'},'APK đã sẵn sàng'),
+   h('a',{class:'btn pri',style:'justify-content:center;padding:10px 14px;text-decoration:none',href:CL.url,rel:'noopener'},'Tải APK'+(CL.size?' ('+fmtSize(CL.size)+')':'')),
+   h('div',{class:'hint'},'Mở tệp trên điện thoại Android và cho phép “cài ứng dụng không rõ nguồn” khi được hỏi. Liên kết có hiệu lực 1 giờ; mở lại tab này để lấy liên kết mới (tệp giữ 3 ngày).'),
+   h('button',{class:'btn sm',style:'align-self:flex-start',onclick:()=>{CL.st='idle';cloudRender()}},'Dựng lại'))}}
+async function cloudCall(body){const t=await sbToken();if(!t)throw new Error('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.');
+ const res=await fetch(SB_URL+'/functions/v1/apk-build',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(120000)});
+ let j=null;try{j=await res.json()}catch(e){}
+ if(!res.ok||!j||j.error){const er=new Error((j&&j.error&&j.error.message)||'Không kết nối được máy chủ ('+res.status+').');er.code=j&&j.error&&j.error.code;throw er}
+ return j}
+async function cloudPoll(){if(!CL.id)return;
+ try{const j=await cloudCall({action:'status',id:CL.id});
+  if(j.status==='done'){CL.st='done';CL.url=j.url;CL.size=j.size||0;CL.file=j.file||'';cloudStop()}
+  else if(j.status==='failed'){CL.st='failed';CL.msg=j.message||'';cloudStop();try{const a=apkCfg();delete a.job;touch()}catch(e){}}
+  else if(j.status==='expired'){CL.st='failed';CL.msg='Tệp đã hết hạn lưu. Hãy dựng lại.';cloudStop()}
+  cloudRender()}catch(e){if(e.code==='nf'){CL.st='idle';CL.id=null;cloudStop();cloudRender()}}}
+function cloudWatch(){cloudStop();CL.tick=0;CL.timer=setInterval(()=>{if(!$('#apkcloud')){cloudStop();return}
+  CL.tick++;const e=$('#apkel');if(e)e.textContent=mmss(Math.max(0,Math.round((Date.now()-CL.t0)/1000)));
+  if(CL.tick%6===0)cloudPoll()},1000)}
+async function cloudStart(){const a=apkCfg();if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}
+ if(!await needLogin('Hãy đăng nhập bằng tài khoản Google (cùng tài khoản DRAKOB) để tạo APK.'))return;
+ CL.st='sending';cloudRender();
+ try{await saveNow();const A=apkNorm(),html=compose(PRJ);
+  if(html.length>12e6)throw new Error('Game quá lớn (tối đa 12 MB). Hãy thu nhỏ ảnh/âm thanh.');
+  const icons=await apkIcons(A);
+  const j=await cloudCall({action:'start',cfg:{name:A.name,pkg:A.pkg,ver:A.ver,code:A.code,orient:A.orient,full:A.full,keep:A.keep,net:A.net,vib:A.vib,theme:A.theme,icons},html});
+  CL.id=j.id;CL.st='building';CL.t0=Date.now();a.job={id:j.id,t:CL.t0};touch();cloudRender();cloudWatch()}
+ catch(e){CL.st='failed';CL.msg=e.message||'Không tạo được bản dựng.';cloudRender();toast(CL.msg,'bad')}}
+function cloudResume(){const a=apkCfg(),jb=a.job;
+ if(jb&&jb.id&&Date.now()-jb.t<3*86400e3){if(CL.id!==jb.id){CL.id=jb.id;CL.st='building';CL.t0=jb.t;CL.url=''}
+  if(CL.st==='building'||CL.st==='done'){if(NET.user){cloudPoll();if(CL.st==='building')cloudWatch()}}}
+ else if(CL.id&&!(jb&&jb.id)){CL.id=null;if(CL.st==='building'||CL.st==='done')CL.st='idle'}}
+
+/* giao diện */
+function apkChecks(a){const out=[],src=(PRJ.html||'')+(PRJ.js||'')+(PRJ.css||'');
+ const ext=(src.match(/https?:\/\/[^\s"'`)<>]+/g)||[]).filter(u=>!/^https?:\/\/(www\.)?w3\.org/i.test(u));
+ if(ext.length&&!a.net)out.push(['warn','Mã có địa chỉ web ('+ext[0].slice(0,48)+(ext.length>1?' và '+(ext.length-1)+' nơi khác':'')+') nhưng đang tắt mạng. Bật “Cho phép mạng” nếu game cần tải từ internet.']);
+ if(/window\.open\s*\(|location\.(href|assign|replace)\s*=/.test(src))out.push(['warn','Mã có chuyển trang / mở cửa sổ mới: trong ứng dụng, trang ngoài sẽ mở ở trình duyệt máy.']);
+ if(/alert\s*\(|confirm\s*\(/.test(src))out.push(['ok','Hộp thoại alert/confirm được hỗ trợ.']);
+ let sz=0;try{sz=compose(PRJ).length}catch(e){}
+ if(sz>25e6)out.push(['warn','Game nặng '+(sz/1048576).toFixed(1)+' MB, có thể chậm khi mở. Hãy thu nhỏ ảnh/âm thanh.']);
+ else out.push(['ok','Kích thước game: '+(sz>1048576?(sz/1048576).toFixed(1)+' MB':Math.max(1,Math.round(sz/1024))+' KB')+'.']);
+ if(!PRJ.html&&!PRJ.js)out.push(['warn','Dự án đang trống.']);
+ if(!pkgOk(a.pkg))out.push(['warn','Mã gói chưa hợp lệ: chỉ dùng chữ thường, số, dấu gạch dưới; có ít nhất hai đoạn cách nhau bằng dấu chấm.']);
+ return out}
+function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
+ const fld=(label,el,hint)=>h('label',{class:'fld'},h('span',{class:'lbl'},label),el,hint?h('span',{class:'hint'},hint):null);
+ const save=()=>{touch();draw()};
+ const txt=(k,o)=>{const a=A0();const i=h('input',{type:'text',value:a[k]||'',maxlength:o.max||60,placeholder:o.ph||'',spellcheck:'false'});i.addEventListener('input',()=>{a[k]=o.lower?i.value.trim().toLowerCase():i.value;touch();drawSide()});return i};
+ const sel=(k,opts)=>{const a=A0();const s=h('select',null,...opts.map(([v,t])=>h('option',{value:v},t)));s.value=a[k];s.addEventListener('change',()=>{a[k]=s.value;touch();drawSide()});return s};
+ const chk=(k,t,sub)=>{const a=A0();const c=h('input',{type:'checkbox'});c.checked=!!a[k];c.addEventListener('change',()=>{a[k]=c.checked;touch();drawSide()});return h('label',{class:'row',style:'gap:8px;align-items:flex-start'},c,h('span',null,h('b',{style:'font-weight:600'},t),sub?h('span',{class:'hint',style:'display:block'},sub):null))};
+ const form=h('div',{class:'col',style:'gap:14px'});
+ const side=h('div',{class:'col',style:'gap:12px'});
+ const wrap=h('div',{class:'apkw'},form,side);P.append(wrap);
+ const iconSel=()=>{const a=A0();const s=h('select',null,h('option',{value:'auto'},'Tự tạo (chữ cái đầu)'),...Object.keys(PRJ.assets||{}).filter(k=>PRJ.assets[k].type==='image').map(k=>h('option',{value:k},'Tài nguyên: '+k)),a.iconData?h('option',{value:'upload'},'Ảnh đã tải lên'):null);s.value=[...s.options].some(o=>o.value===a.icon)?a.icon:'auto';s.addEventListener('change',()=>{a.icon=s.value;touch();drawSide()});return s};
+ function draw(){form.innerHTML='';const a=A0();if(!a.pkg)a.pkg='vn.drakob.'+apkSlug();
+  const up=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',style:'display:none',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await loadImgEl(f);const c=apkIconCanvas(192,im,a);a.iconData=c.toDataURL('image/png');a.icon='upload';touch();draw();toast('Đã đặt biểu tượng','ok')}catch(x){toast('Không đọc được ảnh','bad')}}});
+  form.append(
+   h('div',{class:'note'},'Chuyển game này thành ứng dụng Android (.apk): chỉnh thông tin bên dưới, bấm “Tạo APK ngay”, đợi vài phút rồi tải về cài lên điện thoại. Không cần công cụ nào khác.'),
+   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Thông tin ứng dụng'),
+    h('div',{class:'fgrid'},fld('Tên hiển thị',txt('name',{max:40,ph:'Tên game'})),fld('Mã gói',txt('pkg',{max:80,lower:true,ph:'vn.drakob.tengame'}),'Định danh duy nhất, không đổi sau khi phát hành.')),
+    h('div',{class:'fgrid'},fld('Phiên bản',txt('ver',{max:20,ph:'1.0'})),fld('Mã bản dựng',(()=>{const i=h('input',{type:'number',min:1,max:2000000000,value:a.code});i.addEventListener('input',()=>{a.code=Math.max(1,Math.floor(+i.value||1));touch();drawSide()});return i})(),'Tăng lên mỗi lần cập nhật.'))),
+   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Hiển thị'),
+    h('div',{class:'fgrid'},fld('Hướng màn hình',sel('orient',[['auto','Tự xoay'],['portrait','Luôn dọc'],['landscape','Luôn ngang']])),
+     fld('Màu nền / thanh hệ thống',(()=>{const c=h('input',{type:'color',value:hexOk(a.theme)?a.theme:'#171512'});c.addEventListener('input',()=>{a.theme=c.value;touch();drawSide()});return h('div',{class:'row'},c,h('span',{class:'hint'},'Hiện lúc mở ứng dụng và quanh game.'))})())),
+    chk('full','Toàn màn hình','Ẩn thanh trạng thái và nút điều hướng (vuốt cạnh để hiện).'),chk('keep','Giữ màn hình sáng','Không tự tắt màn hình khi đang chơi.'),
+    chk('vib','Cho phép rung','Để navigator.vibrate() hoạt động.'),chk('net','Cho phép dùng mạng','Chỉ bật nếu game cần tải dữ liệu từ internet. Mặc định tắt: game chạy ngoại tuyến, an toàn hơn. Khi dựng trên máy chủ, tùy chọn này chỉ dành cho quản trị viên.')),
+   h('div',{class:'card col',style:'gap:10px'},h('div',{class:'lbl'},'Biểu tượng'),
+    h('div',{class:'row'},iconSel(),h('button',{class:'btn',onclick:()=>up.click()},'Tải ảnh lên'),up),
+    h('div',{class:'hint'},'Ảnh vuông, tối thiểu 192×192 là đẹp nhất. Ảnh không vuông sẽ được cắt vừa khung.')));
+  drawSide()}
+ let seq=0;
+ async function drawSide(){const my=++seq,a=A0();side.innerHTML='';
+  const img=await apkIconImg(a);if(my!==seq)return;
+  const ic=apkIconCanvas(96,img,a);ic.style.cssText='width:72px;height:72px;display:block;border-radius:14px';
+  const chks=apkChecks(a);
+  const btn=h('button',{class:'btn',style:'justify-content:center'},'Tải gói dự án Android (.zip)');
+  btn.onclick=async()=>{if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}btn.disabled=true;const old=btn.textContent;btn.textContent='Đang đóng gói…';
+   try{await saveNow();const r=await buildAndroid();dl((safeName(a.name)||'game')+'-android.zip',G.zip(r.files));toast('Đã tải gói dự án. Làm theo README.txt trong gói.','ok')}catch(e){toast('Không tạo được gói: '+e.message,'bad')}
+   btn.disabled=false;btn.textContent=old};
+  const yb=h('button',{class:'btn',style:'justify-content:center'},'Chỉ tải tệp quy trình (build-apk.yml)');
+  yb.onclick=()=>{if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}dl('build-apk.yml',workflowYml({...a,name:(a.name||'Game')}),'text/plain');toast('Đã tải build-apk.yml','ok')};
+  side.append(
+   h('div',{class:'card apkprev'},ic,h('div',{class:'col',style:'gap:2px;min-width:0'},h('b',{style:'font-family:var(--serif);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},a.name||'Game'),h('span',{class:'hint',style:'overflow:hidden;text-overflow:ellipsis'},a.pkg),h('span',{class:'hint'},'v'+a.ver+' · bản dựng '+a.code))),
+   h('div',{class:'row'},h('span',{class:'chip'},a.orient==='portrait'?'Dọc':a.orient==='landscape'?'Ngang':'Tự xoay'),h('span',{class:'chip'},a.full?'Toàn màn hình':'Có thanh hệ thống'),h('span',{class:'chip'},a.net?'Có mạng':'Ngoại tuyến'),h('span',{class:'chip'},'Android 5.0+')),
+   h('div',{class:'card col',style:'gap:6px'},h('div',{class:'lbl'},'Kiểm tra trước khi xuất'),...chks.map(([lv,t])=>h('div',{class:'apkck '+lv},h('span',{class:'dot'}),h('span',null,t)))),
+   h('div',{class:'card col',style:'gap:10px',id:'apkcloud'}),
+   h('details',{class:'card apkalt'},h('summary',null,'Cách khác: tự dựng bằng GitHub hoặc Android Studio'),h('div',{class:'col',style:'gap:8px;margin-top:10px'},btn,yb,h('div',{class:'col',style:'gap:6px'},h('div',{class:'lbl'},'Bốn bước lấy file .apk'),
+    ...['Bấm “Tải gói dự án Android”, giải nén ra.','Tạo kho mới trên github.com và tải toàn bộ nội dung lên (Add file → Upload files).','Mở tab Actions → Build APK → Run workflow, đợi vài phút.','Vào Releases của kho, tải tệp .apk về điện thoại và cài đặt.'].map((t,i)=>h('div',{class:'apkst'},h('b',null,String(i+1)),h('span',null,t))),
+    h('div',{class:'hint'},'Chi tiết có trong README.txt của gói. Tệp ký bằng khóa gỡ lỗi: cài và chia sẻ được, nhưng không dùng để đưa lên Google Play.'))))
+  );cloudRender()}
+ G.tabs.apk={show:()=>{cloudResume();draw()}};draw()}
+
 /* ====== Kết nối: đăng nhập, điểm, trợ lý AI ====== */
 const NET={sb:null,user:null,admin:false,pw:null,bal:null,cost:25,daily:0,ready:false,fail:false};
 const NF=n=>Number(n||0).toLocaleString('vi-VN');
@@ -1612,12 +2162,12 @@ function buildGal(){const P=$('#p-gal');P.style.flexDirection='column';
  G.tabs.gal={show(){galLoad()}};G.gal={onAuth(){if(G.cur==='gal')galLoad()}};$('#bpub').onclick=publish}
 
 /* ====== Khởi động ====== */
-function reloadAll(){loadCode();renderAssets();try{restorePaint()}catch(e){}try{refreshFxSources()}catch(e){}D3.sel=null;normScene();renderList();renderInsp();syncSettings();aiRender()}
+function reloadAll(){loadCode();renderAssets();try{restorePaint()}catch(e){}try{refreshFxSources()}catch(e){}D3.sel=null;normScene();renderList();renderInsp();syncSettings();aiRender();try{G.tabs.apk&&G.tabs.apk.show()}catch(e){}}
 G.reload=reloadAll;
 async function main(){
  const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);let p=all.find(x=>x.id===LSget('gm_cur',''))||all[0];
  if(!p){p=newPrj();await DB.put(p)}PRJ=p;$('#pname').value=p.name;
- buildRail();buildTop();buildCode();buildAssets();buildPaint();buildFx();buildD3();buildGal();buildAI();
+ buildRail();buildTop();buildCode();buildAssets();buildPaint();buildFx();buildD3();buildApk();buildGal();buildAI();
  reloadAll();
  let tab=LSget('gm_tab','code');if(!TABS.some(t=>t[0]===tab))tab='code';openTab(tab);
  addEventListener('resize',()=>{if(G.cur==='d3'&&D3.E&&D3.E.resize)try{D3.E.resize()}catch(e){}});
