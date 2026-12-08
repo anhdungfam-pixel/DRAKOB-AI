@@ -283,6 +283,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 .apkck{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--mut);align-items:flex-start}
 .apkck .dot{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:#6f9a78}.apkck.warn .dot{background:var(--acc)}.apkck.warn{color:var(--txt)}
 .apkst{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--mut)}.dz{border:1px dashed var(--line);border-radius:6px;padding:26px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:var(--bg2)}.dz:hover,.dz.over,.dz:focus-visible{border-color:var(--acc);outline:0}.dz b{font-family:var(--serif);font-size:15px}
+.aprog{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mut)}.aprog .apkbar{height:6px}.aprog i{transition:width .15s linear}
 .apkbar{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.apkbar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
 .apkalt summary{cursor:pointer;font-size:12.5px;color:var(--mut)}.apkalt[open] summary{color:var(--txt)}
 .apkst b{flex:none;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:11px;color:var(--acc);font-weight:600}
@@ -367,12 +368,25 @@ function dlg(o){return new Promise(res=>{const w=$('#dlgw');w.innerHTML='';const
 const confirmD=(t,msg,ok)=>dlg({title:t,body:'<p style="margin:0">'+msg+'</p>',buttons:[{t:'Hủy',v:false},{t:ok||'Đồng ý',cls:'pri',v:true}]});
 const askD=(t,label,val)=>dlg({title:t,body:h('div',{class:'col'},h('label',{class:'lbl'},label),h('input',{type:'text',value:val||'',style:'width:100%'})),buttons:[{t:'Hủy',v:null},{t:'OK',cls:'pri',fn:d=>$('input',d).value}],onOpen:(d,c)=>{const i=$('input',d);i.select();i.addEventListener('keydown',e=>{if(e.key==='Enter')c(i.value)})}});
 /* IndexedDB */
-const DB={db:null,mem:{},async open(){if(this.db||this.fail)return;await new Promise(r=>{try{const q=indexedDB.open('drakob-gamestudio',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{this.db=q.result;r()};q.onerror=()=>{this.fail=1;r()}}catch(e){this.fail=1;r()}})},
+const BIG=300000,SAVED=new Map();
+const DB={db:null,mem:{},async open(){if(this.db||this.fail)return;await new Promise(r=>{try{const q=indexedDB.open('drakob-gamestudio',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p',{keyPath:'id'});if(!d.objectStoreNames.contains('b'))d.createObjectStore('b')};q.onsuccess=()=>{this.db=q.result;this.db.onversionchange=()=>{try{this.db.close()}catch(e){}this.db=null};r()};q.onerror=()=>{this.fail=1;r()};q.onblocked=()=>{}}catch(e){this.fail=1;r()}})},
  tx(m){return this.db.transaction('p',m).objectStore('p')},
+ /* tài nguyên lớn được lưu riêng (kho 'b') để mỗi lần lưu chỉ ghi phần đã đổi */
  async all(){await this.open();if(!this.db)return Object.values(this.mem);return new Promise(r=>{const q=this.tx('readonly').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})},
- async get(id){await this.open();if(!this.db)return this.mem[id]||null;return new Promise(r=>{const q=this.tx('readonly').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})},
- async put(p){await this.open();if(!this.db){this.mem[p.id]=JSON.parse(JSON.stringify(p));return true}return new Promise(r=>{try{const q=this.tx('readwrite').put(p);q.onsuccess=()=>r(true);q.onerror=()=>r(false)}catch(e){r(false)}})},
- async del(id){await this.open();if(!this.db){delete this.mem[id];return}return new Promise(r=>{const q=this.tx('readwrite').delete(id);q.onsuccess=q.onerror=()=>r()})}};
+ async get(id){await this.open();if(!this.db)return this.mem[id]||null;const p=await new Promise(r=>{const q=this.tx('readonly').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)});return p?await this.hydrate(p):null},
+ async hydrate(p){if(!this.db||!p||!p.assets)return p;const ks=Object.keys(p.assets).filter(k=>p.assets[k]&&p.assets[k].ext);if(!ks.length)return p;
+  await new Promise(res=>{try{const st=this.db.transaction('b','readonly').objectStore('b');let n=ks.length;const fin=()=>{if(--n<=0)res()};ks.forEach(k=>{const q=st.get(p.id+'/'+k);q.onsuccess=()=>{const a=p.assets[k];if(typeof q.result==='string'){a.data=q.result;delete a.ext;SAVED.set(p.id+'/'+k,q.result)}else{a.data='data:application/octet-stream;base64,';a.lost=1;delete a.ext}fin()};q.onerror=()=>{p.assets[k].lost=1;p.assets[k].data='data:application/octet-stream;base64,';delete p.assets[k].ext;fin()}})}catch(e){res()}});return p},
+ async put(p){await this.open();if(!this.db){this.mem[p.id]=JSON.parse(JSON.stringify(p));return true}
+  const rec=Object.assign({},p),as={},nb=[],live=new Set(),pre=p.id+'/';
+  for(const k of Object.keys(p.assets||{})){const a=p.assets[k];if(!a)continue;const key=pre+k;live.add(key);
+   if(typeof a.data==='string'&&a.data.length>BIG&&!a.lost){const c=Object.assign({},a);c.data='';c.ext=1;as[k]=c;if(SAVED.get(key)!==a.data)nb.push([key,a.data])}
+   else if(a.lost){const c=Object.assign({},a);as[k]=c}
+   else as[k]=a}
+  rec.assets=as;
+  return new Promise(r=>{try{const t=this.db.transaction(['p','b'],'readwrite'),sp=t.objectStore('p'),sb=t.objectStore('b');sp.put(rec);nb.forEach(x=>sb.put(x[1],x[0]));
+   const cq=sb.getAllKeys(IDBKeyRange.bound(pre,pre+'￿'));cq.onsuccess=()=>{(cq.result||[]).forEach(key=>{if(!live.has(key)){sb.delete(key);SAVED.delete(key)}})};
+   t.oncomplete=()=>{nb.forEach(x=>SAVED.set(x[0],x[1]));r(true)};t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})},
+ async del(id){await this.open();if(!this.db){delete this.mem[id];return}return new Promise(r=>{try{const t=this.db.transaction(['p','b'],'readwrite');t.objectStore('p').delete(id);t.objectStore('b').delete(IDBKeyRange.bound(id+'/',id+'/￿'));for(const k of [...SAVED.keys()])if(k.startsWith(id+'/'))SAVED.delete(k);t.oncomplete=t.onerror=t.onabort=()=>r()}catch(e){r()}})}};
 const LSget=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* dự án */
 const DEF_HTML=`<canvas id="game"></canvas>
@@ -477,7 +491,7 @@ function touch(){dirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
 async function saveNow(){if(!PRJ)return;clearTimeout(saveT);PRJ.updated=Date.now();const ok=await DB.put(PRJ);dirty=false;if(!ok)toast('Không lưu được vào trình duyệt (hết dung lượng?). Hãy xuất dự án ra tệp.','bad')}
 addEventListener('beforeunload',()=>{if(dirty)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)saveNow()});
-async function openPrj(p){PRJ=p;LSset('gm_cur',p.id);$('#pname').value=p.name;for(const f in G.hooks)G.hooks[f]&&0;G.reload&&G.reload()}
+async function openPrj(p){if(p&&p.assets&&Object.values(p.assets).some(a=>a&&a.ext))p=await DB.hydrate(p);if(p&&!p.scene)p.scene=defScene();if(p&&!p.assets)p.assets={};PRJ=p;LSset('gm_cur',p.id);$('#pname').value=p.name;for(const f in G.hooks)G.hooks[f]&&0;G.reload&&G.reload()}
 /* ghép game */
 function assetUrl(n){const a=PRJ.assets[n];return a?a.data:null}
 function rewriteAssets(s,A){return s.replace(/assets\/([A-Za-z0-9_\-.]+)/g,(m,n)=>{let t='';let k=n;while(k&&!A[k]&&k.endsWith('.')){t='.'+t;k=k.slice(0,-1)}return A[k]?A[k].data+t:m})}
@@ -891,7 +905,7 @@ function conLine(d){const c=$('#con');const l=h('div',{class:'ln '+(d.l==='error
  if(d.l==='error'&&G.ai&&G.ai.ask)l.append(' ',h('a',{onclick:()=>G.ai.ask('Game của tôi báo lỗi: '+d.m+(d.line&&jsOff&&d.line>jsOff?' (JS dòng '+(d.line-jsOff)+')':'')+'. Hãy tìm nguyên nhân và đưa bản sửa.',true)},'Nhờ AI sửa'));
  c.append(l);c.scrollTop=c.scrollHeight;while(c.children.length>300)c.firstChild.remove()}
 function runPreview(){if(!PRJ)return;const r=compose(PRJ,{parts:true});jsOff=r.jsLine;$('#con').innerHTML='';$('#pempty').style.display='none';
- curRun=runIn($('#pframe'),r.html,{csp:!$('#allowext').checked,lsKey:PRJ.id,thumb:true,on:(t,d)=>{if(t==='log')conLine(d)}});if(r.html.length>3.5e6)toast('Game đang nặng '+fmtSize(r.html.length)+' (giới hạn đăng là 4 MB).','bad')}
+ curRun=runIn($('#pframe'),r.html,{csp:!$('#allowext').checked,lsKey:PRJ.id,thumb:true,on:(t,d)=>{if(t==='log')conLine(d)}});if(r.html.length>3.5e6&&window.__bigW!==PRJ.id){window.__bigW=PRJ.id;toast('Game đang nặng '+fmtSize(r.html.length)+' (giới hạn đăng thư viện là 4 MB; vẫn chạy và xuất ZIP được).','bad')}}
 G.getRun=()=>curRun;
 async function beautify(sec,quiet){const src=ED[sec].get();if(!src.trim())return;let out;try{out=await beautifyText(sec,src)}catch(e){toast('Không làm đẹp được: '+e.message,'bad');return}
  if(out!==src){G.code.apply(sec,out);if(!quiet)toast('Đã làm đẹp '+SEC[sec].n+' (Ctrl+Z để hoàn tác)','ok')}else if(!quiet)toast(SEC[sec].n+' đã gọn gàng','ok')}
@@ -939,37 +953,59 @@ function mergeDlg(){const html=compose(PRJ);const ta=h('textarea',{readonly:true
  dlg({title:'Game dưới dạng một tệp HTML',wide:true,body:h('div',{class:'col'},h('div',{class:'hint'},'Kích thước: '+fmtSize(html.length)+' (tài nguyên đã nhúng trực tiếp)'),ta),buttons:[{t:'Đóng',v:null},{t:'Sao chép',keep:true,fn:()=>{navigator.clipboard&&navigator.clipboard.writeText(html).then(()=>toast('Đã sao chép','ok'),()=>toast('Không sao chép được','bad'))}},{t:'Tải .html',cls:'pri',fn:()=>{dl(safeName(PRJ.name)+'.html',html,'text/html');return 1}}]})}
 
 /* ====== Tab Tài nguyên ====== */
-const MAX_FILE=3*1024*1024,MAX_TOTAL=8*1024*1024;
+const MAX_FILE=50*1024*1024,MAX_TOTAL=150*1024*1024,PUB_MAX=4e6,APK_MAX=12e6;
 const assetTotal=()=>Object.values(PRJ.assets).reduce((s,a)=>s+(a.size||0),0);
-const kindOf=(f)=>{const n=(f.name||'').toLowerCase(),t=f.type||'';if(/^image\//.test(t)||/\.(png|jpe?g|gif|webp|svg|bmp)$/.test(n))return'image';if(/^audio\//.test(t)||/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(n))return'audio';if(/\.(ttf|otf|woff2?)$/.test(n))return'font';if(/\.(json|txt|csv)$/.test(n))return'data';return null};
-const mimeOf=(n,f)=>{if(f&&f.type)return f.type;const e=(n.split('.').pop()||'').toLowerCase();return({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',json:'application/json',txt:'text/plain',csv:'text/csv'})[e]||'application/octet-stream'};
+const kindOf=(f)=>{const n=(f.name||'').toLowerCase(),t=f.type||'';if(/^image\//.test(t)||/\.(png|jpe?g|gif|webp|svg|bmp)$/.test(n))return'image';if(/^audio\//.test(t)||/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(n))return'audio';if(/^video\//.test(t)||/\.(mp4|webm|mov|m4v|ogv)$/.test(n))return'video';if(/\.(ttf|otf|woff2?)$/.test(n))return'font';if(/\.(json|txt|csv)$/.test(n))return'data';return null};
+const mimeOf=(n,f)=>{if(f&&f.type)return f.type;const e=(n.split('.').pop()||'').toLowerCase();return({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/mp4',ogv:'video/ogg',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2',json:'application/json',txt:'text/plain',csv:'text/csv'})[e]||'application/octet-stream'};
 const readDU=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
 const imgDims=du=>new Promise(res=>{const i=new Image();i.onload=()=>res([i.naturalWidth,i.naturalHeight,i]);i.onerror=()=>res([0,0,null]);i.src=du});
 function uniqueName(n){n=safeName(n);if(!/\.[A-Za-z0-9]{2,5}$/.test(n))n+='.bin';if(!PRJ.assets[n])return n;const m=/^(.*?)(\.[A-Za-z0-9]+)$/.exec(n);let i=2;while(PRJ.assets[m[1]+'_'+i+m[2]])i++;return m[1]+'_'+i+m[2]}
-function putAsset(name,data,extra){const m=/^data:([^;,]+)/.exec(data);const size=Math.round((data.length-data.indexOf(',')-1)*(data.includes(';base64,')?.75:1));const k=/^image\//.test(m&&m[1])?'image':/^audio\//.test(m&&m[1])?'audio':/font/.test(m&&m[1])?'font':'data';
+function putAsset(name,data,extra){const m=/^data:([^;,]+)/.exec(data);const size=Math.round((data.length-data.indexOf(',')-1)*(data.includes(';base64,')?.75:1));const k=/^image\//.test(m&&m[1])?'image':/^audio\//.test(m&&m[1])?'audio':/^video\//.test(m&&m[1])?'video':/font/.test(m&&m[1])?'font':'data';
  PRJ.assets[name]=Object.assign({type:k,mime:m?m[1]:'',data,size},extra||{});touch();return name}
 G.assets={put:(n,d,e)=>{const nm=uniqueName(n);putAsset(nm,d,e);renderAssets();return nm},replace:(n,d,e)=>{putAsset(n,d,e);renderAssets()},names:t=>Object.keys(PRJ.assets).filter(k=>!t||PRJ.assets[k].type===t)};
-async function addFiles(files){let ok=0;const shrink=$('#ashrink')&&$('#ashrink').checked;
- for(const f of files){const k=kindOf(f);if(!k){toast('Không hỗ trợ tệp “'+f.name+'”. Dùng ảnh, âm thanh, phông chữ, JSON/TXT.','bad');continue}
-  if(f.size>MAX_FILE*(shrink&&k==='image'?4:1)){toast('“'+f.name+'” quá lớn (tối đa '+fmtSize(MAX_FILE)+').','bad');continue}
-  let du;try{du=await readDU(f)}catch(e){toast('Không đọc được '+f.name,'bad');continue}
-  let w=0,hh=0;
-  if(k==='image'){const [iw,ih,im]=await imgDims(du);w=iw;hh=ih;if(!im){toast('Ảnh “'+f.name+'” bị hỏng.','bad');continue}
-   if(shrink&&Math.max(iw,ih)>1024&&!/gif|svg/.test(f.type)){const r=1024/Math.max(iw,ih),c=document.createElement('canvas');c.width=Math.round(iw*r);c.height=Math.round(ih*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);du=c.toDataURL(/jpe?g/.test(f.type)?'image/jpeg':'image/png',.9);w=c.width;hh=c.height}}
-  const bytes=Math.round((du.length-du.indexOf(',')-1)*.75);if(bytes>MAX_FILE){toast('“'+f.name+'” vẫn quá lớn sau khi xử lý ('+fmtSize(bytes)+').','bad');continue}
-  if(assetTotal()+bytes>MAX_TOTAL){toast('Tổng tài nguyên vượt '+fmtSize(MAX_TOTAL)+'. Hãy xóa bớt.','bad');break}
-  if(!/^data:/.test(du)||!/^data:[^;,]+;base64,/.test(du)){const mm=mimeOf(f.name,f);du='data:'+mm+';base64,'+btoa(unescape(encodeURIComponent(atob(du.split(',')[1]||''))))}
-  const nm=uniqueName(f.name);putAsset(nm,du.replace(/^data:[^;,]*;/,'data:'+mimeOf(f.name,f)+';'),{w,h:hh});ok++}
- renderAssets();if(ok)toast('Đã thêm '+ok+' tài nguyên','ok')}
+const MODEL_RE=/\.(glb|gltf|obj|stl)$/i;let ADDING=false;
+function aprog(txt,pct){const b=$('#aprog');if(!b)return;if(txt==null){b.style.display='none';return}b.style.display='';b.querySelector('span').textContent=txt;b.querySelector('i').style.width=Math.round(Math.min(1,pct||0)*100)+'%'}
+const readDUp=(f,cb)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('đọc lỗi'));r.onprogress=e=>{if(e.lengthComputable&&cb)cb(e.loaded/e.total)};r.readAsDataURL(f)});
+async function bmpOf(f){try{if(self.createImageBitmap&&!/svg/i.test(f.type+f.name))return await createImageBitmap(f)}catch(e){}return null}
+/* xử lý 1 tệp: ảnh lớn được giải mã thẳng từ tệp rồi thu nhỏ nên rất nhanh */
+async function procFile(f,shrink,cb){const k=kindOf(f);if(!k)throw new Error('Không hỗ trợ “'+f.name+'”. Dùng ảnh, âm thanh, video, phông chữ, JSON/TXT hoặc mô hình 3D (GLB, OBJ, STL).');
+ if(f.size>MAX_FILE)throw new Error('“'+f.name+'” quá lớn ('+fmtSize(f.size)+', tối đa '+fmtSize(MAX_FILE)+' mỗi tệp).');
+ let du=null,w=0,hh=0;
+ if(k==='image'){const keep=/gif|svg/i.test(f.type+f.name),bm=await bmpOf(f);
+  if(bm){w=bm.width;hh=bm.height;if(shrink&&!keep&&Math.max(w,hh)>1024){const r=1024/Math.max(w,hh),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(hh*r);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);du=c.toDataURL(/jpe?g/i.test(f.type)?'image/jpeg':'image/png',.9);w=c.width;hh=c.height}if(bm.close)bm.close()}
+  if(!du){du=await readDUp(f,cb);if(!bm){const [iw,ih,im]=await imgDims(du);if(!im)throw new Error('Ảnh “'+f.name+'” bị hỏng.');w=iw;hh=ih;
+    if(shrink&&!keep&&Math.max(iw,ih)>1024){const r=1024/Math.max(iw,ih),c=document.createElement('canvas');c.width=Math.round(iw*r);c.height=Math.round(ih*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);du=c.toDataURL(/jpe?g/i.test(f.type)?'image/jpeg':'image/png',.9);w=c.width;hh=c.height}}}}
+ else du=await readDUp(f,cb);
+ if(typeof du!=='string'||!/^data:[^,]*;base64,/.test(du)){if(typeof du==='string'&&du.indexOf(',')>0&&f.size===0)throw new Error('“'+f.name+'” rỗng.');throw new Error('Không đọc được '+f.name)}
+ du=du.replace(/^data:[^;,]*;/,'data:'+mimeOf(f.name,f)+';');
+ return{du,w,h:hh,bytes:Math.round((du.length-du.indexOf(',')-1)*.75)}}
+async function addFiles(files){files=Array.from(files||[]);if(!files.length)return;
+ if(ADDING){toast('Đang tải lên, hãy đợi xong rồi thêm tiếp.','bad');return}
+ const models=files.filter(f=>MODEL_RE.test(f.name)),list=files.filter(f=>!MODEL_RE.test(f.name));
+ if(!list.length){if(models.length)G.import3d&&G.import3d(models);return}
+ ADDING=true;const shrink=$('#ashrink')&&$('#ashrink').checked,fr=list.map(()=>0),tot=list.reduce((s,f)=>s+Math.max(1,f.size),0),errs=[];let ok=0,done=0,next=0,t0=Date.now();
+ const upd=n=>aprog('Đang tải '+Math.min(done+1,list.length)+'/'+list.length+(n?' · '+n:''),list.reduce((s,f,i)=>s+Math.max(1,f.size)*fr[i],0)/tot);
+ const worker=async()=>{while(next<list.length){const i=next++,f=list[i];
+   try{upd(f.name);const r=await procFile(f,shrink,p=>{fr[i]=p;upd(f.name)});
+    if(assetTotal()+r.bytes>MAX_TOTAL){errs.push('Tổng tài nguyên sẽ vượt '+fmtSize(MAX_TOTAL)+'. Hãy xóa bớt tệp cũ.');next=list.length}
+    else{putAsset(uniqueName(f.name),r.du,{w:r.w,h:r.h});ok++}}
+   catch(e){errs.push(e&&e.message||('Không đọc được '+f.name))}
+   fr[i]=1;done++;upd()}};
+ try{await Promise.all([worker(),worker(),worker()])}finally{ADDING=false;aprog(null)}
+ renderAssets();
+ errs.slice(0,3).forEach(m=>toast(m,'bad'));if(errs.length>3)toast('Còn '+(errs.length-3)+' lỗi khác.','bad');
+ if(ok)toast('Đã thêm '+ok+' tài nguyên'+(Date.now()-t0>1500?' ('+((Date.now()-t0)/1000).toFixed(1)+' giây)':''),'ok');
+ if(models.length)G.import3d&&G.import3d(models)}
 const snippetOf=(n,a)=>{const id=n.replace(/\.[^.]+$/,'').replace(/[^\w]/g,'_');
  if(a.type==='image')return{sec:'js',code:'const img_'+id+' = new Image();\nimg_'+id+".src = 'assets/"+n+"';\n// Vẽ lên canvas: ctx.drawImage(img_"+id+', x, y);'};
+ if(a.type==='video')return{sec:'js',code:'const vid_'+id+" = document.createElement('video');\nvid_"+id+".src = 'assets/"+n+"';\nvid_"+id+'.playsInline = true; // muted + autoplay nếu cần\n// Vẽ lên canvas: ctx.drawImage(vid_'+id+', x, y); Phát: vid_'+id+'.play();'};
  if(a.type==='audio')return{sec:'js',code:'const snd_'+id+" = new Audio('assets/"+n+"');\n// Phát: snd_"+id+'.currentTime = 0; snd_'+id+'.play();'};
  if(a.type==='font')return{sec:'css',code:"@font-face {\n  font-family: '"+id+"';\n  src: url('assets/"+n+"');\n}\n/* Dùng: font-family: '"+id+"'; */"};
 
  if(a.type==='model')return{sec:'js',code:'// Mô hình 3D: thêm vào cảnh trong tab 3D, không cần mã.'};
  return{sec:'js',code:"const data_"+id+" = JSON.parse(atob(ASSETS['"+n+"'].split(',')[1]));"}};
 function assetCard(n,a){const th=h('div',{class:'th'});
- if(a.type==='image')th.append(h('img',{src:a.data,alt:n,loading:'lazy'}));else if(a.type==='audio')th.append(h('audio',{controls:true,src:a.data,style:'width:150px'}));else th.append(h('div',{class:'big'},a.type==='font'?'Aa':a.type==='model'?'3D':'{ }'));
+ if(a.type==='image')th.append(h('img',{src:a.data,alt:n,loading:'lazy'}));else if(a.type==='audio')th.append(h('audio',{controls:true,preload:'none',src:mediaUrl(n,a),style:'width:150px'}));else if(a.type==='video')th.append(h('video',{controls:true,preload:'metadata',muted:true,src:mediaUrl(n,a),style:'width:150px;max-height:100px;background:#000'}));else th.append(h('div',{class:'big'},a.type==='font'?'Aa':a.type==='model'?'3D':'{ }'));
  const nm=h('input',{type:'text',value:n,'aria-label':'Tên tài nguyên',onchange:e=>{let v=safeName(e.target.value);if(!/\.[A-Za-z0-9]{2,5}$/.test(v))v+=(n.match(/\.[A-Za-z0-9]+$/)||[''])[0];if(v===n)return;if(PRJ.assets[v]){toast('Tên đã tồn tại','bad');e.target.value=n;return}
   PRJ.assets[v]=PRJ.assets[n];delete PRJ.assets[n];((PRJ.scene&&PRJ.scene.objects)||[]).forEach(o=>{if(o.model===n)o.model=v;if(o.tex===n)o.tex=v});for(const s of ['html','css','js']){const re=new RegExp('assets/'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w.-])','g');if(re.test(PRJ[s])){G.code.set(s,PRJ[s].replace(re,'assets/'+v))}}touch();renderAssets();toast('Đã đổi tên (và cập nhật trong mã)','ok')}});
  const acts=h('div',{class:'acts'},
@@ -980,16 +1016,23 @@ function assetCard(n,a){const th=h('div',{class:'th'});
   h('button',{class:'btn sm',title:'Tải xuống',onclick:()=>{const b=dataBlob(a.data);dl(n,b)}},'Tải'),
   h('button',{class:'btn sm bad',title:'Xóa',onclick:async()=>{if(await confirmD('Xóa tài nguyên','Xóa “'+esc(n)+'”? Mã đang dùng nó sẽ không tìm thấy tệp.','Xóa')){delete PRJ.assets[n];touch();renderAssets()}}},'Xóa'));
  return h('div',{class:'asset'},th,h('div',{class:'inf'},nm,h('div',{class:'hint'},a.type+' · '+fmtSize(a.size||0)+(a.w?' · '+a.w+'×'+a.h:'')),acts))}
-function dataBlob(du){const i=du.indexOf(','),m=/^data:([^;,]+)/.exec(du),bin=atob(du.slice(i+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:m?m[1]:'application/octet-stream'})}
+function dataBlob(du){const i=du.indexOf(','),m=/^data:([^;,]+)/.exec(du),b=du.slice(i+1),parts=[],CH=4*786432;
+ for(let p=0;p<b.length;p+=CH){const bin=atob(b.slice(p,p+CH)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts.push(u)}
+ return new Blob(parts,{type:m?m[1]:'application/octet-stream'})}
+const MU=new Map();function mediaUrl(n,a){const key=(PRJ?PRJ.id:'')+'|'+n+'|'+a.size+'|'+a.data.slice(-48);let u=MU.get(key);if(!u){if(a.data.length<200000)return a.data;u=URL.createObjectURL(dataBlob(a.data));MU.set(key,u)}return u}
+function assetWarn(){const el=$('#awarn');if(!el)return;const t=Object.values(PRJ.assets).reduce((s,a)=>s+(a.data?a.data.length:0),0);const m=[];
+ if(t>APK_MAX)m.push('Tài nguyên đã nặng ~'+fmtSize(t)+'. Game vẫn chạy và xuất ZIP bình thường, nhưng không đăng được lên thư viện (tối đa 4 MB) và không dựng APK đám mây được (tối đa 12 MB). Muốn dựng APK: tải ZIP dự án ở tab APK (mục “Cách khác”).');
+ else if(t>PUB_MAX)m.push('Tài nguyên đã nặng ~'+fmtSize(t)+': vượt giới hạn đăng lên thư viện (4 MB). Game vẫn chạy, xuất ZIP và dựng APK được. Muốn đăng thư viện thì thu nhỏ hoặc xóa bớt.');
+ el.style.display=m.length?'':'none';el.textContent=m.join(' ')}
 function renderAssets(){const g=$('#agrid');if(!g)return;g.innerHTML='';const ks=Object.keys(PRJ.assets).sort();
  if(!ks.length)g.append(h('div',{class:'hint',style:'grid-column:1/-1;text-align:center;padding:20px'},'Chưa có tài nguyên nào. Tải ảnh, âm thanh hoặc phông chữ lên, hoặc tạo sprite trong tab Vẽ.'));
- ks.forEach(k=>g.append(assetCard(k,PRJ.assets[k])));const t=assetTotal();$('#ameter').textContent=ks.length+' tệp · '+fmtSize(t)+' / '+fmtSize(MAX_TOTAL)}
-function buildAssets(){const P=$('#p-assets');const file=h('input',{type:'file',multiple:true,accept:'image/*,audio/*,.ttf,.otf,.woff,.woff2,.json,.txt,.csv',style:'display:none',onchange:e=>{addFiles(Array.from(e.target.files));e.target.value=''}});
- const drop=h('div',{class:'drop',id:'adrop',tabindex:'0',role:'button',onclick:()=>file.click(),onkeydown:e=>{if(e.key==='Enter')file.click()}},h('div',{style:'font-size:30px'},'Tải lên'),h('b',null,'Kéo thả hoặc bấm để tải tài nguyên lên'),h('div',{class:'hint'},'Ảnh (PNG, JPG, GIF, WEBP, SVG) · Âm thanh (MP3, WAV, OGG) · Phông chữ · JSON/TXT. Tối đa '+fmtSize(MAX_FILE)+'/tệp.'));
+ ks.forEach(k=>g.append(assetCard(k,PRJ.assets[k])));const t=assetTotal();$('#ameter').textContent=ks.length+' tệp · '+fmtSize(t)+' / '+fmtSize(MAX_TOTAL);assetWarn()}
+function buildAssets(){const P=$('#p-assets');const file=h('input',{type:'file',multiple:true,accept:'image/*,audio/*,video/*,.glb,.gltf,.obj,.stl,.ttf,.otf,.woff,.woff2,.json,.txt,.csv',style:'display:none',onchange:e=>{addFiles(Array.from(e.target.files));e.target.value=''}});
+ const drop=h('div',{class:'drop',id:'adrop',tabindex:'0',role:'button',onclick:()=>file.click(),onkeydown:e=>{if(e.key==='Enter')file.click()}},h('div',{style:'font-size:30px'},'Tải lên'),h('b',null,'Kéo thả hoặc bấm để tải tài nguyên lên'),h('div',{class:'hint'},'Ảnh · Âm thanh · Video (MP4, WEBM) · Phông chữ · JSON/TXT · Mô hình 3D (GLB, OBJ, STL). Tối đa '+fmtSize(MAX_FILE)+'/tệp, '+fmtSize(MAX_TOTAL)+' tổng. Chọn nhiều tệp cùng lúc được.'));
  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
  drop.addEventListener('drop',e=>{addFiles(Array.from(e.dataTransfer.files))});
  P.append(h('div',{class:'col',style:'width:100%;padding:14px;gap:12px;overflow:auto'},drop,file,
-  h('div',{class:'row'},h('label',{class:'row hint',style:'gap:5px'},h('input',{type:'checkbox',id:'ashrink',checked:true}),'Tự thu nhỏ ảnh lớn (tối đa 1024px)'),h('span',{class:'sp'}),h('span',{class:'chip',id:'ameter'})),
+  h('div',{class:'aprog',id:'aprog',style:'display:none',role:'status'},h('span'),h('div',{class:'apkbar'},h('i'))),h('div',{class:'card hint',id:'awarn',style:'display:none;border-color:var(--acc2)'}),h('div',{class:'row'},h('label',{class:'row hint',style:'gap:5px'},h('input',{type:'checkbox',id:'ashrink',checked:true}),'Tự thu nhỏ ảnh lớn (tối đa 1024px)'),h('span',{class:'sp'}),h('span',{class:'chip',id:'ameter'})),
   h('div',{class:'card hint'},'Trong mã, dùng đường dẫn ',h('code',null,'assets/ten-tep.png'),' (ví dụ ',h('code',null,"img.src='assets/hero.png'"),' hoặc ',h('code',null,"url('assets/nen.png')"),'). Khi chạy, xuất hay đăng, tài nguyên được nhúng thẳng vào game nên game luôn chạy độc lập. Dùng ',h('code',null,"ASSETS['ten-tep.png']"),' để lấy dữ liệu thô.'),
   h('div',{class:'grid',id:'agrid'})));
  document.addEventListener('paste',e=>{if(G.cur!=='assets')return;const fs=Array.from(e.clipboardData&&e.clipboardData.files||[]);if(fs.length){e.preventDefault();addFiles(fs)}});
@@ -1016,7 +1059,7 @@ async function exportZip(){const A=PRJ.assets,files=[];
 const projJson=()=>JSON.stringify({format:'drakob-studio',v:1,project:PRJ});
 function sanitizeProject(o){if(!o||typeof o!=='object')throw new Error('Tệp không đúng định dạng');const p=newPrj(String(o.name||'Dự án nhập').slice(0,60));
  for(const k of ['html','css','js'])if(typeof o[k]==='string')p[k]=o[k].slice(0,2000000);
- if(o.assets&&typeof o.assets==='object'){let tot=0;for(const k of Object.keys(o.assets).slice(0,200)){const a=o.assets[k];if(!a||typeof a.data!=='string'||!/^data:[a-z0-9.+\/-]+;base64,/i.test(a.data))continue;const nm=safeName(k);tot+=a.data.length;if(tot>14e6)break;p.assets[nm]={type:['image','audio','font','data'].includes(a.type)?a.type:'data',mime:String(a.mime||'').slice(0,60),data:a.data,size:+a.size||Math.round(a.data.length*.75),w:+a.w||0,h:+a.h||0}}}
+ if(o.assets&&typeof o.assets==='object'){let tot=0;for(const k of Object.keys(o.assets).slice(0,300)){const a=o.assets[k];if(!a||typeof a.data!=='string'||!/^data:[a-z0-9.+\/-]+;base64,/i.test(a.data))continue;const nm=safeName(k);tot+=a.data.length;if(tot>260e6)break;p.assets[nm]={type:['image','audio','video','font','data','model'].includes(a.type)?a.type:'data',mime:String(a.mime||'').slice(0,60),data:a.data,size:+a.size||Math.round(a.data.length*.75),w:+a.w||0,h:+a.h||0}}}
  if(o.scene&&Array.isArray(o.scene.objects)&&o.scene.objects.length<2000)p.scene=o.scene;if(o.paint&&typeof o.paint==='object')p.paint=o.paint;if(o.apk&&typeof o.apk==='object'){const q=o.apk;p.apk={name:String(q.name||'').slice(0,40),pkg:String(q.pkg||'').slice(0,80),ver:String(q.ver||'1.0').slice(0,20),code:+q.code||1,orient:['auto','portrait','landscape'].includes(q.orient)?q.orient:'auto',full:q.full!==false,keep:q.keep!==false,net:q.net===true,vib:q.vib!==false,theme:/^#[0-9a-f]{6}$/i.test(q.theme)?q.theme:'#171512',icon:String(q.icon||'auto').slice(0,80),iconData:/^data:image\/png;base64,[A-Za-z0-9+\/=]{0,200000}$/.test(q.iconData||'')?q.iconData:''}}return p}
 async function importFile(f){try{const t=await f.text();
  if(/\.json$/i.test(f.name)){const j=JSON.parse(t);const p=sanitizeProject(j.format==='drakob-studio'?j.project:j);await saveNow();await DB.put(p);await openPrj(p);toast('Đã nhập dự án “'+p.name+'”','ok')}
@@ -1921,7 +1964,7 @@ async function cloudStart(){const a=apkCfg();if(!pkgOk(a.pkg)){toast('Mã gói c
  if(!await needLogin('Hãy đăng nhập bằng tài khoản Google (cùng tài khoản DRAKOB) để tạo APK.'))return;
  CL.st='sending';cloudRender();
  try{await saveNow();const A=apkNorm(),html=compose(PRJ);
-  if(html.length>12e6)throw new Error('Game quá lớn (tối đa 12 MB). Hãy thu nhỏ ảnh/âm thanh.');
+  if(html.length>12e6)throw new Error('Game nặng '+fmtSize(html.length)+' — dựng đám mây tối đa 12 MB. Hãy thu nhỏ tài nguyên, hoặc mở “Cách khác” để tải ZIP dự án và dựng APK trên máy.');
   const icons=await apkIcons(A);
   const j=await cloudCall({action:'start',cfg:{name:A.name,pkg:A.pkg,ver:A.ver,code:A.code,orient:A.orient,full:A.full,keep:A.keep,net:A.net,vib:A.vib,theme:A.theme,icons},html});
   CL.id=j.id;CL.st='building';CL.t0=Date.now();a.job={id:j.id,t:CL.t0};touch();cloudRender();cloudWatch()}
@@ -2169,7 +2212,7 @@ async function im3Parse(files){const lc=n=>extOf(n);const main=files.find(f=>lc(
  const bb=im3Bbox(parts);return{parts,warn,name:main.name.replace(/\.[^.]+$/,''),fmt:e,bb,tris:im3Tris(parts),mats:parts.length,textured:parts.filter(p=>p.tex).length}}
 
 /* ---- giao diện nhập ---- */
-async function import3d(){
+async function import3d(init){
  const S={raw:null};
  const info=h('div',{class:'col',style:'gap:10px'});
  const inp=h('input',{type:'file',multiple:true,accept:'.glb,.gltf,.bin,.obj,.mtl,.stl,.zip,.png,.jpg,.jpeg,.webp',style:'display:none'});
@@ -2201,6 +2244,7 @@ async function import3d(){
  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');load(e.dataTransfer.files)};
  info.append(dz,inp,state,opt);
+ if(init&&init.length)setTimeout(()=>load(init),40);
  await dlg({title:'Nhập mô hình 3D',wide:true,body:info,buttons:[{t:'Hủy',v:null},{t:'Thêm vào cảnh',cls:'pri',keep:true,fn:async(d,close)=>{
   if(!S.raw)return toast('Hãy chọn tệp mô hình trước','bad');const btn=d.querySelector('.ft2 .btn.pri');btn.disabled=true;const old=btn.textContent;btn.textContent='Đang xử lý…';
   try{await new Promise(r=>setTimeout(r,30));const r=await im3Build(S.raw,{zUp:upSel.value==='z',maxTris:+triSel.value});
@@ -2414,7 +2458,7 @@ function reloadAll(){loadCode();renderAssets();try{restorePaint()}catch(e){}try{
 G.reload=reloadAll;
 async function main(){
  const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);let p=all.find(x=>x.id===LSget('gm_cur',''))||all[0];
- if(!p){p=newPrj();await DB.put(p)}PRJ=p;$('#pname').value=p.name;
+ if(!p){p=newPrj();await DB.put(p)}else p=await DB.hydrate(p);if(!p.scene)p.scene=defScene();if(!p.assets)p.assets={};PRJ=p;$('#pname').value=p.name;
  buildRail();buildTop();buildCode();buildAssets();buildPaint();buildFx();buildD3();buildApk();buildGal();buildAI();
  reloadAll();
  let tab=LSget('gm_tab','code');if(!TABS.some(t=>t[0]===tab))tab='code';openTab(tab);
