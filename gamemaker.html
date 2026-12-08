@@ -282,7 +282,8 @@ input[type=checkbox]{accent-color:var(--acc)}
 .apkprev{display:flex;gap:14px;align-items:center}
 .apkck{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--mut);align-items:flex-start}
 .apkck .dot{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:#6f9a78}.apkck.warn .dot{background:var(--acc)}.apkck.warn{color:var(--txt)}
-.apkst{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--mut)}.apkbar{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.apkbar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.apkst{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--mut)}.dz{border:1px dashed var(--line);border-radius:6px;padding:26px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:var(--bg2)}.dz:hover,.dz.over,.dz:focus-visible{border-color:var(--acc);outline:0}.dz b{font-family:var(--serif);font-size:15px}
+.apkbar{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.apkbar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
 .apkalt summary{cursor:pointer;font-size:12.5px;color:var(--mut)}.apkalt[open] summary{color:var(--txt)}
 .apkst b{flex:none;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:11px;color:var(--acc);font-weight:600}
 @media(max-width:860px){.apkw{grid-template-columns:1fr;padding:12px}.fgrid{grid-template-columns:1fr}}
@@ -766,14 +767,31 @@ function create(canvas,opt){opt=opt||{};
  let gridBuf=null,gridN=0,gridSize=0;
  function grid(sz){if(gridBuf&&gridSize===sz)return;gridSize=sz;const p=[];for(let i=-sz;i<=sz;i++){p.push(i,0,-sz,i,0,sz,-sz,0,i,sz,0,i)}gridN=p.length/3;gridBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,gridBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW)}
  const texs={};let resolve=s=>s;
- function tex(src){if(!src)return null;if(texs[src])return texs[src].ready?texs[src].t:null;const e=texs[src]={ready:false,t:gl.createTexture()};const im=new Image();im.onload=()=>{try{const pot=n=>{let p=1;while(p<n)p<<=1;return Math.min(p,1024)};const w=pot(im.width),h=pot(im.height),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0,w,h);gl.bindTexture(gl.TEXTURE_2D,e.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,e.px?gl.NEAREST:gl.LINEAR);e.ready=true;if(E.onTex)E.onTex()}catch(err){}};im.src=resolve(src);return null}
+ function tex(src,url){if(!src)return null;if(texs[src])return texs[src].ready?texs[src].t:null;const e=texs[src]={ready:false,t:gl.createTexture()};const im=new Image();im.onload=()=>{try{const pot=n=>{let p=1;while(p<n)p<<=1;return Math.min(p,1024)};const w=pot(im.width),h=pot(im.height),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0,w,h);gl.bindTexture(gl.TEXTURE_2D,e.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,e.px?gl.NEAREST:gl.LINEAR);e.ready=true;if(E.onTex)E.onTex()}catch(err){}};im.src=url||resolve(src);return null}
+ // ---- mô hình nhập (định dạng .dk3d): hình học chuẩn hóa vào hộp đơn vị, kích thước thật = scale ----
+ const models={};let mid=0;
+ const b64u8=du=>{const i=du.indexOf(','),s=atob(du.slice(i+1)),u=new Uint8Array(s.length);for(let k=0;k<s.length;k++)u[k]=s.charCodeAt(k);return u};
+ const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+ function decodeModel(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);if(u.length<12||dv.getUint32(0,false)!==0x444B3344)throw new Error('dk3d');
+  const jl=dv.getUint32(4,true),J=JSON.parse(new TextDecoder().decode(u.subarray(8,8+jl)));let o=8+jl;const take=n=>{const b=u.slice(o,o+n);o+=n;return b.buffer};
+  const mk=(d,t)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
+  const parts=J.parts.map(p=>{const q=new Int16Array(take(p.nv*6)),nr=new Int8Array(take(p.nv*3)),uq=new Uint16Array(take(p.nv*4)),ix=new Uint16Array(take(p.ni*2));
+   const P=new Float32Array(p.nv*3),N=new Float32Array(p.nv*3),Uv=new Float32Array(p.nv*2),uv=p.uv||[0,0,1,1];
+   for(let i=0;i<P.length;i++){P[i]=q[i]/65534;N[i]=nr[i]/127}
+   for(let i=0;i<p.nv;i++){Uv[i*2]=uv[0]+uq[i*2]/65535*(uv[2]-uv[0]);Uv[i*2+1]=uv[1]+uq[i*2+1]/65535*(uv[3]-uv[1])}
+   return{m:{n:p.ni,p:mk(P,gl.ARRAY_BUFFER),nn:mk(N,gl.ARRAY_BUFFER),u:mk(Uv,gl.ARRAY_BUFFER),i:mk(ix,gl.ELEMENT_ARRAY_BUFFER)},col:p.c||[1,1,1],t:p.t==null?-1:p.t}});
+  const tx=(J.tx||[]).map(x=>{const b=u.slice(o,o+x.l);o+=x.l;return{b,m:x.m}});return{key:'dkm'+(++mid),parts,tx,dims:J.dims}}
+ function loadModel(src){if(!src)return null;let m=models[src];if(m)return m.parts?m:null;let du=resolve(src);if(!du||String(du).indexOf('data:')!==0)return null;
+  models[src]={};try{m=decodeModel(b64u8(du));models[src]=m;return m}catch(e){models[src]={bad:1};return null}}
+ function ptex(mm,i){const pt=mm.parts[i];if(pt.t<0)return null;const x=mm.tx[pt.t];if(!x)return null;if(!x.url)x.url='data:'+x.m+';base64,'+u8b64(x.b);return tex(mm.key+'#'+pt.t,x.url)}
  const white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
  let scene={objects:[],sky:'#87c8ff',fog:.012,ambient:.5,sun:[-.5,-1,-.35],sunColor:'#ffffff'};
  function drawMesh(o,m){gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(A.P);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.nn);gl.enableVertexAttribArray(A.N);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.u);gl.enableVertexAttribArray(A.U);gl.vertexAttribPointer(A.U,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
  function camMats(cam,asp){const e=cam.eye,c=cam.center;const P=M4.persp((cam.fov||60)*D2R,asp,.1,500),V=M4.look(e,c,[0,1,0]);return{P,V,VP:M4.mul(P,V)}}
  const E={gl,canvas,V3,M4,modelOf,hex,
   setResolver(f){resolve=f||(s=>s)},
-  setScene(s){scene=s;(s.objects||[]).forEach(o=>{if(o.tex)tex(o.tex)})},
+  setScene(s){scene=s;(s.objects||[]).forEach(o=>{if(o.tex)tex(o.tex);if(o.type==='model')loadModel(o.model)})},
+  hasModel(src){return !!loadModel(src)},
   texPixel(src,v){tex(src);if(texs[src])texs[src].px=!!v},
   resize(){const d=Math.min(window.devicePixelRatio||1,2),w=Math.max(2,Math.floor(canvas.clientWidth*d)),h=Math.max(2,Math.floor(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}},
   render(cam,o){o=o||{};E.resize();const W=canvas.width,H=canvas.height;gl.viewport(0,0,W,H);const sky=hex(scene.sky);gl.clearColor(sky[0],sky[1],sky[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
@@ -786,6 +804,8 @@ function create(canvas,opt){opt=opt||{};
     gl.uniformMatrix4fv(U.uM,false,new Float32Array(md.m));gl.uniformMatrix3fv(U.uNM,false,new Float32Array(md.nm));
     gl.uniform3fv(U.uC,hex(ob.color));gl.uniform1f(U.uLit,1);let em=ob.role==='collect'?.35:ob.role==='goal'?.3:ob.role==='hazard'?.15:0;if(o.selected===ob.id)em+=.22;gl.uniform1f(U.uEm,em);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t||white);gl.uniform1f(U.uUT,t?1:0);gl.uniform1f(U.uRep,ob.rep>0?ob.rep:1);
+    if(ob.type==='model'){const mm=loadModel(ob.model);if(mm){gl.disable(gl.CULL_FACE);const oc=ob.color?hex(ob.color):[1,1,1];
+      mm.parts.forEach((pt,i)=>{const pc=pt.col,tt=t||ptex(mm,i);gl.uniform3fv(U.uC,[oc[0]*pc[0],oc[1]*pc[1],oc[2]*pc[2]]);gl.bindTexture(gl.TEXTURE_2D,tt||white);gl.uniform1f(U.uUT,tt?1:0);gl.uniform1f(U.uRep,t&&ob.rep>0?ob.rep:1);drawMesh(ob,pt.m)})}continue}
     if(ob.type==='plane')gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
     drawMesh(ob,mesh(ob.type))}
    // đường kẻ (lưới, khung chọn)
@@ -945,11 +965,13 @@ const snippetOf=(n,a)=>{const id=n.replace(/\.[^.]+$/,'').replace(/[^\w]/g,'_');
  if(a.type==='image')return{sec:'js',code:'const img_'+id+' = new Image();\nimg_'+id+".src = 'assets/"+n+"';\n// Vẽ lên canvas: ctx.drawImage(img_"+id+', x, y);'};
  if(a.type==='audio')return{sec:'js',code:'const snd_'+id+" = new Audio('assets/"+n+"');\n// Phát: snd_"+id+'.currentTime = 0; snd_'+id+'.play();'};
  if(a.type==='font')return{sec:'css',code:"@font-face {\n  font-family: '"+id+"';\n  src: url('assets/"+n+"');\n}\n/* Dùng: font-family: '"+id+"'; */"};
+
+ if(a.type==='model')return{sec:'js',code:'// Mô hình 3D: thêm vào cảnh trong tab 3D, không cần mã.'};
  return{sec:'js',code:"const data_"+id+" = JSON.parse(atob(ASSETS['"+n+"'].split(',')[1]));"}};
 function assetCard(n,a){const th=h('div',{class:'th'});
- if(a.type==='image')th.append(h('img',{src:a.data,alt:n,loading:'lazy'}));else if(a.type==='audio')th.append(h('audio',{controls:true,src:a.data,style:'width:150px'}));else th.append(h('div',{class:'big'},a.type==='font'?'Aa':'{ }'));
+ if(a.type==='image')th.append(h('img',{src:a.data,alt:n,loading:'lazy'}));else if(a.type==='audio')th.append(h('audio',{controls:true,src:a.data,style:'width:150px'}));else th.append(h('div',{class:'big'},a.type==='font'?'Aa':a.type==='model'?'3D':'{ }'));
  const nm=h('input',{type:'text',value:n,'aria-label':'Tên tài nguyên',onchange:e=>{let v=safeName(e.target.value);if(!/\.[A-Za-z0-9]{2,5}$/.test(v))v+=(n.match(/\.[A-Za-z0-9]+$/)||[''])[0];if(v===n)return;if(PRJ.assets[v]){toast('Tên đã tồn tại','bad');e.target.value=n;return}
-  PRJ.assets[v]=PRJ.assets[n];delete PRJ.assets[n];for(const s of ['html','css','js']){const re=new RegExp('assets/'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w.-])','g');if(re.test(PRJ[s])){G.code.set(s,PRJ[s].replace(re,'assets/'+v))}}touch();renderAssets();toast('Đã đổi tên (và cập nhật trong mã)','ok')}});
+  PRJ.assets[v]=PRJ.assets[n];delete PRJ.assets[n];((PRJ.scene&&PRJ.scene.objects)||[]).forEach(o=>{if(o.model===n)o.model=v;if(o.tex===n)o.tex=v});for(const s of ['html','css','js']){const re=new RegExp('assets/'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w.-])','g');if(re.test(PRJ[s])){G.code.set(s,PRJ[s].replace(re,'assets/'+v))}}touch();renderAssets();toast('Đã đổi tên (và cập nhật trong mã)','ok')}});
  const acts=h('div',{class:'acts'},
   h('button',{class:'btn sm',title:'Sao chép đường dẫn',onclick:()=>{const t='assets/'+n;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép '+t,'ok'),()=>toast(t))}},'Chép'),
   h('button',{class:'btn sm',title:'Chèn đoạn mã dùng tài nguyên này',onclick:()=>{const s=snippetOf(n,a);if(s.sec==='css')G.code.insertAt('css','\n'+s.code+'\n');else G.code.insertJS(s.code)}},'＋ Mã'),
@@ -1322,13 +1344,13 @@ function buildFx(){const P=$('#p-fx');P.style.flexDirection='column';P.append(h(
 /* ====== Tab 3D: dựng cảnh và tạo game 3D ====== */
 const D3={sel:null,yaw:.8,pitch:.55,dist:16,t:[0,.5,0],snap:1,E:null,F:null,ptr:new Map,mode:null,raf:0,ok:true};
 const COLORS=['#e74c3c','#3498db','#f1c40f','#9b59b6','#2ecc71','#e67e22','#1abc9c','#ecf0f1'];
-const TYPES={cube:'Khối hộp',sphere:'Khối cầu',cylinder:'Hình trụ',cone:'Hình nón',plane:'Mặt phẳng',ramp:'Dốc',start:'Điểm xuất phát'};
+const TYPES={cube:'Khối hộp',sphere:'Khối cầu',cylinder:'Hình trụ',cone:'Hình nón',plane:'Mặt phẳng',ramp:'Dốc',start:'Điểm xuất phát',model:'Mô hình nhập'};
 const ROLES={deco:'Trang trí (xuyên qua được)',solid:'Vật cản (đứng lên/va chạm)',collect:'Vật phẩm (nhặt +1)',hazard:'Bẫy (chạm là về đầu)',goal:'Đích (chạm là thắng)',start:'Xuất phát'};
 const sc=()=>PRJ.scene;
 const nextId=()=>sc().objects.reduce((m,o)=>Math.max(m,o.id||0),0)+1;
 function normScene(){const s=PRJ.scene;if(!s||!Array.isArray(s.objects))PRJ.scene=defScene();const q=PRJ.scene;q.settings=Object.assign({mode:'fp',speed:5,run:1.6,jump:7.5,gravity:22,title:'',winText:'Bạn đã chiến thắng!'},q.settings||{});
  q.sun=q.sun||[-.5,-1,-.35];if(q.sunAz==null){const d=q.sun;q.sunAz=Math.round(((Math.atan2(-d[0],-d[2])*180/Math.PI)+360)%360);q.sunEl=Math.round(Math.asin(-d[1]/Math.hypot(d[0],d[1],d[2]))*180/Math.PI)}
- q.objects.forEach((o,i)=>{o.id=o.id||i+1;o.pos=o.pos||[0,0,0];o.rot=o.rot||[0,0,0];o.scale=o.scale||[1,1,1];o.color=o.color||'#999999';o.role=o.role||'deco';o.tex=o.tex||'';o.rep=o.rep||1;o.name=o.name||TYPES[o.type]||'Vật thể'})}
+ q.objects.forEach((o,i)=>{o.id=o.id||i+1;o.pos=o.pos||[0,0,0];o.rot=o.rot||[0,0,0];o.scale=o.scale||[1,1,1];o.color=o.color||'#999999';o.role=o.role||'deco';o.tex=o.tex||'';o.rep=o.rep||1;if(o.type==='model'){o.model=o.model||'';if(!o.base)o.base=o.scale.slice()}o.name=o.name||TYPES[o.type]||'Vật thể'})}
 function newObj(type,role){const s=sc();const id=nextId();const sz={cube:[2,2,2],sphere:[1.6,1.6,1.6],cylinder:[1.6,2,1.6],cone:[1.6,2,1.6],plane:[8,1,8],ramp:[3,1.5,4],start:[1,1,1]}[type]||[1,1,1];
  const o={id,name:(TYPES[type]||'Vật thể')+' '+id,type,pos:[+D3.t[0].toFixed(1),0,+D3.t[2].toFixed(1)],rot:[0,0,0],scale:sz,color:COLORS[id%COLORS.length],role:role||(type==='start'?'start':'solid'),tex:'',rep:1};
  if(type==='plane')o.pos[1]=0;else o.pos[1]=sz[1]/2;if(type==='start'){o.color='#3fcf8e'}
@@ -1364,14 +1386,15 @@ function renderInsp(light){const I=$('#d3insp');if(!I)return;const o=selObj();
  const row=(l,k,st)=>h('div',{class:'f3'},l,num(k,0,st),num(k,1,st),num(k,2,st));
  const tex=h('select',{onchange:e=>{o.tex=e.target.value;touch()}},h('option',{value:''},'(không có)'),...G.assets.names('image').map(n=>h('option',{value:n,selected:o.tex===n},n)));
  I.append(h('div',{class:'row'},h('input',{type:'text',value:o.name,style:'flex:1',maxlength:30,onchange:e=>{o.name=e.target.value||o.name;touch();renderList()}}),h('input',{type:'color',value:o.color,oninput:e=>{o.color=e.target.value;renderList()},onchange:()=>touch()})),
-  h('div',{class:'row'},'Loại',h('select',{onchange:e=>{o.type=e.target.value;if(o.type==='start')o.role='start';touch();renderInsp()}},Object.entries(TYPES).map(([k,v])=>h('option',{value:k,selected:o.type===k},v)))),
+  o.type==='model'?h('div',{class:'row'},'Mô hình',h('span',{class:'hint',style:'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},o.model+(PRJ.assets[o.model]?'':' (thiếu tài nguyên)'))):h('div',{class:'row'},'Loại',h('select',{onchange:e=>{o.type=e.target.value;if(o.type==='start')o.role='start';touch();renderInsp()}},Object.entries(TYPES).filter(([k])=>k!=='model').map(([k,v])=>h('option',{value:k,selected:o.type===k},v)))),
   h('div',{class:'row'},'Vai trò',h('select',{style:'flex:1',onchange:e=>{o.role=e.target.value;touch();renderList()}},Object.entries(ROLES).filter(([k])=>o.type==='start'?k==='start':k!=='start').map(([k,v])=>h('option',{value:k,selected:o.role===k},v)))),
   row('Vị trí','pos'),row('Xoay °','rot',5),row('Kích thước','scale'),
+  o.type==='model'?h('div',{class:'row'},'Nhân cỡ',h('input',{type:'number',step:.1,min:.05,max:50,value:1,style:'width:70px',onchange:e=>{const k=+e.target.value;if(k>0&&k<=50){o.scale=o.scale.map(v=>+Math.max(.01,v*k).toFixed(3));touch();renderInsp()}}}),h('button',{class:'btn sm',onclick:()=>{if(o.base){o.scale=o.base.slice();touch();renderInsp()}}},'Về cỡ gốc')):null,
   h('div',{class:'row'},'Ảnh phủ',tex,'Lặp',h('input',{type:'number',min:1,max:64,step:1,value:o.rep,style:'width:56px',onchange:e=>{o.rep=clamp(+e.target.value||1,1,64);touch()}})),
   h('div',{class:'row'},h('button',{class:'btn sm',onclick:()=>{o.pos[1]=+(o.type==='plane'?0:o.scale[1]/2).toFixed(3);touch();renderInsp()}},'⤓ Đặt xuống đất'),h('button',{class:'btn sm',onclick:dupObj},'⧉ Nhân đôi'),h('button',{class:'btn sm bad',onclick:delObj},'Xóa')))}
 function sunDir(s){const a=s.sunAz*Math.PI/180,e=s.sunEl*Math.PI/180;s.sun=[-Math.cos(e)*Math.sin(a),-Math.sin(e),-Math.cos(e)*Math.cos(a)]}
 function genScene(){const s=sc();const out={sky:s.sky,fog:s.fog,ambient:s.ambient,sun:s.sun.map(v=>+v.toFixed(3)),sunColor:s.sunColor,settings:s.settings};
- const rn=(k,v)=>typeof v==='number'?+v.toFixed(3):v;const objs=s.objects.map(o=>JSON.stringify({id:o.id,name:o.name,type:o.type,pos:o.pos,rot:o.rot,scale:o.scale,color:o.color,role:o.role,tex:o.tex?'assets/'+o.tex:'',rep:o.rep},rn));
+ const rn=(k,v)=>typeof v==='number'?+v.toFixed(3):v;const objs=s.objects.map(o=>JSON.stringify({id:o.id,name:o.name,type:o.type,pos:o.pos,rot:o.rot,scale:o.scale,color:o.color,role:o.role,tex:o.tex?'assets/'+o.tex:'',rep:o.rep,model:o.type==='model'&&o.model?'assets/'+o.model:undefined},rn));
  const head=JSON.stringify(out,null,1).replace(/\n\}$/,'');return head+',\n "objects": [\n  '+objs.join(',\n  ')+'\n ]\n}'}
 function genGame(){const js='/*SCENE_START*/\nconst SCENE = '+genScene()+';\n/*SCENE_END*/\n\nconst DK3D = dk3dFactory();\n\n'+RT3D_SRC+'\n/* ===== Bộ máy 3D (WebGL, tự viết). Thường không cần chỉnh phần này ===== */\n'+String(dk3dFactory)+'\n';
  const html='<canvas id="game" tabindex="0"></canvas>\n<div id="hud"></div>\n<div id="msg"></div>\n<div id="help">WASD / mũi tên: đi · Chuột: nhìn quanh (bấm vào game) · Space: nhảy · Shift: chạy · Chạm: nửa trái = đi, nửa phải = nhìn</div>';
@@ -1379,6 +1402,7 @@ function genGame(){const js='/*SCENE_START*/\nconst SCENE = '+genScene()+';\n/*S
  return{html,css,js}}
 async function useAsGame(silent){if(!silent&&!await confirmD('Tạo game 3D','Thay thế HTML, CSS và JS hiện tại bằng game 3D được tạo từ cảnh này? (Có thể hoàn tác bằng Ctrl+Z trong từng mục.)','Tạo game'))return;const g=genGame();G.code.apply('html',g.html);G.code.apply('css',g.css);G.code.apply('js',g.js);if(!silent){openTab('code');G.code.show('js');G.code.run();toast('Đã tạo game 3D. Bạn có thể sửa mã rồi bấm Chạy.','ok')}}
 function updateSceneInCode(){const js=PRJ.js;const a=js.indexOf('/*SCENE_START*/'),b=js.indexOf('/*SCENE_END*/');if(a<0||b<0)return toast('Mã JS chưa có khối cảnh 3D. Hãy bấm “Tạo game 3D” trước.','bad');
+ if(sc().objects.some(o=>o.type==='model')&&js.indexOf('function loadModel')<0)return toast('Cảnh có mô hình nhập nhưng bộ máy 3D trong mã còn bản cũ. Hãy bấm “Tạo game 3D” để cập nhật.','bad');
  G.code.apply('js',js.slice(0,a)+'/*SCENE_START*/\nconst SCENE = '+genScene()+';\n'+js.slice(b));toast('Đã cập nhật cảnh trong mã JS','ok')}
 function playTest(){const g=genGame();const P={html:g.html,css:g.css,js:g.js,assets:PRJ.assets,name:PRJ.name};const html=compose(P);const ov=$('#d3play');ov.style.display='flex';const fr=$('#d3frame');runIn(fr,html,{csp:true,lsKey:PRJ.id+'-3d',on:(t,d)=>{if(t==='log'&&d.l==='error')toast('Lỗi trong game: '+d.m,'bad')}});setTimeout(()=>{try{fr.focus()}catch(e){}},200)}
 function stopTest(){$('#d3play').style.display='none';$('#d3frame').srcdoc=''}
@@ -1404,7 +1428,7 @@ G.d3={template:(k,a)=>template(k,a),show:()=>openTab('d3')};
 function buildD3(){const P=$('#p-d3');
  const cv=h('canvas',{tabindex:'0','aria-label':'Cảnh 3D'});
  const add=(t,l,r)=>h('button',{class:'btn sm',onclick:()=>newObj(t,r)},l);
- const bar=h('div',{class:'d3bar'},add('cube','＋ Khối'),add('sphere','＋ Cầu'),add('cylinder','＋ Trụ'),add('cone','＋ Nón'),add('plane','＋ Sàn'),add('ramp','＋ Dốc'),add('cube','＋ Xu','collect'),add('cube','＋ Bẫy','hazard'),add('cone','＋ Đích','goal'),add('start','＋ Xuất phát'),
+ const bar=h('div',{class:'d3bar'},h('button',{class:'btn sm',onclick:()=>import3d()},'＋ Mô hình 3D…'),add('cube','＋ Khối'),add('sphere','＋ Cầu'),add('cylinder','＋ Trụ'),add('cone','＋ Nón'),add('plane','＋ Sàn'),add('ramp','＋ Dốc'),add('cube','＋ Xu','collect'),add('cube','＋ Bẫy','hazard'),add('cone','＋ Đích','goal'),add('start','＋ Xuất phát'),
   h('span',{style:'flex:1'}),h('label',{class:'btn sm',style:'gap:5px'},'Lưới',h('select',{style:'background:transparent;border:0;padding:0',onchange:e=>{D3.snap=+e.target.value}},[['1','1'],['.5','0.5'],['0','tự do']].map(([v,t])=>h('option',{value:v},t)))),h('button',{class:'btn sm pri',onclick:playTest},'▶ Chơi thử'));
  const play=h('div',{id:'d3play',style:'position:absolute;inset:0;background:#000;z-index:5;display:none;flex-direction:column'},h('div',{class:'pbar'},h('span',{class:'lbl'},'Chơi thử cảnh 3D'),h('span',{class:'sp'}),h('button',{class:'btn sm',onclick:()=>{try{$('#d3frame').requestFullscreen()}catch(e){}}},'Toàn màn hình'),h('button',{class:'btn sm bad',onclick:stopTest},'Thoát')),h('iframe',{id:'d3frame',title:'Chơi thử 3D',style:'flex:1;border:0;background:#000',allow:'fullscreen'}));
  const view=h('div',{class:'d3v'},cv,bar,play);
@@ -1966,6 +1990,230 @@ function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
     h('div',{class:'hint'},'Chi tiết có trong README.txt của gói. Tệp ký bằng khóa gỡ lỗi: cài và chia sẻ được, nhưng không dùng để đưa lên Google Play.'))))
   );cloudRender()}
  G.tabs.apk={show:()=>{cloudResume();draw()}};draw()}
+
+/* ====== Nhập mô hình 3D: GLB / glTF / OBJ(+MTL) / STL / ZIP ====== */
+const IM3={MAXB:2200000,tdec:new TextDecoder()};
+const baseName=p=>String(p||'').replace(/\\/g,'/').split('/').pop();
+const extOf=n=>(/\.([A-Za-z0-9]+)$/.exec(n||'')||[,''])[1].toLowerCase();
+async function im3Inflate(u8){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function im3Unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Tệp ZIP không hợp lệ.');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),usz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=IM3.tdec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(name.endsWith('/')||/(^|\/)(__MACOSX\/|\._)/.test(name)||usz>80e6)continue;
+  const lnl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),ds=lo+30+lnl+lxl,raw=u.subarray(ds,ds+csz);
+  try{out.push({name:baseName(name),u8:meth===0?raw.slice():meth===8?await im3Inflate(raw):null})}catch(er){}}
+ return out.filter(f=>f.u8)}
+async function im3Collect(fileList){const out=[];for(const f of fileList){const u8=new Uint8Array(await f.arrayBuffer());if(extOf(f.name)==='zip')out.push(...await im3Unzip(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength)));else out.push({name:baseName(f.name),u8})}return out}
+const im3Find=(files,name)=>{const b=baseName(decodeURIComponent(String(name||''))).toLowerCase();return files.find(f=>f.name.toLowerCase()===b)};
+const im3Mime=n=>({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp'})[extOf(n)]||'image/png';
+function im3Part(col,tex){return{pos:[],nor:[],uv:[],idx:[],col:col||[.8,.8,.8],tex:tex||null,nv:0,hasN:true}}
+const lin2s=c=>{c=Math.max(0,Math.min(1,c));return c<=.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-.055};
+function im3Finish(parts){return parts.filter(p=>p.idx.length>=3&&p.nv>0).map(p=>({pos:Float32Array.from(p.pos),nor:p.hasN?Float32Array.from(p.nor):null,uv:Float32Array.from(p.uv),idx:Uint32Array.from(p.idx),col:p.col,tex:p.tex}))}
+
+/* ---- glTF / GLB ---- */
+const M4mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+function m4trs(t,q,s){const x=q[0],y=q[1],z=q[2],w=q[3],xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+ return[(1-2*(yy+zz))*s[0],2*(xy+wz)*s[0],2*(xz-wy)*s[0],0,2*(xy-wz)*s[1],(1-2*(xx+zz))*s[1],2*(yz+wx)*s[1],0,2*(xz+wy)*s[2],2*(yz-wx)*s[2],(1-2*(xx+yy))*s[2],0,t[0],t[1],t[2],1]}
+function parseGltf(main,files,warn){let json,bin=null;const u=main.u8;
+ if(u[0]===0x67&&u[1]===0x6c&&u[2]===0x54&&u[3]===0x46){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let p=12;
+  while(p+8<=u.length){const l=dv.getUint32(p,true),t=dv.getUint32(p+4,true),d=u.subarray(p+8,p+8+l);if(t===0x4E4F534A)json=JSON.parse(IM3.tdec.decode(d));else if(t===0x004E4942&&!bin)bin=d;p+=8+((l+3)&~3)}}
+ else json=JSON.parse(IM3.tdec.decode(u));
+ if(!json||!json.meshes)throw new Error('Tệp glTF/GLB không có lưới (mesh).');
+ const need=(json.extensionsRequired||[]).filter(x=>/draco|meshopt/i.test(x));
+ if(need.length)throw new Error('Mô hình dùng nén '+need[0].replace('KHR_draco_mesh_compression','Draco')+' mà Xưởng chưa đọc được. Hãy xuất lại ở dạng không nén (hoặc chuyển bằng Blender).');
+ const bufs=(json.buffers||[]).map((b,i)=>{if(b.uri){if(/^data:/.test(b.uri)){const s=atob(b.uri.slice(b.uri.indexOf(',')+1)),o=new Uint8Array(s.length);for(let k=0;k<s.length;k++)o[k]=s.charCodeAt(k);return o}const f=im3Find(files,b.uri);if(!f)throw new Error('Thiếu tệp dữ liệu '+baseName(b.uri)+'. Hãy chọn kèm cả tệp .bin.');return f.u8}if(bin&&i===0)return bin;throw new Error('Thiếu dữ liệu nhị phân.')});
+ const bvBytes=i=>{const v=json.bufferViews[i],b=bufs[v.buffer];return b.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)};
+ const CS={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},TC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
+ function acc(i){const a=json.accessors[i],nc=TC[a.type],cs=CS[a.componentType],out=a.componentType===5126?new Float32Array(a.count*nc):(a.componentType===5125?new Uint32Array(a.count*nc):new Float32Array(a.count*nc));
+  if(a.bufferView==null)return out;const v=json.bufferViews[a.bufferView],data=bvBytes(a.bufferView),dv=new DataView(data.buffer,data.byteOffset,data.byteLength),st=v.byteStride||cs*nc,off=a.byteOffset||0,nm=a.normalized,ct=a.componentType;
+  for(let k=0;k<a.count;k++)for(let c=0;c<nc;c++){const p=off+k*st+c*cs;let x;
+   if(ct===5126)x=dv.getFloat32(p,true);else if(ct===5125)x=dv.getUint32(p,true);else if(ct===5123){x=dv.getUint16(p,true);if(nm)x/=65535}else if(ct===5122){x=dv.getInt16(p,true);if(nm)x=Math.max(x/32767,-1)}else if(ct===5121){x=dv.getUint8(p);if(nm)x/=255}else{x=dv.getInt8(p);if(nm)x=Math.max(x/127,-1)}
+   out[k*nc+c]=x}
+  if(a.sparse)warn.push('Một phần dữ liệu thưa (sparse) bị bỏ qua.');return out}
+ const imgCache={};
+ const imageOf=ti=>{const t=(json.textures||[])[ti];if(!t)return null;let si=t.source;if(si==null&&t.extensions){const e=t.extensions.EXT_texture_webp||t.extensions.KHR_texture_basisu;if(e)si=e.source}
+  const im=(json.images||[])[si];if(!im)return null;if(imgCache[si]!==undefined)return imgCache[si];let r=null;
+  try{if(im.bufferView!=null)r={key:'g'+si,bytes:bvBytes(im.bufferView).slice(),mime:im.mimeType||'image/png'};
+   else if(im.uri&&/^data:/.test(im.uri)){const s=atob(im.uri.slice(im.uri.indexOf(',')+1)),o=new Uint8Array(s.length);for(let k=0;k<s.length;k++)o[k]=s.charCodeAt(k);r={key:'g'+si,bytes:o,mime:(/^data:([^;,]+)/.exec(im.uri)||[])[1]||'image/png'}}
+   else if(im.uri){const f=im3Find(files,im.uri);if(f)r={key:'f'+f.name,bytes:f.u8,mime:im3Mime(f.name)};else warn.push('Thiếu ảnh '+baseName(im.uri)+' (bỏ qua ảnh phủ).')}}catch(e){}
+  if(r&&!/jpe?g|png|webp|gif|bmp/.test(r.mime)){warn.push('Một ảnh phủ có định dạng chưa hỗ trợ ('+r.mime+').');r=null}
+  return imgCache[si]=r};
+ const matPart={};const parts=[];
+ function partFor(mi){const k=mi==null?'-':mi;if(matPart[k])return matPart[k];let col=[.8,.8,.8],tex=null;const m=mi==null?null:(json.materials||[])[mi];
+  if(m){const pb=m.pbrMetallicRoughness,sg=m.extensions&&m.extensions.KHR_materials_pbrSpecularGlossiness;
+   if(pb){if(pb.baseColorFactor)col=pb.baseColorFactor.slice(0,3).map(lin2s);else col=[1,1,1];if(pb.baseColorTexture)tex=imageOf(pb.baseColorTexture.index)}
+   else if(sg){col=sg.diffuseFactor?sg.diffuseFactor.slice(0,3).map(lin2s):[1,1,1];if(sg.diffuseTexture)tex=imageOf(sg.diffuseTexture.index)}
+   else col=[1,1,1];if(tex)col=col.map(c=>c);}
+  const p=im3Part(col,tex);parts.push(p);return matPart[k]=p}
+ const nodes=json.nodes||[],isChild=new Set();nodes.forEach(n=>(n.children||[]).forEach(c=>isChild.add(c)));
+ const sc0=(json.scenes||[])[json.scene||0],roots=sc0&&sc0.nodes?sc0.nodes:nodes.map((n,i)=>i).filter(i=>!isChild.has(i));
+ let skinned=false;
+ function visit(ni,pm,depth){if(depth>64)return;const n=nodes[ni];if(!n)return;const lm=n.matrix?n.matrix.slice():m4trs(n.translation||[0,0,0],n.rotation||[0,0,0,1],n.scale||[1,1,1]),M=M4mul(pm,lm);
+  if(n.skin!=null)skinned=true;
+  if(n.mesh!=null){const me=json.meshes[n.mesh];if(me)for(const pr of me.primitives){const mode=pr.mode==null?4:pr.mode;if(mode<4){continue}
+   const A=pr.attributes||{};if(A.POSITION==null)continue;const P=acc(A.POSITION),nv=P.length/3,Nn=A.NORMAL!=null?acc(A.NORMAL):null,UVs=A.TEXCOORD_0!=null?acc(A.TEXCOORD_0):null;
+   let idx=pr.indices!=null?acc(pr.indices):Uint32Array.from({length:nv},(_,i)=>i);
+   if(mode===5){const t=[];for(let i=2;i<idx.length;i++)t.push(...(i%2?[idx[i-1],idx[i-2],idx[i]]:[idx[i-2],idx[i-1],idx[i]]));idx=t}
+   else if(mode===6){const t=[];for(let i=2;i<idx.length;i++)t.push(idx[0],idx[i-1],idx[i]);idx=t}
+   const part=partFor(pr.material),off=part.nv;
+   const a00=M[0],a10=M[1],a20=M[2],a01=M[4],a11=M[5],a21=M[6],a02=M[8],a12=M[9],a22=M[10];
+   const c00=a11*a22-a12*a21,c01=-(a10*a22-a12*a20),c02=a10*a21-a11*a20,c10=-(a01*a22-a02*a21),c11=a00*a22-a02*a20,c12=-(a00*a21-a01*a20),c20=a01*a12-a02*a11,c21=-(a00*a12-a02*a10),c22=a00*a11-a01*a10;
+   const det=a00*c00+a01*c01+a02*c02,flip=det<0,ds=det?1/det:1;
+   for(let i=0;i<nv;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];part.pos.push(M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]);
+    if(Nn){const nx=Nn[i*3],ny=Nn[i*3+1],nz=Nn[i*3+2];let X=(c00*nx+c01*ny+c02*nz)*ds,Y=(c10*nx+c11*ny+c12*nz)*ds,Z=(c20*nx+c21*ny+c22*nz)*ds;const l=Math.hypot(X,Y,Z)||1;part.nor.push(X/l,Y/l,Z/l)}
+    part.uv.push(UVs?UVs[i*2]:0,UVs?UVs[i*2+1]:0)}
+   if(!Nn)part.hasN=false;
+   for(let i=0;i+2<idx.length;i+=3){if(flip)part.idx.push(off+idx[i],off+idx[i+2],off+idx[i+1]);else part.idx.push(off+idx[i],off+idx[i+1],off+idx[i+2])}
+   part.nv+=nv}}
+  (n.children||[]).forEach(c=>visit(c,M,depth+1))}
+ roots.forEach(r=>visit(r,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],0));
+ if(skinned)warn.push('Mô hình có xương/hoạt ảnh: chỉ lấy dáng đứng ban đầu (không chuyển động).');
+ // nếu một phần có lúc có pháp tuyến, lúc không: bỏ pháp tuyến cả phần
+ parts.forEach(p=>{if(p.hasN&&p.nor.length!==p.pos.length)p.hasN=false});
+ return im3Finish(parts)}
+
+/* ---- OBJ + MTL ---- */
+function parseObj(main,files,warn){const txt=IM3.tdec.decode(main.u8),lines=txt.split(/\r?\n/);
+ const V=[],T=[],N=[];const mtl={};
+ const mtlNames=[];for(const ln of lines){const m=/^mtllib\s+(.+)$/.exec(ln.trim());if(m)mtlNames.push(m[1].trim())}
+ let mf=[];for(const n of mtlNames){const f=im3Find(files,n);if(f)mf.push(f)}if(!mf.length)mf=files.filter(f=>extOf(f.name)==='mtl');
+ for(const f of mf){let cur=null;for(const l of IM3.tdec.decode(f.u8).split(/\r?\n/)){const t=l.trim();if(!t||t[0]==='#')continue;const w=t.split(/\s+/),k=w[0].toLowerCase();
+   if(k==='newmtl'){cur=mtl[t.slice(7).trim()]={kd:[.8,.8,.8],map:null}}else if(!cur)continue;
+   else if(k==='kd'&&w.length>=4)cur.kd=[+w[1],+w[2],+w[3]].map(x=>isFinite(x)?Math.max(0,Math.min(1,x)):.8);
+   else if(k==='map_kd'){const nm=w[w.length-1];const im=im3Find(files,nm);if(im)cur.map={key:'f'+im.name,bytes:im.u8,mime:im3Mime(im.name)};else warn.push('Thiếu ảnh '+baseName(nm)+' (bỏ qua ảnh phủ).')}}}
+ const parts={},order=[];let cur=null,curKey='';const maps=new Map;
+ const part=name=>{if(parts[name])return parts[name];const m=mtl[name];let col=m?m.kd.slice():[.8,.8,.8];const tex=m&&m.map?m.map:null;if(tex&&col[0]+col[1]+col[2]<.05)col=[1,1,1];const p=im3Part(col,tex);p.map=new Map;parts[name]=p;order.push(p);return p};
+ cur=part('');
+ const ix=(s,n)=>{let i=parseInt(s,10);return i<0?n+i:i-1};
+ for(let li=0;li<lines.length;li++){let l=lines[li].trim();if(!l||l[0]==='#')continue;const w=l.split(/\s+/),k=w[0];
+  if(k==='v')V.push(+w[1],+w[2],+w[3]);else if(k==='vt')T.push(+w[1],+w[2]||0);else if(k==='vn')N.push(+w[1],+w[2],+w[3]);
+  else if(k==='usemtl'){cur=part(l.slice(7).trim())}
+  else if(k==='f'){const fv=[];for(let j=1;j<w.length;j++){const a=w[j].split('/'),vi=ix(a[0],V.length/3),ti=a[1]?ix(a[1],T.length/2):-1,ni=a[2]?ix(a[2],N.length/3):-1;if(!(vi>=0&&vi<V.length/3))continue;
+    const key=vi+'/'+ti+'/'+ni;let id=cur.map.get(key);if(id===undefined){id=cur.nv++;cur.map.set(key,id);cur.pos.push(V[vi*3],V[vi*3+1],V[vi*3+2]);
+     if(ni>=0&&ni<N.length/3)cur.nor.push(N[ni*3],N[ni*3+1],N[ni*3+2]);else{cur.hasN=false;cur.nor.push(0,0,0)}
+     if(ti>=0&&ti<T.length/2)cur.uv.push(T[ti*2],1-T[ti*2+1]);else cur.uv.push(0,0)}fv.push(id)}
+   for(let j=1;j+1<fv.length;j++)cur.idx.push(fv[0],fv[j],fv[j+1])}}
+ if(!V.length)throw new Error('Tệp OBJ không có đỉnh nào.');
+ return im3Finish(order)}
+
+/* ---- STL ---- */
+function parseStl(main,files,warn){const u=main.u8,dv=new DataView(u.buffer,u.byteOffset,u.byteLength);const p=im3Part([.72,.76,.82]);
+ const bin=u.length>=84&&84+dv.getUint32(80,true)*50===u.length;
+ if(bin){const n=dv.getUint32(80,true);if(n>2.5e6)throw new Error('STL quá nặng ('+n+' tam giác).');for(let i=0;i<n;i++){const o=84+i*50;for(let v=0;v<3;v++){p.pos.push(dv.getFloat32(o+12+v*12,true),dv.getFloat32(o+16+v*12,true),dv.getFloat32(o+20+v*12,true));p.nor.push(0,0,0);p.uv.push(0,0);p.idx.push(p.nv++)}}}
+ else{const t=IM3.tdec.decode(u),re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;let m;while((m=re.exec(t))){p.pos.push(+m[1],+m[2],+m[3]);p.nor.push(0,0,0);p.uv.push(0,0);p.idx.push(p.nv++);if(p.nv>7.5e6)throw new Error('STL quá nặng.')}p.idx.length=Math.floor(p.idx.length/3)*3}
+ p.hasN=false;if(!p.nv)throw new Error('Tệp STL không có tam giác nào.');return im3Finish([p])}
+
+/* ---- xử lý hình học ---- */
+function im3Normals(p){const n=new Float32Array(p.pos.length),P=p.pos,I=p.idx;
+ for(let i=0;i+2<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+  for(const q of[a,b,c]){n[q]+=x;n[q+1]+=y;n[q+2]+=z}}
+ for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l}return n}
+function im3Up(parts,z){if(!z)return parts;return parts.map(p=>{const P=new Float32Array(p.pos.length),N=p.nor?new Float32Array(p.nor.length):null;
+ for(let i=0;i<P.length;i+=3){P[i]=p.pos[i];P[i+1]=p.pos[i+2];P[i+2]=-p.pos[i+1];if(N){N[i]=p.nor[i];N[i+1]=p.nor[i+2];N[i+2]=-p.nor[i+1]}}
+ return Object.assign({},p,{pos:P,nor:N})})}
+function im3Bbox(parts){const mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(const p of parts)for(let i=0;i<p.pos.length;i+=3)for(let c=0;c<3;c++){const v=p.pos[i+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}return{mn,mx}}
+function im3Tris(parts){return parts.reduce((s,p)=>s+p.idx.length/3,0)}
+function im3Cluster(parts,N,bb){const sz=Math.max(bb.mx[0]-bb.mn[0],bb.mx[1]-bb.mn[1],bb.mx[2]-bb.mn[2])||1,cs=sz/N,N1=N+2;
+ return parts.map(p=>{const nv=p.pos.length/3,map=new Map,remap=new Int32Array(nv),sum=[],cnt=[],uv=[];
+  for(let v=0;v<nv;v++){const ix=Math.floor((p.pos[v*3]-bb.mn[0])/cs),iy=Math.floor((p.pos[v*3+1]-bb.mn[1])/cs),iz=Math.floor((p.pos[v*3+2]-bb.mn[2])/cs),key=ix+iy*N1+iz*N1*N1;let j=map.get(key);
+   if(j===undefined){j=cnt.length;map.set(key,j);sum.push(0,0,0);cnt.push(0);uv.push(p.uv[v*2],p.uv[v*2+1])}sum[j*3]+=p.pos[v*3];sum[j*3+1]+=p.pos[v*3+1];sum[j*3+2]+=p.pos[v*3+2];cnt[j]++;remap[v]=j}
+  const pos=new Float32Array(cnt.length*3);for(let j=0;j<cnt.length;j++){pos[j*3]=sum[j*3]/cnt[j];pos[j*3+1]=sum[j*3+1]/cnt[j];pos[j*3+2]=sum[j*3+2]/cnt[j]}
+  const idx=[];for(let i=0;i+2<p.idx.length;i+=3){const a=remap[p.idx[i]],b=remap[p.idx[i+1]],c=remap[p.idx[i+2]];if(a!==b&&b!==c&&a!==c)idx.push(a,b,c)}
+  return Object.assign({},p,{pos,nor:null,uv:Float32Array.from(uv),idx:Uint32Array.from(idx)})})}
+function im3Simplify(parts,target){const tris=im3Tris(parts);if(tris<=target)return parts;const bb=im3Bbox(parts);let lo=4,hi=4096,best=null;
+ for(let it=0;it<12&&lo<=hi;it++){const mid=(lo+hi)>>1,r=im3Cluster(parts,mid,bb),t=im3Tris(r);if(t<=target){best=r;lo=mid+1}else hi=mid-1}
+ return best||im3Cluster(parts,4,bb)}
+function im3Split(p){const nv=p.pos.length/3;if(nv<=65535)return[p];const out=[],G=21845;
+ for(let t0=0;t0<p.idx.length;t0+=G*3){const t1=Math.min(p.idx.length,t0+G*3),n=t1-t0,pos=new Float32Array(n*3),nor=p.nor?new Float32Array(n*3):null,uv=new Float32Array(n*2),idx=new Uint32Array(n);
+  for(let i=0;i<n;i++){const v=p.idx[t0+i];pos[i*3]=p.pos[v*3];pos[i*3+1]=p.pos[v*3+1];pos[i*3+2]=p.pos[v*3+2];if(nor){nor[i*3]=p.nor[v*3];nor[i*3+1]=p.nor[v*3+1];nor[i*3+2]=p.nor[v*3+2]}uv[i*2]=p.uv[v*2];uv[i*2+1]=p.uv[v*2+1];idx[i]=i}
+  out.push(Object.assign({},p,{pos,nor,uv,idx}))}return out}
+async function im3Tex(t){if(!t)return null;const blob=new Blob([t.bytes],{type:t.mime});
+ try{const bm=await createImageBitmap(blob);let w=bm.width,h=bm.height;const k=Math.min(1,1024/Math.max(w,h));
+  if(k===1&&((/jpe?g/.test(t.mime)&&t.bytes.length<=900000)||(/png/.test(t.mime)&&t.bytes.length<=300000)))return{bytes:t.bytes,mime:/png/.test(t.mime)?'image/png':'image/jpeg'};
+  w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);
+  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{bytes:new Uint8Array(await o.arrayBuffer()),mime:'image/jpeg'}}catch(e){return null}}
+function im3Encode(parts,bb,texTable,partTex){const dims=[0,1,2].map(c=>Math.max(bb.mx[c]-bb.mn[c],1e-6)),ctr=[0,1,2].map(c=>(bb.mx[c]+bb.mn[c])/2),mx=Math.max(...dims);for(let c=0;c<3;c++)dims[c]=Math.max(dims[c],mx*1e-3);
+ const chunks=[],J={v:1,dims:dims.map(x=>+x.toPrecision(6)),parts:[],tx:texTable.map(t=>({l:t.bytes.length,m:t.mime}))};let tris=0,verts=0;
+ for(let pi=0;pi<parts.length;pi++){const p=parts[pi],nv=p.pos.length/3,ni=p.idx.length;const q=new Int16Array(nv*3),nr=new Int8Array(nv*3),uq=new Uint16Array(nv*2),ix=new Uint16Array(ni);
+  for(let v=0;v<nv;v++){for(let c=0;c<3;c++){const x=(p.pos[v*3+c]-ctr[c])/dims[c];q[v*3+c]=Math.round(Math.max(-.5,Math.min(.5,x))*65534)}
+   const nx=p.nor[v*3]*dims[0],ny=p.nor[v*3+1]*dims[1],nz=p.nor[v*3+2]*dims[2],l=Math.hypot(nx,ny,nz)||1;nr[v*3]=Math.round(nx/l*127);nr[v*3+1]=Math.round(ny/l*127);nr[v*3+2]=Math.round(nz/l*127)}
+  let u0=1e30,v0=1e30,u1=-1e30,v1=-1e30;for(let v=0;v<nv;v++){const u=p.uv[v*2],w=p.uv[v*2+1];if(u<u0)u0=u;if(u>u1)u1=u;if(w<v0)v0=w;if(w>v1)v1=w}
+  if(!(u1>u0)){u1=u0+1}if(!(v1>v0)){v1=v0+1}
+  for(let v=0;v<nv;v++){uq[v*2]=Math.round((p.uv[v*2]-u0)/(u1-u0)*65535);uq[v*2+1]=Math.round((p.uv[v*2+1]-v0)/(v1-v0)*65535)}
+  for(let i=0;i<ni;i++)ix[i]=p.idx[i];
+  J.parts.push({nv,ni,c:p.col.map(x=>+x.toFixed(3)),uv:[u0,v0,u1,v1].map(x=>+x.toPrecision(7)),t:partTex[pi]});
+  for(const a of[q,nr,uq,ix])chunks.push(new Uint8Array(a.buffer));tris+=ni/3;verts+=nv}
+ const jb=new TextEncoder().encode(JSON.stringify(J)),all=[jb,...chunks,...texTable.map(t=>t.bytes)];
+ const tot=8+all.reduce((s,a,i)=>s+a.length,0),out=new Uint8Array(tot),dv=new DataView(out.buffer);dv.setUint32(0,0x444B3344,false);dv.setUint32(4,jb.length,true);let o=8;for(const a of all){out.set(a,o);o+=a.length}
+ return{u8:out,dims:J.dims,tris,verts}}
+async function im3Build(raw,opt){opt=opt||{};let W=im3Up(raw.parts,!!opt.zUp);const bb=im3Bbox(W);
+ // ảnh phủ (loại trùng)
+ const texTable=[],keyIdx={},partTexSrc=W.map(p=>p.tex);const partTex=[];
+ for(const t of partTexSrc){if(!t){partTex.push(-1);continue}if(keyIdx[t.key]===undefined){const r=await im3Tex(t);if(!r){keyIdx[t.key]=-1}else{keyIdx[t.key]=texTable.length;texTable.push(r)}}partTex.push(keyIdx[t.key])}
+ let texBytes=texTable.reduce((s,t)=>s+t.bytes.length,0);
+ // nếu ảnh quá nặng: thu nhỏ thêm bằng cách bỏ ảnh lớn nhất
+ while(texBytes>IM3.MAXB*.6&&texTable.length){let bi=0;texTable.forEach((t,i)=>{if(t.bytes.length>texTable[bi].bytes.length)bi=i});texBytes-=texTable[bi].bytes.length;texTable[bi]={bytes:new Uint8Array(0),mime:'image/jpeg'};partTex.forEach((v,i)=>{if(v===bi)partTex[i]=-1});raw.warn=(raw.warn||[]).concat(['Ảnh phủ quá nặng nên đã bỏ một ảnh.'])}
+ const used=[...new Set(partTex.filter(v=>v>=0))].sort((a,b)=>a-b),remap={};used.forEach((v,i)=>remap[v]=i);const tt=used.map(v=>texTable[v]),pt=partTex.map(v=>v<0?-1:remap[v]);
+ let target=opt.maxTris||60000,last=null;
+ for(let tries=0;tries<7;tries++){let P=im3Simplify(W,target),simplified=P!==W;
+  P=P.map(p=>p.nor&&!simplified?p:Object.assign({},p,{nor:im3Normals(p)}));
+  const sp=[],spt=[];P.forEach((p,i)=>{im3Split(p).forEach(q=>{sp.push(q);spt.push(pt[i])})});
+  const r=im3Encode(sp,bb,tt,spt);last=Object.assign(r,{simplified,srcTris:im3Tris(W)});
+  if(r.u8.length<=IM3.MAXB)return last;target=Math.max(200,Math.floor(r.tris*.6))}
+ throw new Error('Mô hình quá nặng, kể cả khi đã giảm chi tiết. Hãy dùng bản nhẹ hơn.')}
+async function im3Parse(files){const lc=n=>extOf(n);const main=files.find(f=>lc(f.name)==='glb')||files.find(f=>lc(f.name)==='gltf')||files.find(f=>lc(f.name)==='obj')||files.find(f=>lc(f.name)==='stl');
+ if(!main){const fbx=files.find(f=>/^(fbx|dae|3ds|blend|ply)$/.test(lc(f.name)));throw new Error(fbx?'Chưa đọc được định dạng .'+lc(fbx.name).toUpperCase()+'. Hãy chuyển sang GLB (Blender, hoặc trang convert miễn phí) rồi nhập lại.':'Không thấy tệp mô hình. Hỗ trợ: .glb, .gltf, .obj (+ .mtl, ảnh), .stl, hoặc .zip chứa chúng.')}
+ const e=lc(main.name),warn=[];let parts;
+ if(e==='glb'||e==='gltf')parts=parseGltf(main,files,warn);else if(e==='obj')parts=parseObj(main,files,warn);else parts=parseStl(main,files,warn);
+ if(!parts.length)throw new Error('Không đọc được hình học trong tệp.');
+ const bb=im3Bbox(parts);return{parts,warn,name:main.name.replace(/\.[^.]+$/,''),fmt:e,bb,tris:im3Tris(parts),mats:parts.length,textured:parts.filter(p=>p.tex).length}}
+
+/* ---- giao diện nhập ---- */
+async function import3d(){
+ const S={raw:null};
+ const info=h('div',{class:'col',style:'gap:10px'});
+ const inp=h('input',{type:'file',multiple:true,accept:'.glb,.gltf,.bin,.obj,.mtl,.stl,.zip,.png,.jpg,.jpeg,.webp',style:'display:none'});
+ const dz=h('div',{class:'dz',tabindex:0,role:'button'},h('b',null,'Kéo thả hoặc bấm để chọn tệp mô hình'),h('span',{class:'hint'},'GLB · glTF (+ .bin) · OBJ (+ .mtl và ảnh) · STL · hoặc một tệp .zip chứa chúng. Nên chọn tất cả tệp cùng lúc.'));
+ const state=h('div',{class:'hint'});
+ const opt=h('div',{class:'col',style:'gap:10px'});
+ let upSel,triSel,sizeIn,roleSel,groundCk,nameIn;
+ async function load(list){if(!list||!list.length)return;opt.innerHTML='';state.textContent='Đang đọc tệp…';S.raw=null;
+  try{const files=await im3Collect(Array.from(list));state.textContent='Đang phân tích mô hình…';await new Promise(r=>setTimeout(r,20));const raw=await im3Parse(files);S.raw=raw;
+   const d=[0,1,2].map(c=>raw.bb.mx[c]-raw.bb.mn[c]);
+   state.innerHTML='';state.append(h('b',{style:'color:var(--txt)'},raw.name+'.'+raw.fmt),' · '+raw.tris.toLocaleString('vi-VN')+' tam giác · '+raw.mats+' phần vật liệu · '+raw.textured+' có ảnh phủ');
+   const zdef=raw.fmt==='stl';
+   nameIn=h('input',{type:'text',value:raw.name.slice(0,30),maxlength:30});
+   sizeIn=h('input',{type:'number',min:.1,max:200,step:.5,value:4});
+   upSel=h('select',null,h('option',{value:'y',selected:!zdef},'Trục Y hướng lên (chuẩn glTF, OBJ)'),h('option',{value:'z',selected:zdef},'Trục Z hướng lên (STL, CAD, 3ds Max)'));
+   triSel=h('select',null,h('option',{value:'100000'},'Tối đa 100 nghìn tam giác'),h('option',{value:'40000',selected:true},'Vừa — 40 nghìn tam giác'),h('option',{value:'12000'},'Nhẹ — 12 nghìn (hợp điện thoại)'),h('option',{value:'3000'},'Rất nhẹ — 3 nghìn'));
+   roleSel=h('select',null,...Object.entries(ROLES).filter(([k])=>k!=='start').map(([k,v])=>h('option',{value:k,selected:k==='solid'},v)));
+   groundCk=h('input',{type:'checkbox',checked:true});
+   opt.append(
+    h('div',{class:'fgrid'},h('label',{class:'fld'},h('span',{class:'lbl'},'Tên'),nameIn),h('label',{class:'fld'},h('span',{class:'lbl'},'Cạnh dài nhất (đơn vị)'),sizeIn)),
+    h('div',{class:'fgrid'},h('label',{class:'fld'},h('span',{class:'lbl'},'Hướng lên'),upSel),h('label',{class:'fld'},h('span',{class:'lbl'},'Độ chi tiết'),triSel)),
+    h('label',{class:'fld'},h('span',{class:'lbl'},'Vai trò trong game'),roleSel),
+    h('label',{class:'row',style:'gap:8px'},groundCk,h('span',null,'Đặt xuống mặt đất')),
+    ...raw.warn.map(w=>h('div',{class:'apkck warn'},h('span',{class:'dot'}),h('span',null,w))),
+    h('div',{class:'hint'},'Kích thước gốc: '+d.map(x=>+x.toPrecision(3)).join(' × ')+'. Mô hình lưu trong Tài nguyên, có thể đổi kích thước, xoay, nhân đôi và đặt vai trò như các khối khác.'))}
+  catch(e){state.innerHTML='';state.append(h('span',{style:'color:#ff9d9d'},e.message||'Không đọc được tệp.'))}}
+ inp.onchange=()=>{load(inp.files);inp.value=''};
+ dz.onclick=()=>inp.click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+ dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
+ dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');load(e.dataTransfer.files)};
+ info.append(dz,inp,state,opt);
+ await dlg({title:'Nhập mô hình 3D',wide:true,body:info,buttons:[{t:'Hủy',v:null},{t:'Thêm vào cảnh',cls:'pri',keep:true,fn:async(d,close)=>{
+  if(!S.raw)return toast('Hãy chọn tệp mô hình trước','bad');const btn=d.querySelector('.ft2 .btn.pri');btn.disabled=true;const old=btn.textContent;btn.textContent='Đang xử lý…';
+  try{await new Promise(r=>setTimeout(r,30));const r=await im3Build(S.raw,{zUp:upSel.value==='z',maxTris:+triSel.value});
+   const L=Math.max(.1,Math.min(200,+sizeIn.value||4)),mx=Math.max(...r.dims),k=L/mx,sc3=r.dims.map(x=>+Math.max(.01,x*k).toFixed(3));
+   const nm=G.assets.put('m_'+safeName(S.raw.name).replace(/\.[^.]*$/,'')+'.dk3d','data:application/octet-stream;base64,'+im3B64(r.u8),{type:'model'});
+   const id=nextId(),role=roleSel.value;
+   const o={id,name:(nameIn.value||S.raw.name).slice(0,30),type:'model',model:nm,pos:[+D3.t[0].toFixed(1),groundCk.checked?+(sc3[1]/2).toFixed(3):+(sc3[1]/2+1).toFixed(3),+D3.t[2].toFixed(1)],rot:[0,0,0],scale:sc3,base:sc3.slice(),color:'#ffffff',role,tex:'',rep:1};
+   sc().objects.push(o);select(id);touch();renderList();
+   const msg=r.simplified?'Đã giảm từ '+r.srcTris.toLocaleString('vi-VN')+' xuống '+Math.round(r.tris).toLocaleString('vi-VN')+' tam giác':Math.round(r.tris).toLocaleString('vi-VN')+' tam giác';
+   toast('Đã thêm mô hình ('+msg+')','ok');close(true)}
+  catch(e){toast(e.message||'Không nhập được mô hình','bad');btn.disabled=false;btn.textContent=old}}}]})}
+function im3B64(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+G.import3d=import3d;
 
 /* ====== Kết nối: đăng nhập, điểm, trợ lý AI ====== */
 const NET={sb:null,user:null,admin:false,pw:null,bal:null,cost:25,daily:0,ready:false,fail:false};
