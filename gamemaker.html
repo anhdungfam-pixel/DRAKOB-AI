@@ -90,6 +90,7 @@ input[type=checkbox]{accent-color:var(--acc2)}
 .ft.on{background:var(--code);color:#fff;border-color:var(--line)}
 .ft i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .tools{display:flex;gap:6px;padding:6px 8px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.edo{flex:1;min-height:0;display:flex;flex-direction:column}.bigbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#1d1913;border-bottom:1px solid #2a251f;font-size:12px}.bigbar input[type=text]{background:#12100d;border:1px solid #2f2a22;color:#e6dfcf;border-radius:6px;padding:4px 8px}
 .ed{position:relative;flex:1;min-height:0;background:var(--code);overflow:hidden;display:flex}
 .gut{width:46px;flex:none;background:#171410;color:#6f665a;text-align:right;padding:10px 8px 10px 0;font:12.5px/20px 'JetBrains Mono',monospace;overflow:hidden;user-select:none;border-right:1px solid #2a251f;white-space:pre}
 .edi{position:relative;flex:1;min-width:0;overflow:hidden}
@@ -311,6 +312,35 @@ input[type=checkbox]{accent-color:var(--acc)}
  .d3bar{gap:4px;left:6px;right:6px;top:6px}.d3bar .btn{padding:3px 7px;font-size:11px}
 }
 
+
+/* ===== Nâng cấp giao diện: cảm ứng, truy cập, thiết bị có tai thỏ ===== */
+:root{color-scheme:dark}
+*{scrollbar-width:thin;scrollbar-color:#4a4236 transparent}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#4a4236;border-radius:9px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:#6a5e4d;background-clip:content-box;border:2px solid transparent}::-webkit-scrollbar-corner{background:transparent}
+button,.btn,.tab,.ft,summary,select,label,input[type=checkbox],input[type=range]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:where(input,select,textarea):focus-visible{outline:0;box-shadow:0 0 0 2px #d9a44166;border-color:var(--acc2)}
+.btn{transition:background .15s,border-color .15s,transform .08s}.btn:active{transform:translateY(1px)}
+.tab{transition:background .15s,color .15s}
+#top{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+#toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+.dlg{max-height:calc(100dvh - 24px)}
+.mseg{display:none}
+@media(pointer:coarse){.btn{min-height:40px}.btn.sm{min-height:36px}.ft{min-height:38px}.tab{min-height:50px}input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select{font-size:16px}}
+@media(max-width:820px){
+ #rail{padding-bottom:max(5px,env(safe-area-inset-bottom));padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}
+ #toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+ .cwrap{grid-template-rows:auto minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important}
+ .mseg{display:flex;gap:4px;padding:6px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+ .mseg button{flex:1;min-height:38px;border:1px solid var(--line);background:var(--pan);color:var(--mut);border-radius:8px;font:600 13px var(--ui,inherit);cursor:pointer}
+ .mseg button.on{background:var(--acc);border-color:var(--acc);color:#1b1610}
+ .cwrap .cedit,.cwrap .cprev{display:none}
+ .cwrap:not(.pv) .cedit{display:flex}.cwrap.pv .cprev{display:flex;border-top:0}
+ .cwrap.pv .pfr{min-height:0;flex:1}.cwrap.pv .con{height:96px}
+ .mback{display:inline-flex}
+}
+@media(min-width:821px){.mback{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -386,7 +416,7 @@ const DB={db:null,mem:{},async open(){if(this.db||this.fail)return;await new Pro
   return new Promise(r=>{try{const t=this.db.transaction(['p','b'],'readwrite'),sp=t.objectStore('p'),sb=t.objectStore('b');sp.put(rec);nb.forEach(x=>sb.put(x[1],x[0]));
    const cq=sb.getAllKeys(IDBKeyRange.bound(pre,pre+'￿'));cq.onsuccess=()=>{(cq.result||[]).forEach(key=>{if(!live.has(key)){sb.delete(key);SAVED.delete(key)}})};
    t.oncomplete=()=>{nb.forEach(x=>SAVED.set(x[0],x[1]));r(true)};t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})},
- async del(id){await this.open();if(!this.db){delete this.mem[id];return}return new Promise(r=>{try{const t=this.db.transaction(['p','b'],'readwrite');t.objectStore('p').delete(id);t.objectStore('b').delete(IDBKeyRange.bound(id+'/',id+'/￿'));for(const k of [...SAVED.keys()])if(k.startsWith(id+'/'))SAVED.delete(k);t.oncomplete=t.onerror=t.onabort=()=>r()}catch(e){r()}})}};
+ async del(id){await this.open();if(!this.db){delete this.mem[id];return}return new Promise(r=>{try{const t=this.db.transaction(['p','b'],'readwrite');t.objectStore('p').delete(id);t.objectStore('b').delete(IDBKeyRange.bound(id+'/',id+'/￿'));t.objectStore('b').delete(IDBKeyRange.bound('h:'+id+'/','h:'+id+'/￿'));for(const k of [...SAVED.keys()])if(k.startsWith(id+'/'))SAVED.delete(k);t.oncomplete=t.onerror=t.onabort=()=>r()}catch(e){r()}})}};
 const LSget=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* dự án */
 const DEF_HTML=`<canvas id="game"></canvas>
@@ -488,7 +518,7 @@ const newPrj=(name)=>({id:uid(),name:name||'Game của tôi',html:DEF_HTML,css:D
 let PRJ=null,saveT=null,dirty=false;
 const G={tabs:{},cur:'code',hooks:{}};
 function touch(){dirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
-async function saveNow(){if(!PRJ)return;clearTimeout(saveT);PRJ.updated=Date.now();const ok=await DB.put(PRJ);dirty=false;if(!ok)toast('Không lưu được vào trình duyệt (hết dung lượng?). Hãy xuất dự án ra tệp.','bad')}
+async function saveNow(){if(!PRJ)return;clearTimeout(saveT);PRJ.updated=Date.now();const ok=await DB.put(PRJ);dirty=false;if(ok&&G.hist)G.hist.auto();if(!ok)toast('Không lưu được vào trình duyệt (hết dung lượng?). Hãy xuất dự án ra tệp.','bad')}
 addEventListener('beforeunload',()=>{if(dirty)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)saveNow()});
 async function openPrj(p){if(p&&p.assets&&Object.values(p.assets).some(a=>a&&a.ext))p=await DB.hydrate(p);if(p&&!p.scene)p.scene=defScene();if(p&&!p.assets)p.assets={};PRJ=p;LSset('gm_cur',p.id);$('#pname').value=p.name;for(const f in G.hooks)G.hooks[f]&&0;G.reload&&G.reload()}
@@ -844,16 +874,36 @@ const KW=new Set('async await break case catch class const continue debugger def
 function hlTok(s,re,fn){let o='',last=0,m;re.lastIndex=0;while((m=re.exec(s))){if(m.index>last)o+=esc(s.slice(last,m.index));o+=fn(m);last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++}if(last<s.length)o+=esc(s.slice(last));return o}
 function hl(lang,s){if(s.length>300000)return esc(s);
  if(lang==='js')return hlTok(s,/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(0x[\da-f]+|\d+\.?\d*(?:e[+-]?\d+)?)\b|\b([A-Za-z_$][\w$]*)\b(\s*\()?/gi,m=>m[1]?'<span class=tk-c>'+esc(m[0])+'</span>':m[2]?'<span class=tk-s>'+esc(m[0])+'</span>':m[3]?'<span class=tk-n>'+m[0]+'</span>':KW.has(m[4])?'<span class=tk-k>'+m[4]+'</span>'+esc(m[5]||''):m[5]?'<span class=tk-f>'+m[4]+'</span>'+esc(m[5]):esc(m[0]));
- if(lang==='css')return hlTok(s,/(\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(#[\da-f]{3,8}\b)|(-?\d*\.?\d+(?:px|em|rem|%|vh|vw|s|ms|deg|fr)?)\b|(@[\w-]+)|([\w-]+)(?=\s*:)/gi,m=>m[1]?'<span class=tk-c>'+esc(m[0])+'</span>':m[2]?'<span class=tk-s>'+esc(m[0])+'</span>':m[3]?'<span class=tk-n>'+m[0]+'</span>':m[4]?'<span class=tk-n>'+m[0]+'</span>':m[5]?'<span class=tk-k>'+m[0]+'</span>':'<span class=tk-p>'+m[0]+'</span>');
- return hlTok(s,/(<!--[\s\S]*?(?:-->|$))|(<\/?[A-Za-z][\w:-]*)|("[^"]*"|'[^']*')|([\w:-]+)(?==)|(\/?>)/g,m=>m[1]?'<span class=tk-c>'+esc(m[0])+'</span>':m[2]?'<span class=tk-t>'+esc(m[0])+'</span>':m[3]?'<span class=tk-s>'+esc(m[0])+'</span>':m[4]?'<span class=tk-a>'+m[0]+'</span>':'<span class=tk-t>'+esc(m[0])+'</span>')}
+ if(lang==='css')return hlTok(s,/(\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(#[\da-f]{3,8}\b)|(-?\d*\.?\d+(?:px|em|rem|%|vh|vw|s|ms|deg|fr)?)\b|(@[\w-]+)|(?<![\w-])([\w-]+)(?=\s*:)/gi,m=>m[1]?'<span class=tk-c>'+esc(m[0])+'</span>':m[2]?'<span class=tk-s>'+esc(m[0])+'</span>':m[3]?'<span class=tk-n>'+m[0]+'</span>':m[4]?'<span class=tk-n>'+m[0]+'</span>':m[5]?'<span class=tk-k>'+m[0]+'</span>':'<span class=tk-p>'+m[0]+'</span>');
+ return hlTok(s,/(<!--[\s\S]*?(?:-->|$))|(<\/?[A-Za-z][\w:-]*)|("[^"]*"|'[^']*')|(?<![\w:-])([\w:-]+)(?==)|(\/?>)/g,m=>m[1]?'<span class=tk-c>'+esc(m[0])+'</span>':m[2]?'<span class=tk-t>'+esc(m[0])+'</span>':m[3]?'<span class=tk-s>'+esc(m[0])+'</span>':m[4]?'<span class=tk-a>'+m[0]+'</span>':'<span class=tk-t>'+esc(m[0])+'</span>')}
+const BIGT=600000,WIN=60000;
 function makeEditor(lang,onChange){
  const gin=h('div'),gut=h('div',{class:'gut'},gin),code=h('code'),pre=h('pre',{'aria-hidden':'true'},code);
  const ta=h('textarea',{spellcheck:'false',wrap:'off',autocapitalize:'off',autocomplete:'off',autocorrect:'off','aria-label':'Soạn mã '+lang});
- const edi=h('div',{class:'edi'},pre,ta),wrap=h('div',{class:'ed'},gut,edi);let raf=0,lastN=0;
+ const edi=h('div',{class:'edi'},pre,ta),wrap=h('div',{class:'ed'},gut,edi),bar=h('div',{class:'bigbar'}),outer=h('div',{class:'edo'},bar,wrap);bar.style.display='none';let raf=0,lastN=0;
+ /* chế độ tệp lớn: chỉ nạp từng đoạn vào khung soạn để không bị đứng */
+ let full=null,ws=0,we=0,line0=1;
+ const cut=a=>{let e=Math.min(full.length,a+WIN);if(e<full.length){const nl=full.indexOf('\n',e);if(nl>=0&&nl-e<20000)e=nl+1}return e};
+ const commit=()=>{if(full===null)return;full=full.slice(0,ws)+ta.value+full.slice(we);we=ws+ta.value.length};
+ const nlBefore=p=>{let c=0,i=-1;while((i=full.indexOf('\n',i+1))>=0&&i<p)c++;return c};
+ const info=h('span',{class:'hint'}),range=h('input',{type:'range',min:0,max:1000,value:0,style:'flex:1;min-width:90px'}),fi=h('input',{type:'text',placeholder:'Tìm trong tệp…',style:'width:150px'});
  const sync=()=>{const t='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)';code.style.transform=t;gin.style.transform='translateY('+(-ta.scrollTop)+'px)'};
- const refresh=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{code.innerHTML=hl(lang,ta.value)+'\n';const n=ta.value.split('\n').length;if(n!==lastN){lastN=n;let g='';for(let i=1;i<=n;i++)g+=i+'\n';gin.textContent=g}sync()})};
+ const refresh=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{code.innerHTML=hl(lang,ta.value)+'\n';const n=ta.value.split('\n').length;if(n!==lastN){lastN=n;let g='';for(let i=0;i<n;i++)g+=(line0+i)+'\n';gin.textContent=g}sync()})};
  const ins=t=>{ta.focus();if(document.activeElement!==ta||!document.execCommand('insertText',false,t)){const a=ta.selectionStart,b=ta.selectionEnd;ta.setRangeText(t,a,b,'end');ta.dispatchEvent(new Event('input'))}};
- ta.addEventListener('input',()=>{refresh();onChange&&onChange(ta.value)});ta.addEventListener('scroll',sync);
+ const updBar=()=>{info.textContent='Tệp lớn '+fmtSize(full.length)+' · đang xem ký tự '+ws.toLocaleString('vi-VN')+' – '+we.toLocaleString('vi-VN');range.value=Math.round(ws/Math.max(1,full.length)*1000)};
+ const show=a=>{commit();ws=Math.max(0,Math.min(a,Math.max(0,full.length-1)));if(ws>0){const pl=full.lastIndexOf('\n',ws-1);if(pl>=0&&ws-pl<20000)ws=pl+1}we=cut(ws);ta.value=full.slice(ws,we);line0=nlBefore(ws)+1;lastN=0;ta.scrollTop=0;ta.scrollLeft=0;refresh();updBar()};
+ const enterBig=v=>{ta.value='';full=v;ws=0;we=0;bar.style.display='flex';show(0)};
+ const exitBig=()=>{const v=get();full=null;bar.style.display='none';ta.value=v;line0=1;lastN=0;refresh()};
+ const get=()=>full===null?ta.value:full.slice(0,ws)+ta.value+full.slice(we);
+ const selAt=(s,len)=>{ta.focus();ta.setSelectionRange(s,s+len);const pre_=ta.value.slice(0,s),ln=pre_.split('\n').length-1,col=s-pre_.lastIndexOf('\n')-1;ta.scrollTop=Math.max(0,(ln-4)*20);ta.scrollLeft=Math.max(0,(col-20)*7.6);sync()};
+ const findNext=()=>{const q=fi.value;if(!q||full===null)return;commit();let from=ws+(document.activeElement===ta?ta.selectionEnd:0);let i=full.indexOf(q,from);if(i<0)i=full.indexOf(q);if(i<0){toast('Không tìm thấy “'+q.slice(0,30)+'”','bad');return}
+  if(i>=ws&&i+q.length<=we)selAt(i-ws,q.length);else{show(Math.max(0,i-300));selAt(i-ws,q.length)}};
+ range.addEventListener('input',()=>{if(full!==null)show(Math.floor(range.value/1000*full.length))});
+ fi.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findNext()}});
+ const bb=(t,fn,title)=>h('button',{class:'btn sm',onclick:fn,title:title||''},t);
+ bar.append(info,bb('◀',()=>full!==null&&show(ws-WIN),'Đoạn trước'),bb('▶',()=>full!==null&&show(we),'Đoạn sau'),range,fi,bb('Tìm',findNext),bb('Ngắt dòng',()=>api.onBreak&&api.onBreak(),'Chia mã quá dài thành nhiều dòng (chạy nền, không làm đứng trang)'),
+  bb('Hiện hết',()=>{if(full!==null&&full.length>4e6){toast('Tệp quá lớn để hiện hết. Hãy dùng “Ngắt dòng”, thanh trượt và ô tìm.','bad');return}if(full!==null)exitBig()},'Chỉ dùng được khi tệp dưới 4 MB'));
+ ta.addEventListener('input',()=>{if(full===null&&ta.value.length>BIGT){const v=ta.value;enterBig(v)}refresh();onChange&&onChange(get())});ta.addEventListener('scroll',sync);
  ta.addEventListener('keydown',e=>{
   if(e.key==='Tab'){e.preventDefault();const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
    if(a!==b&&v.slice(a,b).includes('\n')||e.shiftKey){const ls=v.lastIndexOf('\n',a-1)+1;let le=v.indexOf('\n',b);if(le<0)le=v.length;const seg=v.slice(ls,le);const nw=e.shiftKey?seg.replace(/^( {1,2}|\t)/gm,''):seg.replace(/^/gm,'  ');ta.setSelectionRange(ls,le);ins(nw);ta.setSelectionRange(ls,ls+nw.length)}else ins('  ');return}
@@ -863,14 +913,14 @@ function makeEditor(lang,onChange){
    if(lang==='js'){nw=/^\s*\/\//m.test(seg)&&seg.split('\n').every(l=>!l.trim()||/^\s*\/\//.test(l))?seg.replace(/^(\s*)\/\/ ?/gm,'$1'):seg.replace(/^(\s*)(?=\S)/gm,'$1// ')}
    else{const o=lang==='css'?['/* ',' */']:['<!-- ',' -->'];nw=seg.trim().startsWith(o[0].trim())?seg.replace(o[0],'').replace(o[1],'').replace(o[0].trim(),'').replace(o[1].trim(),''):o[0]+seg+o[1]}
    ta.setSelectionRange(ls,le);ins(nw);return}});
- const api={el:wrap,ta,lang,get:()=>ta.value,set(v){ta.value=v;lastN=0;refresh()},focus:()=>ta.focus(),insert:ins,
-  replace(v){if(ta.value===v)return;ta.focus();let done=false;if(document.activeElement===ta){ta.select();done=document.execCommand('insertText',false,v)&&ta.value===v}if(!done){ta.value=v;ta.dispatchEvent(new Event('input'))}ta.setSelectionRange(0,0);ta.scrollTop=0;refresh()},
-  goto(n){const L=ta.value.split('\n');n=clamp(n,1,L.length);let o=0;for(let i=0;i<n-1;i++)o+=L[i].length+1;ta.focus();ta.setSelectionRange(o,o+L[n-1].length);ta.scrollTop=Math.max(0,(n-4)*20);sync()}};
+ const api={el:outer,ta,lang,get,isBig:()=>full!==null,toEnd(){if(full!==null)show(full.length-Math.floor(WIN/2))},onBreak:null,set(v){if(v.length>BIGT){enterBig(v);return}if(full!==null){full=null;bar.style.display='none';line0=1}ta.value=v;lastN=0;refresh()},focus:()=>ta.focus(),insert:ins,
+  replace(v){if(v.length>BIGT||full!==null){if(get()!==v)api.set(v);return}if(ta.value===v)return;ta.focus();let done=false;if(document.activeElement===ta){ta.select();done=document.execCommand('insertText',false,v)&&ta.value===v}if(!done){ta.value=v;ta.dispatchEvent(new Event('input'))}ta.setSelectionRange(0,0);ta.scrollTop=0;refresh()},
+  goto(n){if(full!==null){commit();let pos=0,c=1;while(c<n){const k=full.indexOf('\n',pos);if(k<0)break;pos=k+1;c++}show(pos);ta.focus();ta.setSelectionRange(0,0);return}const L=ta.value.split('\n');n=clamp(n,1,L.length);let o=0;for(let i=0;i<n-1;i++)o+=L[i].length+1;ta.focus();ta.setSelectionRange(o,o+L[n-1].length);ta.scrollTop=Math.max(0,(n-4)*20);sync()}};
  refresh();return api}
 const SEC={html:{n:'HTML',c:'#ff7b9c',ext:'html'},css:{n:'CSS',c:'#7fb7ff',ext:'css'},js:{n:'JS',c:'#f2b84b',ext:'js'}};
 const ED={};let curSec='js',curRun=null,jsOff=0;
-G.code={get:s=>ED[s].get(),set(s,v){ED[s].set(v);PRJ[s]=v;touch();cnt()},apply(s,v){ED[s].replace(v);PRJ[s]=v;touch();cnt()},insertJS(t){openTab('code');showSec('js');const e=ED.js;e.focus();const v=e.get();e.ta.setSelectionRange(v.length,v.length);e.insert((v&&!v.endsWith('\n')?'\n':'')+t+'\n');PRJ.js=e.get();touch();cnt()},insertAt(s,t){openTab('code');showSec(s);ED[s].insert(t);PRJ[s]=ED[s].get();touch();cnt()},goto(s,n){openTab('code');showSec(s);ED[s].goto(n)},show:showSec,run:()=>runPreview(),sec:()=>curSec};
-function cnt(){for(const k in SEC){const b=$('#ft-'+k);if(b)b.querySelector('span').textContent=SEC[k].n+' · '+(PRJ[k]?PRJ[k].split('\n').length:0)}}
+G.code={get:s=>ED[s].get(),set(s,v){ED[s].set(v);PRJ[s]=v;touch();cnt()},apply(s,v){ED[s].replace(v);PRJ[s]=v;touch();cnt()},insertJS(t){openTab('code');showSec('js');const e=ED.js;e.toEnd();e.focus();const v=e.ta.value;e.ta.setSelectionRange(v.length,v.length);e.insert((v&&!v.endsWith('\n')?'\n':'')+t+'\n');PRJ.js=e.get();touch();cnt()},insertAt(s,t){openTab('code');showSec(s);ED[s].insert(t);PRJ[s]=ED[s].get();touch();cnt()},goto(s,n){openTab('code');showSec(s);ED[s].goto(n)},show:showSec,run:()=>{if(narrow())setPv(true);runPreview()},sec:()=>curSec};
+function cnt(){for(const k in SEC){const b=$('#ft-'+k);if(!b)continue;const t=PRJ[k]||'';b.querySelector('span').textContent=SEC[k].n+' · '+(t.length>BIGT?fmtSize(t.length):t?t.split('\n').length:0)}}
 function showSec(k){curSec=k;for(const s in SEC){ED[s].el.style.display=s===k?'flex':'none';$('#ft-'+s).classList.toggle('on',s===k)}ED[k].focus();$('#outl').classList.remove('on')}
 let autoT=0;
 function buildCode(){const P=$('#p-code');
@@ -883,19 +933,21 @@ function buildCode(){const P=$('#p-code');
   h('button',{class:'btn sm',onclick:mergeDlg,title:'Xem và sao chép game dưới dạng một tệp HTML'},'Gộp 1 tệp'),
   h('div',{class:'outl',id:'outl'}));
  const eds=h('div',{style:'flex:1;min-height:0;display:flex;flex-direction:column;position:relative'});
- for(const k in SEC){ED[k]=makeEditor(k,v=>{PRJ[k]=v;touch();cnt();if($('#autorun').checked){clearTimeout(autoT);autoT=setTimeout(runPreview,900)}});eds.append(ED[k].el)}
+ for(const k in SEC){ED[k]=makeEditor(k,v=>{PRJ[k]=v;touch();cnt();if($('#autorun').checked){clearTimeout(autoT);autoT=setTimeout(runPreview,900)}});ED[k].onBreak=()=>breakLong(k);eds.append(ED[k].el)}
  const left=h('div',{class:'cedit'},ft,tools,eds);
  const frame=h('iframe',{id:'pframe',title:'Xem trước game',allowfullscreen:true});
- const bar=h('div',{class:'pbar'},h('button',{class:'btn sm pri',onclick:runPreview},'▶ Chạy lại'),h('button',{class:'btn sm',onclick:()=>{try{frame.requestFullscreen()}catch(e){}}},'Toàn màn hình'),
+ const bar=h('div',{class:'pbar'},h('button',{class:'btn sm pri',onclick:()=>runPreview()},'▶ Chạy lại'),h('button',{class:'btn sm',onclick:()=>{try{frame.requestFullscreen()}catch(e){}}},'Toàn màn hình'),
   h('label',{class:'row hint',style:'gap:5px'},h('input',{type:'checkbox',id:'autorun'}),'Tự chạy khi sửa'),
   h('label',{class:'row hint',style:'gap:5px',title:'Chỉ để chạy thử. Game dùng tài nguyên ngoài sẽ không đăng được.'},h('input',{type:'checkbox',id:'allowext'}),'Cho phép tài nguyên ngoài (chỉ chạy thử)'));
  const con=h('div',{class:'con',id:'con'}),
   conh=h('div',{class:'pbar',style:'border-top:1px solid var(--line);border-bottom:0'},h('span',{class:'lbl'},'Bảng lệnh'),h('span',{class:'sp'}),h('button',{class:'btn sm',onclick:()=>{con.innerHTML=''}},'Xóa'));
  const right=h('div',{class:'cprev'},bar,h('div',{class:'pfr'},frame,h('div',{class:'empty',id:'pempty'},h('div',null,h('div',{style:'font-size:34px'},'▶'),'Bấm “Chạy” để xem game',h('div',{class:'hint',style:'margin-top:6px'},'Ctrl + Enter')))),conh,con);
- P.append(h('div',{class:'cwrap',id:'cwrap'},left,right));
+ const mseg=h('div',{class:'mseg',role:'tablist'},h('button',{class:'on',id:'mseg-c',role:'tab',onclick:()=>setPv(false)},'Soạn mã'),h('button',{id:'mseg-p',role:'tab',onclick:()=>setPv(true)},'Xem game'));
+ bar.prepend(h('button',{class:'btn sm mback',onclick:()=>setPv(false)},'← Mã'));
+ P.append(h('div',{class:'cwrap',id:'cwrap'},mseg,left,right));
  $('#autorun').checked=LSget('gm_auto','0')==='1';$('#autorun').onchange=e=>LSset('gm_auto',e.target.checked?'1':'0');
  $('#allowext').checked=LSget('gm_ext','0')==='1';$('#allowext').onchange=e=>{LSset('gm_ext',e.target.checked?'1':'0');runPreview()};
- addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(G.cur!=='code')openTab('code');runPreview()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow().then(()=>toast('Đã lưu trong trình duyệt','ok'))}});
+ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(G.cur!=='code')openTab('code');if(narrow())setPv(true);runPreview()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow().then(()=>toast('Đã lưu trong trình duyệt','ok'))}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#outl')&&e.target.id!=='boutl')$('#outl').classList.remove('on')});
  G.tabs.code={show(){cnt()}};
  const fit=()=>{$('#cwrap').classList.toggle('stack',false)};fit()}
@@ -904,16 +956,23 @@ function conLine(d){const c=$('#con');const l=h('div',{class:'ln '+(d.l==='error
  if(d.line&&jsOff&&d.line>jsOff){const jl=d.line-jsOff;l.append(' ',h('a',{onclick:()=>G.code.goto('js',jl)},'JS dòng '+jl))}
  if(d.l==='error'&&G.ai&&G.ai.ask)l.append(' ',h('a',{onclick:()=>G.ai.ask('Game của tôi báo lỗi: '+d.m+(d.line&&jsOff&&d.line>jsOff?' (JS dòng '+(d.line-jsOff)+')':'')+'. Hãy tìm nguyên nhân và đưa bản sửa.',true)},'Nhờ AI sửa'));
  c.append(l);c.scrollTop=c.scrollHeight;while(c.children.length>300)c.firstChild.remove()}
-function runPreview(){if(!PRJ)return;const r=compose(PRJ,{parts:true});jsOff=r.jsLine;$('#con').innerHTML='';$('#pempty').style.display='none';
+const narrow=()=>matchMedia('(max-width:820px)').matches;
+function setPv(on){const w=$('#cwrap');if(!w)return;w.classList.toggle('pv',!!on);$('#mseg-c').classList.toggle('on',!on);$('#mseg-p').classList.toggle('on',!!on)}
+function runPreview(){if(!PRJ)return;const r=compose(PRJ,{parts:true});if(G.dkShim&&/\bDK\s*[.\[]/.test((PRJ.html||'')+(PRJ.js||'')))r.html=G.dkShim(r.html,{app:false,name:PRJ.name});jsOff=r.jsLine;$('#con').innerHTML='';$('#pempty').style.display='none';
  curRun=runIn($('#pframe'),r.html,{csp:!$('#allowext').checked,lsKey:PRJ.id,thumb:true,on:(t,d)=>{if(t==='log')conLine(d)}});if(r.html.length>3.5e6&&window.__bigW!==PRJ.id){window.__bigW=PRJ.id;toast('Game đang nặng '+fmtSize(r.html.length)+' (giới hạn đăng thư viện là 4 MB; vẫn chạy và xuất ZIP được).','bad')}}
 G.getRun=()=>curRun;
-async function beautify(sec,quiet){const src=ED[sec].get();if(!src.trim())return;let out;try{out=await beautifyText(sec,src)}catch(e){toast('Không làm đẹp được: '+e.message,'bad');return}
+async function breakLong(sec){if(sec==='html'){toast('Ngắt dòng nhanh chỉ dùng cho JS và CSS.','bad');return}const src=ED[sec].get();if(!src.trim())return;toast('Đang ngắt dòng '+fmtSize(src.length)+'…');
+ try{const out=await G.lbRun(src,sec);G.code.apply(sec,out);toast('Đã ngắt dòng '+SEC[sec].n+': '+out.split('\n').length.toLocaleString('vi-VN')+' dòng (Ctrl+Z để hoàn tác)','ok')}catch(e){toast('Không ngắt dòng được: '+(e&&e.message||e),'bad')}}
+G.breakLong=breakLong;
+async function beautify(sec,quiet){const src=ED[sec].get();if(!src.trim())return;
+ if(src.length>300000){if(!quiet)await breakLong(sec);return 'big'}
+ let out;try{out=await beautifyText(sec,src)}catch(e){toast('Không làm đẹp được: '+e.message,'bad');return}
  if(out!==src){G.code.apply(sec,out);if(!quiet)toast('Đã làm đẹp '+SEC[sec].n+' (Ctrl+Z để hoàn tác)','ok')}else if(!quiet)toast(SEC[sec].n+' đã gọn gàng','ok')}
 let jsb=null;function loadJsb(){if(jsb)return jsb;return jsb=new Promise(res=>{if(window.js_beautify)return res(true);const L=['js-beautify/1.15.1/beautify.min.js','js-beautify/1.15.1/beautify-css.min.js','js-beautify/1.15.1/beautify-html.min.js'];let n=0,bad=0;const t=setTimeout(()=>res(false),3500);L.forEach(p=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/'+p;s.onload=()=>{if(++n+bad===3){clearTimeout(t);res(!bad)}};s.onerror=()=>{bad++;if(n+bad===3){clearTimeout(t);res(false)}};document.head.append(s)})})}
 async function beautifyText(sec,src){let ok=false;try{ok=await loadJsb()}catch(e){}
  if(ok){try{const o={indent_size:2,preserve_newlines:true,max_preserve_newlines:2,end_with_newline:true};const f=sec==='js'?window.js_beautify:sec==='css'?window.css_beautify:window.html_beautify;if(f){const r=f(src,Object.assign(o,sec==='html'?{wrap_line_length:0,inline:['a','b','i','em','strong','span','small','code','label','button']}:{}));if(r&&r.trim())return r}}catch(e){}}
  return FMT[sec](src)}
-async function beautifyAll(){for(const s of ['html','css','js'])await beautify(s,true);toast('Đã làm đẹp HTML, CSS, JS (Ctrl+Z trong từng mục để hoàn tác)','ok')}
+async function beautifyAll(){let big=0;for(const s of ['html','css','js'])if(await beautify(s,true)==='big')big++;toast(big?'Đã làm đẹp phần nhỏ. '+big+' phần quá lớn được giữ nguyên: mở mục đó rồi bấm “Ngắt dòng”.':'Đã làm đẹp HTML, CSS, JS (Ctrl+Z trong từng mục để hoàn tác)',big?'':'ok')}
 /* cấu trúc */
 function outline(sec,src){const L=src.split('\n'),g=[];const add=(t,n,l)=>{let o=g.find(x=>x.t===t);if(!o)g.push(o={t,i:[]});o.i.push([l,n])};
  if(sec==='js'){let m;L.forEach((ln,i)=>{const n=i+1;
@@ -932,7 +991,7 @@ function toggleOutline(){const o=$('#outl');if(o.classList.contains('on')){o.cla
  const g=outline(curSec,ED[curSec].get());o.innerHTML='';if(!g.length)o.append(h('div',{class:'hint',style:'padding:8px'},'Chưa nhận ra cấu trúc nào trong mục '+SEC[curSec].n+'.'));
  g.forEach(x=>{o.append(h('h4',null,x.t+' ('+x.i.length+')'));x.i.slice(0,80).forEach(([l,n])=>o.append(h('button',{onclick:()=>{o.classList.remove('on');ED[curSec].goto(l)}},h('span',null,l),n)))});o.classList.add('on')}
 /* tách HTML */
-function splitHtml(text){const doc=new DOMParser().parseFromString(text,'text/html');const css=[],js=[],ext=[];
+function splitHtml(text){const doc=typeof text==='string'?new DOMParser().parseFromString(text,'text/html'):text;const css=[],js=[],ext=[];
  doc.querySelectorAll('style').forEach(s=>{css.push(s.textContent.trim());s.remove()});
  doc.querySelectorAll('script').forEach(s=>{const t=(s.getAttribute('type')||'').toLowerCase();if(s.src||s.getAttribute('src')){ext.push(s.getAttribute('src'));return}
   if(!t||/javascript|module/.test(t)){js.push(s.textContent.trim());s.remove()}});
@@ -945,12 +1004,50 @@ async function splitDlg(){const ta=h('textarea',{placeholder:'Dán toàn bộ m�
  const r=await dlg({title:'Dán & tách mã',wide:true,body:h('div',{class:'col'},h('p',{class:'hint',style:'margin:0'},'Mã sẽ được tách tự động thành HTML, CSS và JS. Mã hiện tại trong 3 mục sẽ bị thay thế (có thể hoàn tác bằng Ctrl+Z trong từng mục).'),ta,h('label',{class:'row'},nice,'Làm đẹp từng phần sau khi tách')),
   buttons:[{t:'Hủy',v:null},{t:'Tách & thay thế',cls:'pri',fn:()=>({t:ta.value,n:nice.checked})}]});
  if(!r||!r.t.trim())return;applySplit(r.t,r.n)}
-async function applySplit(text,nice){const s=splitHtml(text);G.code.apply('html',s.html);G.code.apply('css',s.css);G.code.apply('js',s.js);if(s.title&&(!PRJ.name||PRJ.name==='Game của tôi')){PRJ.name=s.title.slice(0,60);$('#pname').value=PRJ.name}
+async function applySplit(text,nice){try{await G.hist.snap('Trước khi tách / nhập mã',false)}catch(e){}const s=splitHtml(text);G.code.apply('html',s.html);G.code.apply('css',s.css);G.code.apply('js',s.js);if(s.title&&(!PRJ.name||PRJ.name==='Game của tôi')){PRJ.name=s.title.slice(0,60);$('#pname').value=PRJ.name}
  if(nice)await beautifyAll();showSec(s.js?'js':'html');
- toast('Đã tách: '+s.nCss+' khối CSS, '+s.nJs+' khối JS'+(s.ext.length?' · '+s.ext.length+' tài nguyên ngoài (chỉ chạy thử được)':''),s.ext.length?'':'ok');runPreview();return s}
+ const bigS=['html','css','js'].filter(k=>(PRJ[k]||'').length>BIGT).map(k=>SEC[k].n);toast('Đã tách: '+s.nCss+' khối CSS, '+s.nJs+' khối JS'+(s.ext.length?' · '+s.ext.length+' tài nguyên ngoài (chỉ chạy thử được)':'')+(bigS.length?' · '+bigS.join(', ')+' rất dài nên hiển thị từng đoạn (dùng thanh trượt, ô tìm, nút “Ngắt dòng”)':''),s.ext.length||bigS.length?'':'ok');runPreview();return s}
 G.applySplit=applySplit;
 function mergeDlg(){const html=compose(PRJ);const ta=h('textarea',{readonly:true,spellcheck:'false'});ta.value=html.length>600000?html.slice(0,600000)+'\n…(đã cắt bớt khi hiển thị, tệp tải về vẫn đầy đủ)':html;
  dlg({title:'Game dưới dạng một tệp HTML',wide:true,body:h('div',{class:'col'},h('div',{class:'hint'},'Kích thước: '+fmtSize(html.length)+' (tài nguyên đã nhúng trực tiếp)'),ta),buttons:[{t:'Đóng',v:null},{t:'Sao chép',keep:true,fn:()=>{navigator.clipboard&&navigator.clipboard.writeText(html).then(()=>toast('Đã sao chép','ok'),()=>toast('Không sao chép được','bad'))}},{t:'Tải .html',cls:'pri',fn:()=>{dl(safeName(PRJ.name)+'.html',html,'text/html');return 1}}]})}
+
+/* ====== Ngắt dòng nhanh cho mã rất dài / đã nén (tuyến tính, chạy trong Worker) ====== */
+function lbBreak(src,lang){
+ const n=src.length,out=[];let st=0,i=0,depth=0,paren=0,prev='',pw='',lineLen=0,lineNonWs=false;const ps=[];
+ const RXK={return:1,typeof:1,case:1,in:1,of:1,delete:1,void:1,throw:1,new:1,else:1,do:1,instanceof:1,yield:1,await:1};
+ const ind=d=>'  '.repeat(d>10?10:d),isW=c=>/[\w$]/.test(c);
+ const flush=e=>{if(e>st){out.push(src.slice(st,e));lineLen+=e-st}st=e};
+ const nl=()=>{out.push('\n'+ind(depth));lineLen=0;lineNonWs=false};
+ const skipSp=()=>{while(i<n&&(src.charCodeAt(i)===32||src.charCodeAt(i)===9))i++;st=i};
+ const css=lang==='css';
+ while(i<n){const c=src[i];if(c!==' '&&c!=='\t'&&c!=='\n'&&c!=='\r'&&c!=='}')lineNonWs=true;
+  if(c==='"'||c==="'"){let j=i+1;while(j<n){const d=src[j];if(d==='\\')j+=2;else if(d===c||d==='\n'){j++;break}else j++}i=Math.min(j,n);prev=c;pw='';continue}
+  if(!css&&c==='`'){let j=i+1,tp=0;while(j<n){const d=src[j];if(d==='\\')j+=2;else if(d==='$'&&src[j+1]==='{'){tp++;j+=2}else if(d==='}'&&tp>0){tp--;j++}else if(d==='`'&&tp===0){j++;break}else j++}i=Math.min(j,n);prev='`';pw='';continue}
+  if(c==='/'&&src[i+1]==='*'){const e=src.indexOf('*/',i+2);i=e<0?n:e+2;continue}
+  if(c==='/'&&src[i+1]==='/'&&!css){let e=src.indexOf('\n',i);if(e<0)e=n;i=e;continue}
+  if(c==='/'&&!css){const rx=prev===''||'(,=:[!&|?{};+-*%<>~^'.includes(prev)||(isW(prev)&&RXK[pw]);
+   if(rx){let j=i+1,cls=false;while(j<n){const d=src[j];if(d==='\\')j+=2;else if(d==='\n'){break}else if(d==='['){cls=true;j++}else if(d===']'){cls=false;j++}else if(d==='/'&&!cls){j++;break}else j++}i=Math.min(j,n);prev='/';pw='';continue}}
+  if(c==='\n'){lineLen=0;lineNonWs=false;i++;continue}
+  if(isW(c)){let j=i+1;while(j<n&&isW(src[j]))j++;pw=src.slice(i,j);prev=src[j-1];i=j;continue}
+  if(c==='('||c==='['){paren++;prev=c;pw='';i++;continue}
+  if(c===')'||c===']'){if(paren>0)paren--;prev=c;pw='';i++;continue}
+  if(c==='{'){i++;flush(i);ps.push(paren);paren=0;depth++;prev='{';pw='';if(src[i]!=='\n'){skipSp();nl()}continue}
+  if(c==='}'){flush(i);depth=Math.max(0,depth-1);if(ps.length)paren=ps.pop();
+   if(lineNonWs){out.push('\n'+ind(depth));lineLen=0}else if(out.length&&/^\n *$/.test(out[out.length-1]))out[out.length-1]='\n'+ind(depth);
+   i++;flush(i);prev='}';pw='';lineNonWs=true;
+   let k=i;while(k<n&&(src[k]===' '||src[k]==='\t'))k++;const d=src[k];let brk=false;
+   if(d!==undefined&&d!=='\n'&&d!=='\r'){if(css)brk=true;else if(/[A-Za-z_$}0-9'"]/.test(d)){const w=/^[A-Za-z_$]+/.exec(src.slice(k,k+12));brk=!(w&&/^(else|catch|finally|while|in|of|instanceof|as|from)$/.test(w[0]))}}
+   if(brk){i=k;st=k;nl()}continue}
+  if(c===';'&&paren===0){i++;flush(i);prev=';';pw='';if(src[i]!=='\n'&&i<n){skipSp();nl()}continue}
+  if(c===','&&lineLen+(i-st)>220&&(css?paren===0:true)&&paren>=0){i++;flush(i);prev=',';pw='';if(src[i]!=='\n'&&i<n){skipSp();nl()}continue}
+  if(c===','&&css){prev=c;i++;continue}
+  prev=c;pw='';i++}
+ flush(n);return out.join('')}
+function lbRun(src,lang){return new Promise((res,rej)=>{const fallback=()=>{try{res(lbBreak(src,lang))}catch(x){rej(x)}};
+ try{const code='const lbBreak='+lbBreak.toString()+';onmessage=e=>{try{postMessage({ok:lbBreak(e.data.s,e.data.l)})}catch(x){postMessage({err:String(x)})}}';
+  const w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  w.onmessage=e=>{w.terminate();e.data.ok!=null?res(e.data.ok):rej(new Error(e.data.err))};w.onerror=()=>{w.terminate();fallback()};w.postMessage({s:src,l:lang})}catch(e){fallback()}})}
+G.lbBreak=lbBreak;G.lbRun=lbRun;
 
 /* ====== Tab Tài nguyên ====== */
 const MAX_FILE=50*1024*1024,MAX_TOTAL=150*1024*1024,PUB_MAX=4e6,APK_MAX=12e6;
@@ -1032,7 +1129,7 @@ function buildAssets(){const P=$('#p-assets');const file=h('input',{type:'file',
  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
  drop.addEventListener('drop',e=>{addFiles(Array.from(e.dataTransfer.files))});
  P.append(h('div',{class:'col',style:'width:100%;padding:14px;gap:12px;overflow:auto'},drop,file,
-  h('div',{class:'aprog',id:'aprog',style:'display:none',role:'status'},h('span'),h('div',{class:'apkbar'},h('i'))),h('div',{class:'card hint',id:'awarn',style:'display:none;border-color:var(--acc2)'}),h('div',{class:'row'},h('label',{class:'row hint',style:'gap:5px'},h('input',{type:'checkbox',id:'ashrink',checked:true}),'Tự thu nhỏ ảnh lớn (tối đa 1024px)'),h('span',{class:'sp'}),h('span',{class:'chip',id:'ameter'})),
+  h('div',{class:'aprog',id:'aprog',style:'display:none',role:'status'},h('span'),h('div',{class:'apkbar'},h('i'))),h('div',{class:'card hint',id:'awarn',style:'display:none;border-color:var(--acc2)'}),h('div',{class:'row'},h('button',{class:'btn',onclick:()=>G.fx&&G.fx.sound&&G.fx.sound()},'＋ Tạo âm thanh…'),h('label',{class:'row hint',style:'gap:5px'},h('input',{type:'checkbox',id:'ashrink',checked:true}),'Tự thu nhỏ ảnh lớn (tối đa 1024px)'),h('span',{class:'sp'}),h('span',{class:'chip',id:'ameter'})),
   h('div',{class:'card hint'},'Trong mã, dùng đường dẫn ',h('code',null,'assets/ten-tep.png'),' (ví dụ ',h('code',null,"img.src='assets/hero.png'"),' hoặc ',h('code',null,"url('assets/nen.png')"),'). Khi chạy, xuất hay đăng, tài nguyên được nhúng thẳng vào game nên game luôn chạy độc lập. Dùng ',h('code',null,"ASSETS['ten-tep.png']"),' để lấy dữ liệu thô.'),
   h('div',{class:'grid',id:'agrid'})));
  document.addEventListener('paste',e=>{if(G.cur!=='assets')return;const fs=Array.from(e.clipboardData&&e.clipboardData.files||[]);if(fs.length){e.preventDefault();addFiles(fs)}});
@@ -1058,23 +1155,73 @@ async function exportZip(){const A=PRJ.assets,files=[];
  dl(safeName(PRJ.name)+'.zip',makeZip(files))}
 const projJson=()=>JSON.stringify({format:'drakob-studio',v:1,project:PRJ});
 function sanitizeProject(o){if(!o||typeof o!=='object')throw new Error('Tệp không đúng định dạng');const p=newPrj(String(o.name||'Dự án nhập').slice(0,60));
- for(const k of ['html','css','js'])if(typeof o[k]==='string')p[k]=o[k].slice(0,2000000);
+ for(const k of ['html','css','js'])if(typeof o[k]==='string')p[k]=o[k].slice(0,60000000);
  if(o.assets&&typeof o.assets==='object'){let tot=0;for(const k of Object.keys(o.assets).slice(0,300)){const a=o.assets[k];if(!a||typeof a.data!=='string'||!/^data:[a-z0-9.+\/-]+;base64,/i.test(a.data))continue;const nm=safeName(k);tot+=a.data.length;if(tot>260e6)break;p.assets[nm]={type:['image','audio','video','font','data','model'].includes(a.type)?a.type:'data',mime:String(a.mime||'').slice(0,60),data:a.data,size:+a.size||Math.round(a.data.length*.75),w:+a.w||0,h:+a.h||0}}}
  if(o.scene&&Array.isArray(o.scene.objects)&&o.scene.objects.length<2000)p.scene=o.scene;if(o.paint&&typeof o.paint==='object')p.paint=o.paint;if(o.apk&&typeof o.apk==='object'){const q=o.apk;p.apk={name:String(q.name||'').slice(0,40),pkg:String(q.pkg||'').slice(0,80),ver:String(q.ver||'1.0').slice(0,20),code:+q.code||1,orient:['auto','portrait','landscape'].includes(q.orient)?q.orient:'auto',full:q.full!==false,keep:q.keep!==false,net:q.net===true,vib:q.vib!==false,theme:/^#[0-9a-f]{6}$/i.test(q.theme)?q.theme:'#171512',icon:String(q.icon||'auto').slice(0,80),iconData:/^data:image\/png;base64,[A-Za-z0-9+\/=]{0,200000}$/.test(q.iconData||'')?q.iconData:''}}return p}
-async function importFile(f){try{const t=await f.text();
- if(/\.json$/i.test(f.name)){const j=JSON.parse(t);const p=sanitizeProject(j.format==='drakob-studio'?j.project:j);await saveNow();await DB.put(p);await openPrj(p);toast('Đã nhập dự án “'+p.name+'”','ok')}
+async function importFile(f){try{if(f.size>3e6)toast('Đang đọc tệp '+fmtSize(f.size)+'…');const t=await f.text();
+ if(/\.json$/i.test(f.name)){const j=JSON.parse(t);if(j&&j.format==='drakob-studio-all'&&Array.isArray(j.projects)){await saveNow();let first=null,cnt=0;for(const x of j.projects.slice(0,200)){try{const q=sanitizeProject(x);await DB.put(q);first=first||q;cnt++}catch(e){}}if(!first)throw new Error('Bản sao lưu trống hoặc hỏng');await openPrj(first);toast('Đã khôi phục '+cnt+' dự án từ bản sao lưu','ok');return}const p=sanitizeProject(j.format==='drakob-studio'?j.project:j);await saveNow();await DB.put(p);await openPrj(p);toast('Đã nhập dự án “'+p.name+'”','ok')}
  else{const p=newPrj(f.name.replace(/\.[^.]+$/,'').slice(0,60));await saveNow();await DB.put(p);await openPrj(p);openTab('code');await G.applySplit(t,true)}}catch(e){toast('Không nhập được: '+e.message,'bad')}}
+/* ====== Nhập dự án từ nhiều tệp: ZIP, thư mục, html + css + js + tài nguyên ====== */
+const IMP_SKIP=/(^|\/)(\.DS_Store|Thumbs\.db|\.gitignore|package(-lock)?\.json|LAM-SAO-DE-CHAY\.txt|README(\.md|\.txt)?)$/i,normP=s=>String(s).replace(/\\/g,'/').replace(/^\.?\//,'');
+async function readEntries(files){const out=[];
+ for(const f of files){if(/\.zip$/i.test(f.name)){const ents=await im3Unzip(await f.arrayBuffer(),true);ents.forEach(e=>out.push({path:normP(e.name),file:new File([e.u8],baseName(e.name),{type:mimeOf(e.name)})}))}
+  else out.push({path:normP(f.webkitRelativePath||f.name),file:f})}
+ if(out.length>1){const first=out[0].path.split('/')[0];if(out.every(e=>e.path.includes('/')&&e.path.split('/')[0]===first))out.forEach(e=>e.path=e.path.slice(first.length+1))}
+ return out.filter(e=>!IMP_SKIP.test(e.path))}
+const resolveRef=(base,ref)=>{ref=String(ref||'').split(/[?#]/)[0];if(!ref||/^(https?:)?\/\//i.test(ref)||/^(data|blob|javascript):/i.test(ref))return null;const parts=(ref.startsWith('/')?ref.slice(1):(base?base+'/':'')+ref).split('/'),o=[];for(const s of parts){if(s===''||s==='.')continue;if(s==='..')o.pop();else o.push(s)}return o.join('/')};
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+async function importEntries(ents,title){
+ const isIdx=e=>/(^|\/)index\.html?$/i.test(e.path)?1:0,htmls=ents.filter(e=>/\.html?$/i.test(e.path)).sort((a,b)=>isIdx(b)-isIdx(a)||a.path.split('/').length-b.path.split('/').length);
+ const by=new Map(ents.map(e=>[e.path.toLowerCase(),e])),bb=new Map(),used=new Set(),notes=[];ents.forEach(e=>{const k=baseName(e.path).toLowerCase();bb.set(k,bb.has(k)?null:e)});
+ const find=(d,ref)=>{const r=resolveRef(d,ref);if(!r)return null;return by.get(r.toLowerCase())||bb.get(baseName(r).toLowerCase())||null};let dir='',s,name=title;
+ if(htmls.length){const he=htmls[0];used.add(he);dir=he.path.includes('/')?he.path.replace(/\/[^/]*$/,''):'';
+  const doc=new DOMParser().parseFromString(await he.file.text(),'text/html'),inl=[];
+  doc.querySelectorAll('link[href]').forEach(l=>{if(!/stylesheet/i.test(l.getAttribute('rel')||''))return;const e=find(dir,l.getAttribute('href'));if(e&&/\.css$/i.test(e.path)){const st=doc.createElement('style');inl.push([st,e]);l.replaceWith(st)}});
+  doc.querySelectorAll('script[src]').forEach(sc=>{const e=find(dir,sc.getAttribute('src'));if(e&&/\.m?js$/i.test(e.path)){const n=doc.createElement('script');const t=sc.getAttribute('type');if(t)n.setAttribute('type',t);inl.push([n,e]);sc.replaceWith(n)}});
+  for(const [el,e] of inl){el.textContent=await e.file.text();used.add(e)}
+  s=G.splitHtml(doc);if(htmls.length>1)notes.push((htmls.length-1)+' trang HTML khác bị bỏ qua (chỉ nhập trang chính '+he.path+')');htmls.slice(1).forEach(e=>used.add(e));name=s.title||name}
+ else{const cs=ents.filter(e=>/\.css$/i.test(e.path)),js=ents.filter(e=>/\.m?js$/i.test(e.path));if(!cs.length&&!js.length)throw new Error('Không thấy tệp HTML, CSS hay JS nào để nhập.');
+  s={html:'',css:'',js:'',ext:[]};for(const e of cs){s.css+=(s.css?'\n\n':'')+await e.file.text();used.add(e)}for(const e of js){s.js+=(s.js?'\n\n':'')+await e.file.text();used.add(e)}}
+ const code=()=>s.html+'\n'+s.css+'\n'+s.js;let skipped=0,big=0;const cand=[];
+ for(const e of ents){if(used.has(e)||/\.(html?|css|m?js|map)$/i.test(e.path))continue;const k=kindOf(e.file);
+  if(!k||(k==='data'&&!code().includes(baseName(e.path)))){skipped++;continue}cand.push(e)}
+ const p=newPrj((name||'Dự án nhập').slice(0,60));p.assets={};const used2=new Set();let tot=0;
+ const uniq=n=>{n=safeName(n);if(!/\.[A-Za-z0-9]{2,5}$/.test(n))n+='.bin';if(!p.assets[n])return n;const m=/^(.*?)(\.[A-Za-z0-9]+)$/.exec(n);let i=2;while(p.assets[m[1]+'_'+i+m[2]])i++;return m[1]+'_'+i+m[2]};
+ const map=[];let next=0;
+ const worker=async()=>{while(next<cand.length){const e=cand[next++];toast('Đang nhập tài nguyên '+next+'/'+cand.length+'…');
+   try{const r=await procFile(e.file,false);if(tot+r.bytes>MAX_TOTAL){big++;continue}tot+=r.bytes;const nm=uniq(baseName(e.path));const k=kindOf(e.file);
+    p.assets[nm]={type:k,mime:mimeOf(nm,e.file),data:r.du,size:r.bytes,w:r.w,h:r.h};map.push([e.path,nm])}catch(er){big++}}};
+ await Promise.all([worker(),worker(),worker()]);
+ map.sort((a,b)=>b[0].length-a[0].length);
+ const fix=str=>{for(const [pt,nm] of map){const rel=dir&&pt.startsWith(dir+'/')?pt.slice(dir.length+1):pt,loose=!pt.includes('/');str=str.replace(new RegExp(loose?'(?<![\\w./-])(?:(?:\\.{1,2}|[\\w-]+)/)*/?'+reEsc(pt)+'(?![\\w.-])':'(?<![\\w/.-])(?:\\.{1,2}/)*/?'+reEsc(rel)+'(?![\\w.-])','g'),'assets/'+nm)}return str};
+ p.html=fix(s.html);p.css=fix(s.css);p.js=fix(s.js);
+ if(s.ext&&s.ext.length)notes.push(s.ext.length+' tệp lấy từ internet (chỉ chạy thử được, hãy bật "Cho phép mạng")');
+ if(skipped)notes.push(skipped+' tệp không dùng được đã bỏ qua');if(big)notes.push(big+' tài nguyên bị bỏ vì quá lớn/lỗi (tối đa '+fmtSize(MAX_FILE)+'/tệp)');
+ return{p,notes,n:Object.keys(p.assets).length}}
+async function importFiles(files){files=Array.from(files||[]);if(!files.length)return;
+ if(files.length===1&&/\.(json|html?)$/i.test(files[0].name))return importFile(files[0]);
+ toast('Đang đọc '+files.length+' tệp…');
+ try{const ents=await readEntries(files);if(!ents.length)throw new Error('Không có tệp hợp lệ.');
+  const z=files.find(f=>/\.zip$/i.test(f.name));const r=await importEntries(ents,z?z.name.replace(/\.[^.]+$/,'').replace(/[-_.]+/g,' ').trim():'');
+  await saveNow();await DB.put(r.p);await openPrj(r.p);openTab('code');runPreview();
+  toast('Đã nhập “'+r.p.name+'”: '+r.n+' tài nguyên'+(r.notes.length?' · '+r.notes.join(' · '):''),r.notes.length?'':'ok')}
+ catch(e){toast('Không nhập được: '+(e&&e.message||e),'bad')}}
+G.importFiles=importFiles;
 const TPL={
  star:()=>newPrj('Bắt sao'),
  blank:()=>{const p=newPrj('Game mới');p.html='<canvas id="game"></canvas>';p.css='html,body{margin:0;height:100%;overflow:hidden;background:#101028}\n#game{display:block;width:100vw;height:100vh}';p.js="const cv = document.getElementById('game');\nconst ctx = cv.getContext('2d');\nfunction resize(){ cv.width = innerWidth; cv.height = innerHeight; }\naddEventListener('resize', resize); resize();\n\nlet last = 0;\nfunction frame(t){\n  const dt = Math.min(0.05, (t - last) / 1000); last = t;\n  ctx.fillStyle = '#101028'; ctx.fillRect(0, 0, cv.width, cv.height);\n  // TODO: cập nhật và vẽ game ở đây\n  ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif';\n  ctx.fillText('Xin chào! Hãy bắt đầu làm game.', 30, 50);\n  requestAnimationFrame(frame);\n}\nrequestAnimationFrame(frame);\n";return p}};
 async function newProject(kind){await saveNow();const p=kind==='d3'?TPL.blank():TPL[kind]();if(kind==='d3'){p.name='Game 3D mới'}await DB.put(p);await openPrj(p);if(kind==='d3'){openTab('d3');G.d3&&G.d3.template('parkour',true)}else openTab('code')}
 async function projMenu(){const dd=$('#ddproj');dd.innerHTML='';const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);
- dd.append(h('button',{onclick:async()=>{tg(false);const r=await dlg({title:'Dự án mới',body:h('div',{class:'col'},h('p',{class:'hint',style:'margin:0'},'Chọn điểm xuất phát:'),...[['star','Bắt sao (game 2D mẫu)'],['blank','Trống (canvas cơ bản)'],['d3','Game 3D (cảnh mẫu parkour)']].map(([k,t])=>h('button',{class:'btn',style:'justify-content:flex-start',onclick:()=>{$('#dlgw').querySelector('.x').click();setTimeout(()=>newProject(k),50)}},t))),buttons:[]})}},'＋ Dự án mới…'));
- dd.append(h('button',{onclick:()=>{tg(false);const i=h('input',{type:'file',accept:'.json,.html,.htm',onchange:e=>{e.target.files[0]&&importFile(e.target.files[0])}});i.click()}},'Nhập từ tệp (.json hoặc .html)'));
+ dd.append(h('button',{onclick:async()=>{tg(false);const r=await dlg({title:'Dự án mới',body:h('div',{class:'col'},h('p',{class:'hint',style:'margin:0'},'Chọn điểm xuất phát:'),...(G.tplList||[['star','Bắt sao (game 2D mẫu)'],['blank','Trống (canvas cơ bản)'],['d3','Game 3D (cảnh mẫu parkour)']]).map(([k,t])=>h('button',{class:'btn',style:'justify-content:flex-start',onclick:()=>{$('#dlgw').querySelector('.x').click();setTimeout(()=>newProject(k),50)}},t))),buttons:[]})}},'＋ Dự án mới…'));
+ dd.append(h('button',{onclick:()=>{tg(false);const i=h('input',{type:'file',multiple:true,accept:'.json,.html,.htm,.zip,.css,.js,.mjs,image/*,audio/*,video/*,.ttf,.otf,.woff,.woff2,.txt,.csv',onchange:e=>{importFiles(e.target.files)}});i.click()}},'Nhập dự án (.json, .html, .zip, nhiều tệp)'));
+ dd.append(h('button',{onclick:()=>{tg(false);const i=h('input',{type:'file',onchange:e=>{importFiles(e.target.files)}});i.multiple=true;i.webkitdirectory=true;i.click()}},'Nhập cả thư mục game…'));
+ dd.append(h('button',{onclick:()=>{tg(false);G.histDlg()}},'Lịch sử phiên bản…'));
  dd.append(h('button',{onclick:async()=>{tg(false);await saveNow();const c=JSON.parse(JSON.stringify(PRJ));c.id=uid();c.name=(c.name+' (bản sao)').slice(0,60);await DB.put(c);await openPrj(c);toast('Đã nhân bản','ok')}},'⧉ Nhân bản dự án này'));
  dd.append(h('button',{onclick:async()=>{tg(false);if(!await confirmD('Xóa dự án','Xóa dự án “'+esc(PRJ.name)+'” khỏi trình duyệt này? Không thể khôi phục.','Xóa'))return;await DB.del(PRJ.id);const rest=(await DB.all()).sort((a,b)=>b.updated-a.updated);await openPrj(rest[0]||newPrj())}},'Xóa dự án này'));
+ dd.append(h('button',{onclick:()=>{tg(false);G.backupAll()}},'Sao lưu tất cả dự án (.json)'));
  dd.append(h('hr'));dd.append(h('div',{class:'lbl',style:'padding:4px 8px'},'Dự án gần đây'));
  all.slice(0,12).forEach(p=>dd.append(h('div',{class:'li'},h('button',{class:'nm',onclick:async()=>{tg(false);if(p.id===PRJ.id)return;await saveNow();await openPrj(p)}},(p.id===PRJ.id?'● ':'')+p.name))));
+ const si=h('div',{class:'hint',style:'padding:4px 8px'});dd.append(si);G.storageInfo().then(t=>{if(t)si.textContent='Bộ nhớ trình duyệt đã dùng: '+t});
  tg()}
 let tg=()=>{};
 function buildTop(){tg=menuToggle('#mproj');$('#bproj').onclick=()=>projMenu();const tx=menuToggle('#mexp');
@@ -1084,6 +1231,361 @@ function buildTop(){tg=menuToggle('#mproj');$('#bproj').onclick=()=>projMenu();c
  $('#bexp').onclick=()=>tx();
  $('#pname').addEventListener('input',e=>{PRJ.name=e.target.value.trim().slice(0,60)||'Game của tôi';touch()});
  $('#brun').onclick=()=>{if(G.cur!=='code')openTab('code');G.code.run()}}
+
+/* ====== Mẫu game có sẵn (chạy được ngay, hỗ trợ cảm ứng) ====== */
+const TPL_CSS='html,body{margin:0;height:100%;overflow:hidden;background:#101028;touch-action:none;user-select:none;-webkit-user-select:none}\n#game{display:block;width:100vw;height:100vh}';
+const tplMk=(name,js)=>()=>{const p=newPrj(name);p.html='<canvas id="game"></canvas>';p.css=TPL_CSS;p.js=js;return p};
+const TPL_SNAKE=`// RẮN SĂN MỒI: vuốt màn hình hoặc dùng phím mũi tên / WASD
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const N = 18;
+let cell = 20, ox = 0, oy = 0;
+function resize() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  cell = Math.floor(Math.min(cv.width, cv.height - 80) / N);
+  ox = Math.floor((cv.width - cell * N) / 2);
+  oy = Math.floor((cv.height - cell * N) / 2) + 20;
+}
+addEventListener('resize', resize); resize();
+
+let snake, dir, next, food, score, over, acc, speed;
+let best = 0;
+try { best = +(localStorage.getItem('snake_best') || 0); } catch (e) {}
+
+function place() {
+  do { food = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; }
+  while (snake.some(s => s.x === food.x && s.y === food.y));
+}
+function reset() {
+  snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+  dir = { x: 1, y: 0 }; next = dir; score = 0; over = false; acc = 0; speed = 0.14;
+  place();
+}
+function turn(x, y) { if (x !== -dir.x || y !== -dir.y) next = { x, y }; }
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (over && (k === ' ' || k === 'enter')) return reset();
+  if (k === 'arrowup' || k === 'w') turn(0, -1);
+  if (k === 'arrowdown' || k === 's') turn(0, 1);
+  if (k === 'arrowleft' || k === 'a') turn(-1, 0);
+  if (k === 'arrowright' || k === 'd') turn(1, 0);
+});
+let sx = 0, sy = 0;
+cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; if (over) reset(); });
+cv.addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+  if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1);
+});
+
+function step() {
+  dir = next;
+  const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+  if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N || snake.some(s => s.x === h.x && s.y === h.y)) {
+    over = true;
+    if (score > best) { best = score; try { localStorage.setItem('snake_best', best); } catch (e) {} }
+    return;
+  }
+  snake.unshift(h);
+  if (h.x === food.x && h.y === food.y) { score++; speed = Math.max(0.06, speed * 0.97); place(); }
+  else snake.pop();
+}
+
+function draw() {
+  ctx.fillStyle = '#101028'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#181838'; ctx.fillRect(ox, oy, cell * N, cell * N);
+  ctx.fillStyle = '#ff5a6e';
+  ctx.beginPath(); ctx.arc(ox + (food.x + 0.5) * cell, oy + (food.y + 0.5) * cell, cell * 0.38, 0, 7); ctx.fill();
+  snake.forEach((s, i) => {
+    ctx.fillStyle = i === 0 ? '#9dffb0' : '#3fcf8e';
+    ctx.fillRect(ox + s.x * cell + 1, oy + s.y * cell + 1, cell - 2, cell - 2);
+  });
+  ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Điểm: ' + score + '   Kỷ lục: ' + best, ox, oy - 12);
+  if (over) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(ox, oy, cell * N, cell * N);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '28px sans-serif';
+    ctx.fillText('Thua rồi! Chạm để chơi lại', cv.width / 2, cv.height / 2);
+  }
+}
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (!over) { acc += dt; while (acc >= speed) { acc -= speed; step(); if (over) break; } }
+  draw();
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+`;
+const TPL_BREAK=`// PHÁ GẠCH: kéo ngón tay / chuột hoặc phím ← → để di chuyển thanh đỡ, chạm để phóng bóng
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const COLS = 9, ROWS = 6;
+let pad, ball, bricks, lives, score, state;   // state: 'ready' | 'play' | 'win' | 'lose'
+const colors = ['#ff5a6e', '#ff9f43', '#ffd166', '#3fcf8e', '#4ea8ff', '#b388ff'];
+
+function reset() {
+  pad = { x: W / 2, w: Math.max(90, W * 0.16), h: 14 };
+  bricks = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) bricks.push({ r, c, alive: true });
+  lives = 3; score = 0; state = 'ready'; serve();
+}
+function serve() { ball = { x: pad.x, y: H - 60, vx: 0, vy: 0, r: 8 }; state = 'ready'; }
+function launch() { const a = (Math.random() * 0.8 + 0.1) * Math.PI; ball.vx = Math.cos(a) * 340 * (Math.random() < 0.5 ? -1 : 1) * 0.8; ball.vy = -Math.max(300, H * 0.5); state = 'play'; }
+function brickRect(b) {
+  const bw = (W - 40) / COLS, bh = 24;
+  return { x: 20 + b.c * bw, y: 70 + b.r * (bh + 4), w: bw - 4, h: bh };
+}
+
+const keys = {};
+addEventListener('keydown', e => { keys[e.key] = true; if (e.key === ' ') tap(); });
+addEventListener('keyup', e => { keys[e.key] = false; });
+function tap() { if (state === 'ready') launch(); else if (state === 'win' || state === 'lose') reset(); }
+cv.addEventListener('pointerdown', e => { pad.x = e.clientX; tap(); });
+cv.addEventListener('pointermove', e => { pad.x = e.clientX; });
+
+function update(dt) {
+  if (keys.ArrowLeft || keys.a) pad.x -= 600 * dt;
+  if (keys.ArrowRight || keys.d) pad.x += 600 * dt;
+  pad.x = Math.max(pad.w / 2, Math.min(W - pad.w / 2, pad.x));
+  if (state === 'ready') { ball.x = pad.x; ball.y = H - 60; return; }
+  if (state !== 'play') return;
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+  if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+  if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+  const py = H - 40;
+  if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + pad.h && Math.abs(ball.x - pad.x) <= pad.w / 2 + ball.r) {
+    const off = (ball.x - pad.x) / (pad.w / 2);
+    const sp = Math.hypot(ball.vx, ball.vy) * 1.02;
+    ball.vx = off * sp * 0.75; ball.vy = -Math.sqrt(Math.max(1, sp * sp - ball.vx * ball.vx));
+    ball.y = py - ball.r;
+  }
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const q = brickRect(b);
+    if (ball.x + ball.r > q.x && ball.x - ball.r < q.x + q.w && ball.y + ball.r > q.y && ball.y - ball.r < q.y + q.h) {
+      b.alive = false; score += 10;
+      const ox = Math.min(ball.x + ball.r - q.x, q.x + q.w - (ball.x - ball.r));
+      const oy = Math.min(ball.y + ball.r - q.y, q.y + q.h - (ball.y - ball.r));
+      if (ox < oy) ball.vx = -ball.vx; else ball.vy = -ball.vy;
+      break;
+    }
+  }
+  if (bricks.every(b => !b.alive)) state = 'win';
+  if (ball.y > H + 20) { lives--; if (lives <= 0) state = 'lose'; else serve(); }
+}
+
+function draw() {
+  ctx.fillStyle = '#101028'; ctx.fillRect(0, 0, W, H);
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const q = brickRect(b); ctx.fillStyle = colors[b.r % colors.length]; ctx.fillRect(q.x, q.y, q.w, q.h);
+  }
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(pad.x - pad.w / 2, H - 40, pad.w, pad.h);
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill();
+  ctx.font = '20px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Điểm: ' + score, 20, 36);
+  ctx.textAlign = 'right'; ctx.fillText('Mạng: ' + lives, W - 20, 36);
+  ctx.textAlign = 'center'; ctx.font = '28px sans-serif';
+  if (state === 'ready') ctx.fillText('Chạm để phóng bóng', W / 2, H / 2);
+  if (state === 'win') ctx.fillText('Thắng rồi! Chạm để chơi lại', W / 2, H / 2);
+  if (state === 'lose') ctx.fillText('Hết mạng! Chạm để chơi lại', W / 2, H / 2);
+}
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+`;
+const TPL_FLAPPY=`// CHIM BAY: chạm / bấm Space / nhấp chuột để vỗ cánh, tránh các ống
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const GRAV = 1500, FLAP = -480, GAP = 190, PW = 70;
+let bird, pipes, score, best = 0, state, timer, scroll;
+try { best = +(localStorage.getItem('flappy_best') || 0); } catch (e) {}
+
+function reset() {
+  bird = { x: W * 0.28, y: H / 2, vy: 0, r: 16 };
+  pipes = []; score = 0; timer = 0; scroll = 0; state = 'ready';
+}
+function flap() {
+  if (state === 'ready') state = 'play';
+  if (state === 'play') bird.vy = FLAP;
+  else if (state === 'dead' && timer > 0.5) reset();
+}
+addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flap(); } });
+cv.addEventListener('pointerdown', flap);
+
+function addPipe() {
+  const top = 80 + Math.random() * (H - GAP - 160);
+  pipes.push({ x: W + PW, top, passed: false });
+}
+function update(dt) {
+  timer += dt;
+  if (state === 'ready') { bird.y = H / 2 + Math.sin(timer * 4) * 8; return; }
+  if (state === 'play') {
+    bird.vy += GRAV * dt; bird.y += bird.vy * dt;
+    const speed = 170 + Math.min(120, score * 6);
+    scroll += speed * dt;
+    if (!pipes.length || pipes[pipes.length - 1].x < W - 260) addPipe();
+    for (const p of pipes) {
+      p.x -= speed * dt;
+      if (!p.passed && p.x + PW < bird.x) { p.passed = true; score++; }
+      const hitX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + PW;
+      if (hitX && (bird.y - bird.r < p.top || bird.y + bird.r > p.top + GAP)) die();
+    }
+    pipes = pipes.filter(p => p.x > -PW - 10);
+    if (bird.y + bird.r > H - 30 || bird.y - bird.r < 0) die();
+  } else if (state === 'dead') {
+    bird.vy += GRAV * dt; bird.y = Math.min(H - 30 - bird.r, bird.y + bird.vy * dt);
+  }
+}
+function die() {
+  state = 'dead'; timer = 0; bird.vy = -200;
+  if (score > best) { best = score; try { localStorage.setItem('flappy_best', best); } catch (e) {} }
+}
+function draw() {
+  ctx.fillStyle = '#4ec0ca'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#5ee270';
+  for (const p of pipes) {
+    ctx.fillRect(p.x, 0, PW, p.top);
+    ctx.fillRect(p.x, p.top + GAP, PW, H - p.top - GAP);
+  }
+  ctx.fillStyle = '#ded895'; ctx.fillRect(0, H - 30, W, 30);
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(bird.x, bird.y, bird.r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(bird.x + 6, bird.y - 4, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 44px sans-serif';
+  ctx.fillText(score, W / 2, 70);
+  ctx.font = '22px sans-serif';
+  if (state === 'ready') ctx.fillText('Chạm để bắt đầu', W / 2, H * 0.7);
+  if (state === 'dead') { ctx.fillText('Thua rồi! Kỷ lục: ' + best, W / 2, H * 0.4); ctx.fillText('Chạm để chơi lại', W / 2, H * 0.4 + 34); }
+}
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+`;
+const TPL_RUN=`// CHẠY NHẢY VÔ TẬN: chạm / Space / mũi tên lên để nhảy (nhảy 2 lần được), tránh chướng ngại
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0, GROUND = 0;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; GROUND = Math.floor(H * 0.75); }
+addEventListener('resize', resize); resize();
+
+const GRAV = 2200, JUMP = -820;
+let me, obs, score, best = 0, speed, state, spawn, t0, stars = [];
+try { best = +(localStorage.getItem('run_best') || 0); } catch (e) {}
+for (let i = 0; i < 40; i++) stars.push({ x: Math.random() * 2000, y: Math.random() * 0.6, s: Math.random() * 2 + 1 });
+
+function reset() {
+  me = { x: 90, y: GROUND - 40, w: 36, h: 40, vy: 0, jumps: 0 };
+  obs = []; score = 0; speed = 320; spawn = 1; state = 'ready'; t0 = 0;
+}
+function jump() {
+  if (state === 'ready') state = 'play';
+  if (state === 'play' && me.jumps < 2) { me.vy = JUMP; me.jumps++; }
+  else if (state === 'dead' && t0 > 0.4) reset();
+}
+addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); jump(); } });
+cv.addEventListener('pointerdown', jump);
+
+function update(dt) {
+  t0 += dt;
+  if (state !== 'play') return;
+  score += dt * 10; speed = 320 + Math.min(380, score * 2.2);
+  me.vy += GRAV * dt; me.y += me.vy * dt;
+  if (me.y >= GROUND - me.h) { me.y = GROUND - me.h; me.vy = 0; me.jumps = 0; }
+  spawn -= dt;
+  if (spawn <= 0) {
+    const h = 30 + Math.random() * 50, w = 24 + Math.random() * 30;
+    obs.push({ x: W + 20, w, h });
+    spawn = 0.9 + Math.random() * 0.9 - Math.min(0.35, score / 400);
+  }
+  for (const o of obs) {
+    o.x -= speed * dt;
+    if (me.x + me.w > o.x + 4 && me.x < o.x + o.w - 4 && me.y + me.h > GROUND - o.h + 4) {
+      state = 'dead'; t0 = 0;
+      if (score > best) { best = Math.floor(score); try { localStorage.setItem('run_best', best); } catch (e) {} }
+    }
+  }
+  obs = obs.filter(o => o.x > -80);
+}
+function draw() {
+  ctx.fillStyle = '#14143a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff55';
+  for (const s of stars) ctx.fillRect((s.x * 1) % W, s.y * H, s.s, s.s);
+  ctx.fillStyle = '#2a2a5a'; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#ff7a59';
+  for (const o of obs) ctx.fillRect(o.x, GROUND - o.h, o.w, o.h);
+  ctx.fillStyle = '#9dffb0'; ctx.fillRect(me.x, me.y, me.w, me.h);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '22px sans-serif';
+  ctx.fillText('Điểm: ' + Math.floor(score) + '   Kỷ lục: ' + best, 20, 40);
+  ctx.textAlign = 'center'; ctx.font = '28px sans-serif';
+  if (state === 'ready') ctx.fillText('Chạm để chạy', W / 2, H * 0.4);
+  if (state === 'dead') ctx.fillText('Va chạm! Chạm để chơi lại', W / 2, H * 0.4);
+}
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+`;
+Object.assign(TPL,{snake:tplMk('Rắn săn mồi',TPL_SNAKE),breakout:tplMk('Phá gạch',TPL_BREAK),flappy:tplMk('Chim bay',TPL_FLAPPY),runner:tplMk('Chạy nhảy vô tận',TPL_RUN)});
+G.tplList=[['star','Bắt sao (game 2D mẫu)'],['blank','Trống (canvas cơ bản)'],['snake','Rắn săn mồi (vuốt hoặc phím mũi tên)'],['breakout','Phá gạch (kéo thanh đỡ)'],['flappy','Chim bay (chạm để vỗ cánh)'],['runner','Chạy nhảy vô tận (chạm để nhảy)'],['d3','Game 3D (cảnh mẫu parkour)']];
+
+/* ====== Lịch sử phiên bản + sao lưu tất cả dự án ====== */
+const HIST={t:0,skip:false,MAX:30};
+Object.assign(DB,{hmem:{},hr(id){return IDBKeyRange.bound('h:'+id+'/','h:'+id+'/￿')},
+ async hAll(id){await this.open();if(!this.db)return(this.hmem[id]||[]).slice().sort((a,b)=>b.ts-a.ts);return new Promise(r=>{try{const q=this.db.transaction('b','readonly').objectStore('b').getAll(this.hr(id));q.onsuccess=()=>r((q.result||[]).filter(v=>v&&v.ts).sort((a,b)=>b.ts-a.ts));q.onerror=()=>r([])}catch(e){r([])}})},
+ async hPut(id,v){await this.open();if(!this.db){(this.hmem[id]=this.hmem[id]||[]).push(v);return true}return new Promise(r=>{try{const t=this.db.transaction('b','readwrite');t.objectStore('b').put(v,'h:'+id+'/'+String(v.ts).padStart(13,'0'));t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})},
+ async hDel(id,ts){await this.open();if(!this.db){this.hmem[id]=(this.hmem[id]||[]).filter(v=>v.ts!==ts);return}return new Promise(r=>{try{const t=this.db.transaction('b','readwrite');t.objectStore('b').delete('h:'+id+'/'+String(ts).padStart(13,'0'));t.oncomplete=t.onerror=t.onabort=()=>r()}catch(e){r()}})}});
+const hSig=v=>{const s=v.html+'\u0001'+v.css+'\u0001'+v.js+'\u0001'+JSON.stringify(v.scene||0)+'\u0001'+JSON.stringify(v.apk||0);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=((a<<5)+a^c)>>>0;b=((b<<5)+b^c*31)>>>0}return s.length+'-'+a.toString(36)+b.toString(36)};
+async function histSnap(label,auto){if(!PRJ)return null;const v={ts:Date.now(),label:label||'',auto:!!auto,name:PRJ.name,html:PRJ.html,css:PRJ.css,js:PRJ.js,scene:PRJ.scene?JSON.parse(JSON.stringify(PRJ.scene)):null,apk:PRJ.apk?JSON.parse(JSON.stringify(PRJ.apk)):null};v.sig=hSig(v);v.size=v.html.length+v.css.length+v.js.length;
+ const id=PRJ.id,L=await DB.hAll(id);if(L[0]&&L[0].sig===v.sig&&(auto||!label))return null;
+ if(L[0]&&L[0].ts>=v.ts)v.ts=L[0].ts+1;
+ if(!await DB.hPut(id,v))return null;
+ const au=L.filter(x=>x.auto),mx=v.size>3e6?2:HIST.MAX;for(const x of au.slice(mx-1))await DB.hDel(id,x.ts);
+ const mn=L.filter(x=>!x.auto);for(const x of mn.slice(v.size>3e6?4:HIST.MAX))await DB.hDel(id,x.ts);
+ return v}
+G.hist={snap:histSnap,
+ open(){if(HIST.skip){HIST.skip=false;return}HIST.t=Date.now();histSnap('Khi mở dự án',true).catch(()=>{})},
+ auto(){if(Date.now()-HIST.t<300000)return;HIST.t=Date.now();histSnap('',true).catch(()=>{})}};
+const hDiff=(a,b)=>{const A=new Set(String(a).split('\n')),B=new Set(String(b).split('\n'));let add=0,del=0;B.forEach(l=>{if(!A.has(l))add++});A.forEach(l=>{if(!B.has(l))del++});return[add,del]};
+async function histDlg(){let closeFn=null;
+ const nm=h('input',{type:'text',placeholder:'Tên mốc (ví dụ: trước khi thêm boss)',style:'flex:1',maxlength:60});const list=h('div',{class:'col',style:'gap:6px;max-height:48vh;overflow:auto'});
+ async function draw(){const L=await DB.hAll(PRJ.id);list.innerHTML='';
+  if(!L.length)list.append(h('div',{class:'hint'},'Chưa có phiên bản nào. Phiên bản tự lưu khi bạn mở dự án và cứ mỗi 5 phút khi sửa.'));
+  L.forEach(v=>{const cur=[PRJ.html,PRJ.css,PRJ.js].join('\n'),old=[v.html,v.css,v.js].join('\n'),[ad,de]=hDiff(old,cur);
+   list.append(h('div',{class:'card',style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px'},
+    h('div',{style:'flex:1;min-width:180px'},h('b',null,v.label||'Tự động'),h('div',{class:'hint'},new Date(v.ts).toLocaleString('vi-VN')+' · '+fmtSize(v.size)+(v.sig===hSig({html:PRJ.html,css:PRJ.css,js:PRJ.js,scene:PRJ.scene,apk:PRJ.apk||null})?' · giống bản hiện tại':' · so với hiện tại: +'+ad+' / −'+de+' dòng'))),
+    h('button',{class:'btn sm',onclick:async()=>{if(!await confirmD('Khôi phục phiên bản','Thay mã và cảnh 3D hiện tại bằng phiên bản này? Bản hiện tại được lưu thành một mốc để quay lại.','Khôi phục'))return;
+      await histSnap('Trước khi khôi phục',false);PRJ.html=v.html;PRJ.css=v.css;PRJ.js=v.js;if(v.scene)PRJ.scene=JSON.parse(JSON.stringify(v.scene));if(v.apk)PRJ.apk=JSON.parse(JSON.stringify(v.apk));HIST.skip=true;touch();await saveNow();G.reload();closeFn&&closeFn(null);toast('Đã khôi phục phiên bản '+new Date(v.ts).toLocaleTimeString('vi-VN'),'ok')}},'Khôi phục'),
+    h('button',{class:'btn sm',title:'Tải mã của phiên bản này',onclick:()=>dl(safeName(PRJ.name)+'_'+v.ts+'.html',compose({html:v.html,css:v.css,js:v.js,assets:PRJ.assets,name:PRJ.name}),'text/html')},'Tải'),
+    h('button',{class:'btn sm bad',onclick:async()=>{await DB.hDel(PRJ.id,v.ts);draw()}},'Xóa')))})}
+ const body=h('div',{class:'col',style:'gap:10px'},h('div',{class:'hint'},'Mỗi phiên bản lưu mã HTML, CSS, JS và cảnh 3D (không gồm tài nguyên). Dùng khi lỡ sửa hỏng game hoặc muốn quay lại bản cũ.'),
+  h('div',{class:'row',style:'gap:6px'},nm,h('button',{class:'btn pri',onclick:async()=>{const r=await histSnap(nm.value.trim()||'Mốc thủ công',false);nm.value='';toast(r?'Đã lưu mốc':'Không có thay đổi so với mốc gần nhất',r?'ok':'');draw()}},'Lưu mốc ngay')),list);
+ await dlg({title:'Lịch sử phiên bản',wide:true,body,buttons:[{t:'Đóng',v:null}],onOpen:(d,c)=>{closeFn=c;draw()},focus:false})}
+G.histDlg=histDlg;
+async function backupAll(){toast('Đang gom dự án…');await saveNow();const all=await DB.all(),parts=['{"format":"drakob-studio-all","v":1,"projects":['];let n=0;
+ for(const p of all){const q=await DB.get(p.id);if(!q)continue;if(n++)parts.push(',');parts.push(JSON.stringify(q))}
+ parts.push(']}');dl('drakob-sao-luu-'+new Date().toISOString().slice(0,10)+'.json',new Blob(parts,{type:'application/json'}));toast('Đã tải bản sao lưu '+n+' dự án','ok')}
+G.backupAll=backupAll;
+async function storageInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();return fmtSize(e.usage||0)+' / '+fmtSize(e.quota||0)}}catch(er){}return''}
+G.storageInfo=storageInfo;
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ====== Tab Vẽ: trình vẽ pixel nhiều khung ====== */
 const PAL=['#000000','#1a1c2c','#5d275d','#b13e53','#ef7d57','#ffcd75','#a7f070','#38b764','#257179','#29366f','#3b5dc9','#41a6f6','#73eff7','#f4f4f4','#94b0c2','#566c86','#ffffff','#ff0044','#ff8a00','#ffe600','#00e676','#00b0ff','#7c4dff','#e040fb','#795548','#ffab91','#ffccbc','#3e2723','#212121','#607d8b','#cfd8dc','#fff59d'];
@@ -1294,7 +1796,7 @@ function buildFxImage(host){const P=FXI.P=fxDefP();let T=0;const re=()=>{cancelA
    h('button',{class:'btn',onclick:async()=>{if(!FXC||!FXI.name)return toast('Chỉ ghi đè được khi nguồn là tài nguyên');if(!await confirmD('Ghi đè','Ghi đè “'+esc(FXI.name)+'” bằng ảnh đã chỉnh?','Ghi đè'))return;G.assets.replace(FXI.name,FXC.toDataURL('image/png'),{w:FXC.width,h:FXC.height});fxPrepSource();toast('Đã ghi đè','ok')}},'Ghi đè tài nguyên gốc')));
  host.append(h('div',{class:'fxw'},stage,side));}
 function refreshFxSources(){const sel=$('#fxsrc');if(!sel)return;const cur=sel.value;sel.innerHTML='';sel.append(h('option',{value:'@paint'},'Khung đang vẽ (tab Vẽ)'));G.assets.names('image').forEach(n=>sel.append(h('option',{value:n},n)));if(cur&&Array.from(sel.options).some(o=>o.value===cur))sel.value=cur}
-G.fx={loadImage:n=>{openTab('fx');fxSub('img');refreshFxSources();$('#fxsrc').value=n;fxPrepSource()}};
+G.fx={sound:()=>{openTab('fx');fxSub('snd')},loadImage:n=>{openTab('fx');fxSub('img');refreshFxSources();$('#fxsrc').value=n;fxPrepSource()}};
 /* hạt */
 let PS={cfg:null,ps:null,raf:0,last:0,ex:0,ey:0,key:'lua'};
 function pcfg(k){return JSON.parse(JSON.stringify(PARTICLE_PRESETS[k].c))}
@@ -1496,11 +1998,14 @@ function buildD3(){const P=$('#p-d3');
  normScene();renderList();renderInsp();syncSettings();cancelAnimationFrame(D3.raf);D3.raf=requestAnimationFrame(d3Frame);
  G.tabs.d3={show(){setTimeout(()=>{renderList()},0)}}}
 
+/* TỰ SINH bởi apk2/mk_js.py — mẫu Android dùng chung với bộ dựng đám mây (apk2/gen.py). Không sửa tay. */
+const APKT={"java": "package @@PKG@@;\n\nimport android.app.Activity;\nimport android.app.AlertDialog;\nimport android.content.ContentValues;\nimport android.content.Intent;\nimport android.content.pm.ActivityInfo;\nimport android.content.pm.PackageManager;\nimport android.net.Uri;\nimport android.os.Build;\nimport android.os.Bundle;\nimport android.os.Environment;\nimport android.os.Handler;\nimport android.os.Looper;\nimport android.os.SystemClock;\nimport android.os.VibrationEffect;\nimport android.os.Vibrator;\nimport android.provider.MediaStore;\nimport android.util.Base64;\nimport android.view.Gravity;\nimport android.view.View;\nimport android.view.WindowManager;\nimport android.webkit.GeolocationPermissions;\nimport android.webkit.JavascriptInterface;\nimport android.webkit.JsResult;\nimport android.webkit.MimeTypeMap;\nimport android.webkit.PermissionRequest;\nimport android.webkit.RenderProcessGoneDetail;\nimport android.webkit.ValueCallback;\nimport android.webkit.WebChromeClient;\nimport android.webkit.WebResourceRequest;\nimport android.webkit.WebResourceResponse;\nimport android.webkit.WebSettings;\nimport android.webkit.WebView;\nimport android.webkit.WebViewClient;\nimport android.widget.FrameLayout;\nimport android.widget.ImageView;\nimport android.widget.Toast;\nimport java.io.ByteArrayInputStream;\nimport java.io.File;\nimport java.io.FileOutputStream;\nimport java.io.InputStream;\nimport java.io.OutputStream;\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.Locale;\nimport java.util.Map;\n\npublic class MainActivity extends Activity {\n    private static final String HOST = \"appassets.local\";\n    private static final boolean ALLOW_NET = @@NET@@;\n    private static final boolean FULLSCREEN = @@FULL@@;\n    private static final boolean KEEP_ON = @@KEEP@@;\n    private static final int BG = 0xFF@@COL@@;\n    private static final String BACK = \"@@BACK@@\";\n    private static final String APP_NAME = \"@@NAMEJ@@\";\n    private static final String APP_DIR = \"@@DIRNAME@@\";\n    private static final String APP_PKG = \"@@PKG@@\";\n    private static final String APP_VER = \"@@VER@@\";\n    private static final int APP_CODE = @@CODE@@;\n    private static final int REQ_FILE = 77;\n    private static final int REQ_PERM = 78;\n    private static final int REQ_GEO = 79;\n\n    private FrameLayout root;\n    private WebView web;\n    private ValueCallback<Uri[]> fileCb;\n    private View splash;\n    private long startMs;\n    private long lastBack;\n    private View customView;\n    private WebChromeClient.CustomViewCallback customCb;\n    private PermissionRequest pendingReq;\n    private String[] pendingRes;\n    private GeolocationPermissions.Callback pendingGeo;\n    private String pendingGeoOrigin;\n    private final Handler ui = new Handler(Looper.getMainLooper());\n\n    @Override\n    protected void onCreate(Bundle saved) {\n        super.onCreate(saved);\n        if (KEEP_ON) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n        if (Build.VERSION.SDK_INT >= 28) {\n            getWindow().getAttributes().layoutInDisplayCutoutMode =\n                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;\n        }\n        startMs = SystemClock.uptimeMillis();\n        root = new FrameLayout(this);\n        root.setBackgroundColor(BG);\n        setContentView(root);\n\n        web = new WebView(this);\n        web.setBackgroundColor(BG);\n        root.addView(web, new FrameLayout.LayoutParams(-1, -1));\n\n        WebSettings s = web.getSettings();\n        s.setJavaScriptEnabled(true);\n        s.setDomStorageEnabled(true);\n        s.setDatabaseEnabled(true);\n        s.setMediaPlaybackRequiresUserGesture(false);\n        s.setAllowFileAccess(false);\n        s.setAllowContentAccess(false);\n        s.setSupportZoom(false);\n        s.setBuiltInZoomControls(false);\n        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);\n        web.setOverScrollMode(View.OVER_SCROLL_NEVER);\n        web.setLongClickable(false);\n        web.setOnLongClickListener(v -> true);\n        web.setHapticFeedbackEnabled(false);\n//@@IF BRIDGE\n        web.addJavascriptInterface(new Bridge(), \"DKApp\");\n//@@END\n\n//@@IF SPLASH\n        FrameLayout sp = new FrameLayout(this);\n        sp.setBackgroundColor(BG);\n        sp.setClickable(true);\n        ImageView iv = new ImageView(this);\n        try { iv.setImageDrawable(getPackageManager().getApplicationIcon(getApplicationInfo())); } catch (Exception e) { }\n        int sz = (int) (96 * getResources().getDisplayMetrics().density);\n        sp.addView(iv, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));\n        root.addView(sp, new FrameLayout.LayoutParams(-1, -1));\n        splash = sp;\n        ui.postDelayed(() -> hideSplash(), 7000);\n//@@END\n\n        web.setWebViewClient(new WebViewClient() {\n            @Override\n            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {\n                Uri u = req.getUrl();\n                if (HOST.equals(u.getHost())) return serve(u);\n                if (!ALLOW_NET) return reply(403, \"text/plain\", new byte[0]);\n                return null;\n            }\n\n            @Override\n            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {\n                Uri u = req.getUrl();\n                if (HOST.equals(u.getHost())) return false;\n                String sc = u.getScheme();\n                if (ALLOW_NET && (\"http\".equals(sc) || \"https\".equals(sc))) {\n                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }\n                }\n                return true;\n            }\n\n            @Override\n            public void onPageFinished(WebView view, String url) {\n                hideSplash();\n            }\n\n            @Override\n            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {\n                ui.post(() -> recreate());\n                return true;\n            }\n        });\n\n        web.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {\n                if (fileCb != null) fileCb.onReceiveValue(null);\n                fileCb = cb;\n                try {\n                    startActivityForResult(p.createIntent(), REQ_FILE);\n                } catch (Exception e) {\n                    fileCb = null;\n                    return false;\n                }\n                return true;\n            }\n\n            @Override\n            public boolean onJsAlert(WebView v, String url, String msg, final JsResult r) {\n                new AlertDialog.Builder(MainActivity.this).setMessage(msg)\n                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())\n                    .setOnCancelListener(d -> r.cancel()).show();\n                return true;\n            }\n\n            @Override\n            public boolean onJsConfirm(WebView v, String url, String msg, final JsResult r) {\n                new AlertDialog.Builder(MainActivity.this).setMessage(msg)\n                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())\n                    .setNegativeButton(android.R.string.cancel, (d, i) -> r.cancel())\n                    .setOnCancelListener(d -> r.cancel()).show();\n                return true;\n            }\n\n            @Override\n            public void onShowCustomView(View view, CustomViewCallback cb) {\n                if (customView != null) { cb.onCustomViewHidden(); return; }\n                customView = view;\n                customCb = cb;\n                view.setBackgroundColor(0xFF000000);\n                root.addView(view, new FrameLayout.LayoutParams(-1, -1));\n                if (web != null) web.setVisibility(View.INVISIBLE);\n            }\n\n            @Override\n            public void onHideCustomView() {\n                hideCustom();\n            }\n//@@IF PERM_WEB\n            @Override\n            public void onPermissionRequest(final PermissionRequest r) {\n                runOnUiThread(() -> handleWebPerm(r));\n            }\n//@@END\n//@@IF LOC\n            @Override\n            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {\n                if (origin == null || !origin.startsWith(\"https://\" + HOST)) { cb.invoke(origin, false, false); return; }\n                if (Build.VERSION.SDK_INT < 23\n                    || checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED\n                    || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {\n                    cb.invoke(origin, true, false);\n                    return;\n                }\n                if (pendingGeo != null) pendingGeo.invoke(pendingGeoOrigin, false, false);\n                pendingGeo = cb;\n                pendingGeoOrigin = origin;\n                requestPermissions(new String[]{\n                    android.Manifest.permission.ACCESS_FINE_LOCATION,\n                    android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);\n            }\n//@@END\n        });\n\n        web.loadUrl(\"https://\" + HOST + \"/index.html\");\n    }\n\n    private void hideSplash() {\n        final View sp = splash;\n        if (sp == null) return;\n        splash = null;\n        long wait = Math.max(0, 700 - (SystemClock.uptimeMillis() - startMs));\n        ui.postDelayed(() -> sp.animate().alpha(0f).setDuration(250).withEndAction(() -> root.removeView(sp)).start(), wait);\n    }\n\n    private void hideCustom() {\n        if (customView == null) return;\n        root.removeView(customView);\n        customView = null;\n        if (customCb != null) { customCb.onCustomViewHidden(); customCb = null; }\n        if (web != null) web.setVisibility(View.VISIBLE);\n    }\n\n    @Override\n    public void onBackPressed() {\n        if (customView != null) { hideCustom(); return; }\n        if (\"exit\".equals(BACK) || web == null) { super.onBackPressed(); return; }\n//@@IF BACK_GAME\n        if (\"game\".equals(BACK)) {\n            web.evaluateJavascript(\"(function(){try{var e=new CustomEvent('dkback',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}catch(x){return false}})()\",\n                v -> { if (!\"true\".equals(v)) confirmExit(); });\n            return;\n        }\n//@@END\n        confirmExit();\n    }\n\n    private void confirmExit() {\n        long now = SystemClock.uptimeMillis();\n        if (now - lastBack < 2000) { finish(); return; }\n        lastBack = now;\n        Toast.makeText(this, \"Bấm Back lần nữa để thoát\", Toast.LENGTH_SHORT).show();\n    }\n//@@IF PERM_WEB\n\n    private void handleWebPerm(PermissionRequest r) {\n        if (r.getOrigin() == null || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }\n        ArrayList<String> okRes = new ArrayList<>();\n        ArrayList<String> need = new ArrayList<>();\n        for (String res : r.getResources()) {\n            String perm = null;\n//@@IF CAM\n            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) perm = android.Manifest.permission.CAMERA;\n//@@END\n//@@IF MIC\n            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) perm = android.Manifest.permission.RECORD_AUDIO;\n//@@END\n            if (perm == null) continue;\n            okRes.add(res);\n            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED && !need.contains(perm)) need.add(perm);\n        }\n        if (okRes.isEmpty()) { r.deny(); return; }\n        if (need.isEmpty()) { r.grant(okRes.toArray(new String[0])); return; }\n        if (pendingReq != null) pendingReq.deny();\n        pendingReq = r;\n        pendingRes = okRes.toArray(new String[0]);\n        requestPermissions(need.toArray(new String[0]), REQ_PERM);\n    }\n//@@END\n//@@IF PERM\n\n    @Override\n    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {\n        super.onRequestPermissionsResult(code, perms, results);\n        boolean all = results.length > 0;\n        boolean any = false;\n        for (int g : results) {\n            if (g == PackageManager.PERMISSION_GRANTED) any = true; else all = false;\n        }\n        if (code == REQ_PERM && pendingReq != null) {\n            if (all) pendingReq.grant(pendingRes); else pendingReq.deny();\n            pendingReq = null;\n            pendingRes = null;\n        }\n        if (code == REQ_GEO && pendingGeo != null) {\n            pendingGeo.invoke(pendingGeoOrigin, any, false);\n            pendingGeo = null;\n            pendingGeoOrigin = null;\n        }\n    }\n//@@END\n\n    private WebResourceResponse reply(int code, String mime, byte[] body) {\n        Map<String, String> h = new HashMap<>();\n        h.put(\"Cache-Control\", \"no-cache\");\n        String enc = (mime.startsWith(\"text/\") || mime.contains(\"javascript\") || mime.contains(\"json\") || mime.contains(\"xml\")) ? \"utf-8\" : null;\n        return new WebResourceResponse(mime, enc, code, code == 200 ? \"OK\" : \"Error\", h, new ByteArrayInputStream(body));\n    }\n\n    private WebResourceResponse serve(Uri u) {\n        String p = u.getPath();\n        if (p == null || p.equals(\"/\") || p.isEmpty()) p = \"/index.html\";\n        p = p.substring(1);\n        if (p.contains(\"..\")) return reply(404, \"text/plain\", new byte[0]);\n        try {\n            InputStream in = getAssets().open(\"www/\" + p);\n            String ext = MimeTypeMap.getFileExtensionFromUrl(p).toLowerCase(Locale.ROOT);\n            String mime = mimeFor(ext);\n            Map<String, String> h = new HashMap<>();\n            h.put(\"Cache-Control\", \"no-cache\");\n            String enc = (mime.startsWith(\"text/\") || mime.contains(\"javascript\") || mime.contains(\"json\") || mime.contains(\"xml\")) ? \"utf-8\" : null;\n            return new WebResourceResponse(mime, enc, 200, \"OK\", h, in);\n        } catch (Exception e) {\n            return reply(404, \"text/plain\", new byte[0]);\n        }\n    }\n\n    private String mimeFor(String ext) {\n        switch (ext) {\n            case \"html\": case \"htm\": return \"text/html\";\n            case \"js\": case \"mjs\": return \"application/javascript\";\n            case \"css\": return \"text/css\";\n            case \"json\": return \"application/json\";\n            case \"wasm\": return \"application/wasm\";\n            case \"svg\": return \"image/svg+xml\";\n            case \"woff2\": return \"font/woff2\";\n            case \"woff\": return \"font/woff\";\n            case \"ttf\": return \"font/ttf\";\n            case \"otf\": return \"font/otf\";\n            case \"mp3\": return \"audio/mpeg\";\n            case \"ogg\": return \"audio/ogg\";\n            case \"wav\": return \"audio/wav\";\n            default:\n                String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);\n                return m != null ? m : \"application/octet-stream\";\n        }\n    }\n//@@IF BRIDGE\n\n    /* Cầu nối cho game: window.DKApp (đã được bọc thành window.DK trong mã game) */\n    private class Bridge {\n        @JavascriptInterface\n        public void toast(final String m) {\n            runOnUiThread(() -> Toast.makeText(MainActivity.this, String.valueOf(m), Toast.LENGTH_SHORT).show());\n        }\n\n//@@IF VIB\n        @JavascriptInterface\n        public void vibrate(long ms) {\n            try {\n                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);\n                if (v == null || ms <= 0) return;\n                if (ms > 5000) ms = 5000;\n                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));\n                else v.vibrate(ms);\n            } catch (Exception e) { }\n        }\n\n        @JavascriptInterface\n        public void pattern(String csv) {\n            try {\n                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);\n                if (v == null || csv == null) return;\n                String[] parts = csv.split(\",\");\n                int n = Math.min(parts.length, 40);\n                long[] pt = new long[n + 1];\n                for (int i = 0; i < n; i++) pt[i + 1] = Math.max(0, Math.min(2000, Long.parseLong(parts[i].trim())));\n                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(pt, -1));\n                else v.vibrate(pt, -1);\n            } catch (Exception e) { }\n        }\n\n//@@END\n        @JavascriptInterface\n        public void share(final String text) {\n            runOnUiThread(() -> {\n                try {\n                    Intent it = new Intent(Intent.ACTION_SEND);\n                    it.setType(\"text/plain\");\n                    it.putExtra(Intent.EXTRA_TEXT, String.valueOf(text));\n                    startActivity(Intent.createChooser(it, APP_NAME));\n                } catch (Exception e) { }\n            });\n        }\n\n        @JavascriptInterface\n        public boolean save(String name, String mime, String b64) {\n            try {\n                if (name == null || b64 == null || b64.length() > 90000000) return false;\n                String fn = name.replaceAll(\"[^A-Za-z0-9._ -]\", \"_\");\n                if (fn.length() > 80) fn = fn.substring(fn.length() - 80);\n                if (fn.isEmpty() || fn.startsWith(\".\")) fn = \"file\" + fn;\n                byte[] data = Base64.decode(b64, Base64.DEFAULT);\n                String type = (mime == null || mime.isEmpty()) ? \"application/octet-stream\" : mime;\n                OutputStream os;\n                if (Build.VERSION.SDK_INT >= 29) {\n                    ContentValues cv = new ContentValues();\n                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fn);\n                    cv.put(MediaStore.MediaColumns.MIME_TYPE, type);\n                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + \"/\" + APP_DIR);\n                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);\n                    if (u == null) return false;\n                    os = getContentResolver().openOutputStream(u);\n                } else {\n                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);\n                    if (dir == null) return false;\n                    dir.mkdirs();\n                    os = new FileOutputStream(new File(dir, fn));\n                }\n                if (os == null) return false;\n                os.write(data);\n                os.close();\n                toast(\"Đã lưu: \" + fn);\n                return true;\n            } catch (Exception e) {\n                return false;\n            }\n        }\n\n        @JavascriptInterface\n        public void orient(final String m) {\n            runOnUiThread(() -> {\n                int o = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;\n                if (\"portrait\".equals(m)) o = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;\n                else if (\"landscape\".equals(m)) o = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;\n                setRequestedOrientation(o);\n            });\n        }\n\n        @JavascriptInterface\n        public void keepAwake(final boolean on) {\n            runOnUiThread(() -> {\n                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n            });\n        }\n\n        @JavascriptInterface\n        public void exit() {\n            runOnUiThread(() -> finish());\n        }\n//@@IF NET\n\n        @JavascriptInterface\n        public void open(final String url) {\n            runOnUiThread(() -> {\n                try {\n                    Uri u = Uri.parse(String.valueOf(url));\n                    String sc = u.getScheme();\n                    if (\"http\".equals(sc) || \"https\".equals(sc)) startActivity(new Intent(Intent.ACTION_VIEW, u));\n                } catch (Exception e) { }\n            });\n        }\n//@@END\n\n        @JavascriptInterface\n        public String info() {\n            return \"{\\\"sdk\\\":\" + Build.VERSION.SDK_INT + \",\\\"pkg\\\":\\\"\" + APP_PKG + \"\\\",\\\"ver\\\":\\\"\" + APP_VER + \"\\\",\\\"code\\\":\" + APP_CODE + \"}\";\n        }\n    }\n//@@END\n\n    @Override\n    protected void onActivityResult(int req, int res, Intent data) {\n        if (req == REQ_FILE) {\n            if (fileCb != null) {\n                fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));\n                fileCb = null;\n            }\n            return;\n        }\n        super.onActivityResult(req, res, data);\n    }\n\n    @Override\n    public void onWindowFocusChanged(boolean focus) {\n        super.onWindowFocusChanged(focus);\n        if (focus && FULLSCREEN) {\n            getWindow().getDecorView().setSystemUiVisibility(\n                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN\n                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE\n                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);\n        }\n    }\n\n    @Override\n    protected void onPause() {\n        super.onPause();\n        if (web != null) { web.onPause(); web.pauseTimers(); }\n    }\n\n    @Override\n    protected void onResume() {\n        super.onResume();\n        if (web != null) { web.onResume(); web.resumeTimers(); }\n    }\n\n    @Override\n    protected void onDestroy() {\n        ui.removeCallbacksAndMessages(null);\n        if (web != null) { root.removeView(web); web.destroy(); web = null; }\n        super.onDestroy();\n    }\n}\n", "manifest": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n<!--@@IF NET-->\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n<!--@@END-->\n<!--@@IF VIB-->\n    <uses-permission android:name=\"android.permission.VIBRATE\" />\n<!--@@END-->\n<!--@@IF CAM-->\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />\n<!--@@END-->\n<!--@@IF MIC-->\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />\n    <uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\" />\n<!--@@END-->\n<!--@@IF LOC-->\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\n    <uses-feature android:name=\"android.hardware.location\" android:required=\"false\" />\n<!--@@END-->\n\n    <application\n        android:allowBackup=\"true\"\n        android:hardwareAccelerated=\"true\"\n        android:icon=\"@mipmap/ic_launcher\"\n        android:label=\"@string/app_name\"\n        android:theme=\"@style/AppTheme\"\n        android:usesCleartextTraffic=\"false\">\n        <activity\n            android:name=\".MainActivity\"\n            android:exported=\"true\"\n            android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density\"\n            android:screenOrientation=\"@@ORIENT@@\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n", "styles": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <style name=\"AppTheme\" parent=\"android:Theme.Material.NoActionBar\">\n        <item name=\"android:windowBackground\">@color/bg</item>\n        <item name=\"android:statusBarColor\">@color/bg</item>\n        <item name=\"android:navigationBarColor\">@color/bg</item>\n    </style>\n</resources>\n", "adaptive": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@color/bg\" />\n    <foreground android:drawable=\"@drawable/ic_fg\" />\n</adaptive-icon>\n", "shim": "(function(){\n if(window.DK&&window.DK.__v)return;\n var C=window.__DKCFG||{},N=window.DKApp||null,D=document;\n function webToast(m){try{var t=D.createElement('div');t.textContent=String(m);t.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);max-width:80%;padding:9px 14px;border-radius:10px;background:rgba(0,0,0,.82);color:#fff;font:14px/1.3 system-ui,sans-serif;z-index:2147483647;pointer-events:none';(D.body||D.documentElement).appendChild(t);setTimeout(function(){t.remove()},2200)}catch(e){}}\n function b64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){var s=String(r.result);ok(s.slice(s.indexOf(',')+1))};r.onerror=function(){no(r.error)};r.readAsDataURL(blob)})}\n function toBlob(d,mime){if(d instanceof Blob)return d;if(d instanceof ArrayBuffer||ArrayBuffer.isView(d))return new Blob([d],{type:mime||'application/octet-stream'});\n  if(typeof d==='string'){var m=/^data:([^;,]*)(;base64)?,/.exec(d);if(m){var raw=d.slice(m[0].length);if(m[2]){var bin=atob(raw),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:m[1]||mime||'application/octet-stream'})}return new Blob([decodeURIComponent(raw)],{type:m[1]||mime||'text/plain'})}\n   return new Blob([d],{type:mime||'text/plain'})}\n  return new Blob([JSON.stringify(d)],{type:mime||'application/json'})}\n var DK=window.DK={__v:2,isApp:!!N,name:C.name||'',version:C.ver||'',code:C.code||0,pkg:C.pkg||'',\n  info:function(){var o={app:!!N,name:C.name||'',version:C.ver||'',code:C.code||0,pkg:C.pkg||''};if(N){try{var x=JSON.parse(N.info());for(var k in x)o[k]=x[k]}catch(e){}}return o},\n  toast:function(m){if(N)N.toast(String(m));else webToast(m)},\n  vibrate:function(p){try{if(N&&N.vibrate){if(Array.isArray(p))N.pattern(p.join(','));else N.vibrate(+p||0)}else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}},\n  share:function(o){o=typeof o==='string'?{text:o}:(o||{});var t=[o.title,o.text,o.url].filter(Boolean).join('\\n');\n   if(N){N.share(t);return Promise.resolve(true)}\n   if(navigator.share)return navigator.share(o).then(function(){return true},function(){return false});\n   if(navigator.clipboard)return navigator.clipboard.writeText(t).then(function(){webToast('Đã chép');return true},function(){return false});return Promise.resolve(false)},\n  save:function(name,data,mime){var b=toBlob(data,mime);name=String(name||'file');\n   if(N)return b64(b).then(function(s){return !!N.save(name,b.type||mime||'application/octet-stream',s)}).catch(function(){return false});\n   try{var u=URL.createObjectURL(b),a=D.createElement('a');a.href=u;a.download=name;D.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return Promise.resolve(true)}catch(e){return Promise.resolve(false)}},\n  orientation:function(m){m=m==='portrait'||m==='landscape'?m:'auto';if(N)N.orient(m);else try{if(screen.orientation){if(m==='auto')screen.orientation.unlock();else screen.orientation.lock(m)}}catch(e){}},\n  keepAwake:function(on){on=!!on;if(N)N.keepAwake(on);else try{if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){DK._wl=l},function(){});else if(DK._wl){DK._wl.release();DK._wl=null}}catch(e){}},\n  exit:function(){if(N)N.exit();else try{window.close()}catch(e){}},\n  openUrl:function(u){if(N){if(N.open)N.open(String(u))}else window.open(u,'_blank')},\n  onBack:function(fn){window.addEventListener('dkback',function(e){try{if(fn(e)!==false)e.preventDefault()}catch(x){}})}};\n var APP=!!C.app;\n /* tải xuống bằng thẻ <a download> */\n if(N)D.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[download]');if(!a)return;var h=a.href||'';if(!/^(blob|data):/.test(h))return;e.preventDefault();e.stopPropagation();\n  fetch(h).then(function(r){return r.blob()}).then(function(b){return DK.save(a.getAttribute('download')||'file',b,b.type)}).catch(function(){})},true);\n if(APP&&C.touch!==false){\n  var st=D.createElement('style');st.textContent='html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}';\n  (D.head||D.documentElement).appendChild(st);\n  D.addEventListener('contextmenu',function(e){e.preventDefault()});\n  D.addEventListener('gesturestart',function(e){e.preventDefault()});\n }\n if(APP&&C.errs){window.addEventListener('error',function(e){webToast('Lỗi: '+(e.message||'?'))});window.addEventListener('unhandledrejection',function(e){webToast('Lỗi: '+((e.reason&&e.reason.message)||e.reason))})}\n})();\n", "shim1": "(function(){ if(window.DK&&window.DK.__v)return; var C=window.__DKCFG||{},N=window.DKApp||null,D=document; function webToast(m){try{var t=D.createElement('div');t.textContent=String(m);t.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);max-width:80%;padding:9px 14px;border-radius:10px;background:rgba(0,0,0,.82);color:#fff;font:14px/1.3 system-ui,sans-serif;z-index:2147483647;pointer-events:none';(D.body||D.documentElement).appendChild(t);setTimeout(function(){t.remove()},2200)}catch(e){}} function b64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){var s=String(r.result);ok(s.slice(s.indexOf(',')+1))};r.onerror=function(){no(r.error)};r.readAsDataURL(blob)})} function toBlob(d,mime){if(d instanceof Blob)return d;if(d instanceof ArrayBuffer||ArrayBuffer.isView(d))return new Blob([d],{type:mime||'application/octet-stream'}); if(typeof d==='string'){var m=/^data:([^;,]*)(;base64)?,/.exec(d);if(m){var raw=d.slice(m[0].length);if(m[2]){var bin=atob(raw),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:m[1]||mime||'application/octet-stream'})}return new Blob([decodeURIComponent(raw)],{type:m[1]||mime||'text/plain'})} return new Blob([d],{type:mime||'text/plain'})} return new Blob([JSON.stringify(d)],{type:mime||'application/json'})} var DK=window.DK={__v:2,isApp:!!N,name:C.name||'',version:C.ver||'',code:C.code||0,pkg:C.pkg||'', info:function(){var o={app:!!N,name:C.name||'',version:C.ver||'',code:C.code||0,pkg:C.pkg||''};if(N){try{var x=JSON.parse(N.info());for(var k in x)o[k]=x[k]}catch(e){}}return o}, toast:function(m){if(N)N.toast(String(m));else webToast(m)}, vibrate:function(p){try{if(N&&N.vibrate){if(Array.isArray(p))N.pattern(p.join(','));else N.vibrate(+p||0)}else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}, share:function(o){o=typeof o==='string'?{text:o}:(o||{});var t=[o.title,o.text,o.url].filter(Boolean).join('\\n'); if(N){N.share(t);return Promise.resolve(true)} if(navigator.share)return navigator.share(o).then(function(){return true},function(){return false}); if(navigator.clipboard)return navigator.clipboard.writeText(t).then(function(){webToast('Đã chép');return true},function(){return false});return Promise.resolve(false)}, save:function(name,data,mime){var b=toBlob(data,mime);name=String(name||'file'); if(N)return b64(b).then(function(s){return !!N.save(name,b.type||mime||'application/octet-stream',s)}).catch(function(){return false}); try{var u=URL.createObjectURL(b),a=D.createElement('a');a.href=u;a.download=name;D.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return Promise.resolve(true)}catch(e){return Promise.resolve(false)}}, orientation:function(m){m=m==='portrait'||m==='landscape'?m:'auto';if(N)N.orient(m);else try{if(screen.orientation){if(m==='auto')screen.orientation.unlock();else screen.orientation.lock(m)}}catch(e){}}, keepAwake:function(on){on=!!on;if(N)N.keepAwake(on);else try{if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){DK._wl=l},function(){});else if(DK._wl){DK._wl.release();DK._wl=null}}catch(e){}}, exit:function(){if(N)N.exit();else try{window.close()}catch(e){}}, openUrl:function(u){if(N){if(N.open)N.open(String(u))}else window.open(u,'_blank')}, onBack:function(fn){window.addEventListener('dkback',function(e){try{if(fn(e)!==false)e.preventDefault()}catch(x){}})}}; var APP=!!C.app; /* tải xuống bằng thẻ <a download> */ if(N)D.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[download]');if(!a)return;var h=a.href||'';if(!/^(blob|data):/.test(h))return;e.preventDefault();e.stopPropagation(); fetch(h).then(function(r){return r.blob()}).then(function(b){return DK.save(a.getAttribute('download')||'file',b,b.type)}).catch(function(){})},true); if(APP&&C.touch!==false){ var st=D.createElement('style');st.textContent='html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:manipulation}input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text}'; (D.head||D.documentElement).appendChild(st); D.addEventListener('contextmenu',function(e){e.preventDefault()}); D.addEventListener('gesturestart',function(e){e.preventDefault()}); } if(APP&&C.errs){window.addEventListener('error',function(e){webToast('Lỗi: '+(e.message||'?'))});window.addEventListener('unhandledrejection',function(e){webToast('Lỗi: '+((e.reason&&e.reason.message)||e.reason))})} })();"};
+
 /* ====== Xuất APK (gói dự án Android + quy trình GitHub Actions) ====== */
 const APK_KW=new Set('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null'.split(' '));
 const pkgOk=s=>/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(s)&&s.length<=80&&s.split('.').every(x=>!APK_KW.has(x));
 function apkSlug(){const s=safeName(PRJ.name).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);return /^[a-z]/.test(s)?s:'g'+s}
-function apkCfg(){const a=PRJ.apk=PRJ.apk||{};const d={name:PRJ.name||'Game',pkg:'',ver:'1.0',code:1,orient:'auto',full:true,keep:true,net:false,vib:true,theme:'#171512',icon:'auto',iconData:''};for(const k in d)if(a[k]===undefined)a[k]=d[k];return a}
+function apkCfg(){const a=PRJ.apk=PRJ.apk||{};const d={name:PRJ.name||'Game',pkg:'',ver:'1.0',code:1,orient:'auto',full:true,keep:true,net:false,vib:true,theme:'#171512',icon:'auto',iconData:'',splash:true,bridge:true,back:'confirm',cam:false,mic:false,loc:false,touch:true,errs:false,adaptive:true};for(const k in d)if(a[k]===undefined)a[k]=d[k];return a}
 const xmlEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const andStr=s=>xmlEsc(s).replace(/'/g,"\\'").replace(/^([@?])/,'\\$1');
 const hexOk=s=>/^#[0-9a-f]{6}$/i.test(s);
@@ -1520,239 +2025,30 @@ function apkIconCanvas(size,img,a){const c=document.createElement('canvas');c.wi
 const canvasBytes=c=>new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),'image/png'));
 
 /* các tệp sinh ra */
-function javaSrc(a){const pkg=a.pkg,col=(hexOk(a.theme)?a.theme:'#171512').slice(1).toUpperCase();
- return `package ${pkg};
-
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.view.View;
-import android.view.WindowManager;
-import android.webkit.JsResult;
-import android.webkit.MimeTypeMap;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-
-public class MainActivity extends Activity {
-    private static final String HOST = "appassets.local";
-    private static final boolean ALLOW_NET = ${a.net?'true':'false'};
-    private static final boolean FULLSCREEN = ${a.full?'true':'false'};
-    private static final boolean KEEP_ON = ${a.keep?'true':'false'};
-    private static final int BG = 0xFF${col};
-    private static final int REQ_FILE = 77;
-
-    private WebView web;
-    private ValueCallback<Uri[]> fileCb;
-
-    @Override
-    protected void onCreate(Bundle saved) {
-        super.onCreate(saved);
-        if (KEEP_ON) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (Build.VERSION.SDK_INT >= 28) {
-            getWindow().getAttributes().layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        }
-        web = new WebView(this);
-        web.setBackgroundColor(BG);
-        setContentView(web);
-
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setLongClickable(false);
-        web.setOnLongClickListener(v -> true);
-        web.setHapticFeedbackEnabled(false);
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return serve(u);
-                if (!ALLOW_NET) return reply(403, "text/plain", new byte[0]);
-                return null;
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-                Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;
-                String sc = u.getScheme();
-                if (ALLOW_NET && ("http".equals(sc) || "https".equals(sc))) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
-                }
-                return true;
-            }
-        });
-
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb;
-                try {
-                    startActivityForResult(p.createIntent(), REQ_FILE);
-                } catch (Exception e) {
-                    fileCb = null;
-                    return false;
-                }
-                return true;
-            }
-
-            @Override
-            public boolean onJsAlert(WebView v, String url, String msg, final JsResult r) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
-                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())
-                    .setOnCancelListener(d -> r.cancel()).show();
-                return true;
-            }
-
-            @Override
-            public boolean onJsConfirm(WebView v, String url, String msg, final JsResult r) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
-                    .setPositiveButton(android.R.string.ok, (d, i) -> r.confirm())
-                    .setNegativeButton(android.R.string.cancel, (d, i) -> r.cancel())
-                    .setOnCancelListener(d -> r.cancel()).show();
-                return true;
-            }
-        });
-
-        web.loadUrl("https://" + HOST + "/index.html");
-    }
-
-    private WebResourceResponse reply(int code, String mime, byte[] body) {
-        Map<String, String> h = new HashMap<>();
-        h.put("Cache-Control", "no-cache");
-        String enc = (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("xml")) ? "utf-8" : null;
-        return new WebResourceResponse(mime, enc, code, code == 200 ? "OK" : "Error", h, new ByteArrayInputStream(body));
-    }
-
-    private WebResourceResponse serve(Uri u) {
-        String p = u.getPath();
-        if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
-        p = p.substring(1);
-        if (p.contains("..")) return reply(404, "text/plain", new byte[0]);
-        try {
-            InputStream in = getAssets().open("www/" + p);
-            String ext = MimeTypeMap.getFileExtensionFromUrl(p).toLowerCase(Locale.ROOT);
-            String mime = mimeFor(ext);
-            Map<String, String> h = new HashMap<>();
-            h.put("Cache-Control", "no-cache");
-            String enc = (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("xml")) ? "utf-8" : null;
-            return new WebResourceResponse(mime, enc, 200, "OK", h, in);
-        } catch (Exception e) {
-            return reply(404, "text/plain", new byte[0]);
-        }
-    }
-
-    private String mimeFor(String ext) {
-        switch (ext) {
-            case "html": case "htm": return "text/html";
-            case "js": case "mjs": return "application/javascript";
-            case "css": return "text/css";
-            case "json": return "application/json";
-            case "wasm": return "application/wasm";
-            case "svg": return "image/svg+xml";
-            case "woff2": return "font/woff2";
-            case "woff": return "font/woff";
-            case "ttf": return "font/ttf";
-            case "otf": return "font/otf";
-            case "mp3": return "audio/mpeg";
-            case "ogg": return "audio/ogg";
-            case "wav": return "audio/wav";
-            default:
-                String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
-                return m != null ? m : "application/octet-stream";
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        if (req == REQ_FILE) {
-            if (fileCb != null) {
-                fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-                fileCb = null;
-            }
-            return;
-        }
-        super.onActivityResult(req, res, data);
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean focus) {
-        super.onWindowFocusChanged(focus);
-        if (focus && FULLSCREEN) {
-            getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        if (web != null) { web.onPause(); web.pauseTimers(); }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (web != null) { web.onResume(); web.resumeTimers(); }
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (web != null) { web.destroy(); web = null; }
-        super.onDestroy();
-    }
-}
-`}
-function manifestXml(a){
- const orient=a.orient==='portrait'?'portrait':a.orient==='landscape'?'sensorLandscape':'unspecified';
- return `<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-${a.net?'    <uses-permission android:name="android.permission.INTERNET" />\n':''}${a.vib?'    <uses-permission android:name="android.permission.VIBRATE" />\n':''}
-    <application
-        android:allowBackup="true"
-        android:hardwareAccelerated="true"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="false">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
-            android:screenOrientation="${orient}">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
-`}
+/* ===== mẫu Android dùng chung với bộ dựng đám mây (APKT sinh từ apk2/tpl) ===== */
+const APK_MARK=/^[ \t]*(?:\/\/|<!--)@@(IF|ELSE|END)(?: (!?\w+))?(?:-->)?[ \t]*$/;
+function apkRender(tpl,vars,flags){const out=[],st=[];let act=true;
+ for(const line of tpl.split('\n')){const m=APK_MARK.exec(line);
+  if(m){const k=m[1],n=m[2];
+   if(k==='IF'){const neg=n[0]==='!',cond=(!!flags[n.replace(/^!/,'')])!==neg;st.push([act,cond]);act=act&&cond}
+   else if(k==='ELSE'){const p=st[st.length-1];st[st.length-1]=[p[0],!p[1]];act=p[0]&&!p[1]}
+   else act=st.pop()[0];
+   continue}
+  if(act)out.push(line)}
+ return out.join('\n').replace(/@@(\w+)@@/g,(_,k)=>{if(!(k in vars))throw new Error('thiếu '+k);return String(vars[k])})}
+const apkJstr=s=>{s=String(s);let o='';for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);o+=c===92?'\\\\':c===34?'\\"':(c<32||c>126)?'\\u'+c.toString(16).padStart(4,'0'):s[i]}return o};
+const apkDir=s=>String(s).normalize('NFD').replace(/\p{Mn}/gu,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'_').slice(0,30)||'Game';
+function apkPlan(A){const b=v=>v?'true':'false';
+ const flags={NET:A.net,VIB:A.vib,CAM:A.cam,MIC:A.mic,LOC:A.loc,PERM_WEB:A.cam||A.mic,PERM:A.cam||A.mic||A.loc,BRIDGE:A.bridge,SPLASH:A.splash,BACK_GAME:A.back==='game',ADAPTIVE:!!A.fg};
+ const vars={PKG:A.pkg,NET:b(A.net),FULL:b(A.full),KEEP:b(A.keep),COL:A.theme.slice(1).toUpperCase(),BACK:A.back,NAMEJ:apkJstr(A.name),DIRNAME:apkDir(A.name),VER:A.ver,CODE:A.code,
+  ORIENT:{portrait:'portrait',sensorportrait:'sensorPortrait',landscape:'sensorLandscape'}[A.orient]||'unspecified'};
+ return{flags,vars}}
+/* mã cầu nối DK + cấu hình, chèn ngay sau thẻ meta charset (không thêm dòng, giữ số dòng khi báo lỗi) */
+function apkInject(html,cfg,one){const c=JSON.stringify(cfg).replace(/</g,'\\u003c');
+ const sh='<script>window.__DKCFG='+c+';'+APKT[one?'shim1':'shim']+'<\/script>',k='<meta charset="utf-8">',i=html.indexOf(k);
+ return i<0?sh+html:html.slice(0,i+k.length)+sh+html.slice(i+k.length)}
+G.dkShim=(html,cfg)=>apkInject(html,cfg,true);
+function apkHtml(A){return apkInject(compose(PRJ),{app:true,name:A.name,ver:A.ver,code:A.code,pkg:A.pkg,touch:A.touch,errs:A.errs},false)}
 function workflowYml(a){const nm=safeName(a.name)||'game';
  return `name: Build APK
 
@@ -1828,12 +2124,14 @@ THÔNG TIN
 - Phiên bản: ${a.ver} (mã ${a.code})
 - Hướng màn hình: ${a.orient==='portrait'?'dọc':a.orient==='landscape'?'ngang':'tự xoay'}
 - Mạng: ${a.net?'cho phép':'tắt (game chạy ngoại tuyến hoàn toàn)'}
+- Nút Back: ${a.back==='exit'?'thoát ngay':a.back==='game'?'game tự xử lý (sự kiện dkback), nếu không thì bấm hai lần để thoát':'bấm hai lần để thoát'}
+- Màn hình chờ: ${a.splash?'có':'không'} · Cầu nối window.DK: ${a.bridge?'có':'không'} · Biểu tượng thích ứng: ${a.fg?'có':'không'}
+- Quyền: ${[a.cam&&'camera',a.mic&&'micro',a.loc&&'vị trí'].filter(Boolean).join(', ')||'không xin quyền nào'}
 - Game nằm trong app/src/main/assets/www/index.html (một tệp, đã nhúng tài nguyên).
 `}
 async function buildAndroid(){const a=apkCfg();if(!pkgOk(a.pkg))throw new Error('Mã gói không hợp lệ (ví dụ: vn.drakob.gamecuatoi)');
- const name=(a.name||'Game').trim().slice(0,40)||'Game',pp=a.pkg.replace(/\./g,'/'),col=hexOk(a.theme)?a.theme:'#171512';
- const code=Math.max(1,Math.min(2e9,Math.floor(+a.code||1))),ver=String(a.ver||'1.0').replace(/[^0-9A-Za-z._-]/g,'').slice(0,20)||'1.0';
- const A={...a,name,code,ver,theme:col};
+ const A=apkNorm(),name=A.name,pp=A.pkg.replace(/\./g,'/'),col=A.theme,code=A.code,ver=A.ver;
+ const fgb=A.adaptive?await apkFg(A):null;A.fg=!!fgb;const PL=apkPlan(A);
  const files=[];
  files.push({name:'.github/workflows/build-apk.yml',data:workflowYml(A)},{name:'build-apk.yml.txt',data:workflowYml(A)});
  files.push({name:'settings.gradle',data:`pluginManagement {
@@ -1894,8 +2192,8 @@ android {
         noCompress 'mp3', 'ogg', 'wav', 'wasm'
     }
 }
-`},{name:'app/src/main/AndroidManifest.xml',data:manifestXml(A)},
- {name:'app/src/main/java/'+pp+'/MainActivity.java',data:javaSrc(A)},
+`},{name:'app/src/main/AndroidManifest.xml',data:apkRender(APKT.manifest,PL.vars,PL.flags)},
+ {name:'app/src/main/java/'+pp+'/MainActivity.java',data:apkRender(APKT.java,PL.vars,PL.flags)},
  {name:'app/src/main/res/values/strings.xml',data:`<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">${andStr(name)}</string>
@@ -1904,25 +2202,25 @@ android {
 <resources>
     <color name="bg">${col}</color>
 </resources>
-`},{name:'app/src/main/res/values/styles.xml',data:`<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-    </style>
-</resources>
-`});
+`},{name:'app/src/main/res/values/styles.xml',data:apkRender(APKT.styles,PL.vars,PL.flags)});
+ if(fgb)files.push({name:'app/src/main/res/drawable-nodpi/ic_fg.png',data:fgb},{name:'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',data:APKT.adaptive});
  const img=await apkIconImg(A);
  for(const [d,s] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]])files.push({name:'app/src/main/res/mipmap-'+d+'/ic_launcher.png',data:await canvasBytes(apkIconCanvas(s,img,A))});
- files.push({name:'app/src/main/assets/www/index.html',data:compose(PRJ)});
+ files.push({name:'app/src/main/assets/www/index.html',data:apkHtml(A)});
  files.push({name:'README.txt',data:readmeTxt(A,files)});
  return{files,A}}
 
 /* dựng trên máy chủ: bấm một nút, đợi vài phút, tải .apk */
 const ICO_SZ=[['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]];
-const CL={timer:null,tick:0,id:null,st:'idle',t0:0,url:'',file:'',size:0,msg:''};
-function apkNorm(){const a=apkCfg();return{name:(a.name||'Game').trim().slice(0,40)||'Game',pkg:a.pkg,ver:String(a.ver||'1.0').replace(/[^0-9A-Za-z._-]/g,'').slice(0,20)||'1.0',code:Math.max(1,Math.min(2e9,Math.floor(+a.code||1))),orient:a.orient,full:!!a.full,keep:!!a.keep,net:!!a.net,vib:!!a.vib,theme:hexOk(a.theme)?a.theme:'#171512',icon:a.icon,iconData:a.iconData}}
+const CL={timer:null,tick:0,id:null,st:'idle',t0:0,url:'',file:'',size:0,msg:'',note:''};
+function apkNorm(){const a=apkCfg();return{name:(a.name||'Game').trim().slice(0,40)||'Game',pkg:a.pkg,ver:String(a.ver||'1.0').replace(/[^0-9A-Za-z._-]/g,'').slice(0,20)||'1.0',code:Math.max(1,Math.min(2e9,Math.floor(+a.code||1))),
+ orient:['auto','portrait','landscape','sensorportrait'].includes(a.orient)?a.orient:'auto',full:!!a.full,keep:!!a.keep,net:!!a.net,vib:!!a.vib,theme:hexOk(a.theme)?a.theme:'#171512',icon:a.icon,iconData:a.iconData,
+ splash:a.splash!==false,bridge:a.bridge!==false,back:['exit','confirm','game'].includes(a.back)?a.back:'confirm',cam:!!a.cam,mic:!!a.mic,loc:!!a.loc,touch:a.touch!==false,errs:!!a.errs,adaptive:a.adaptive!==false}}
+/* biểu tượng thích ứng (Android 8+): lớp trước trong suốt 432px, hình nằm trong vùng an toàn 66% */
+async function apkFg(A){try{const img=await apkIconImg(A),S=432,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const q=Math.round(S*.66),o=(S-q)/2;
+ if(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.max(q/iw,q/ih);x.save();x.beginPath();x.rect(o,o,q,q);x.clip();x.imageSmoothingQuality='high';x.drawImage(img,o+(q-iw*k)/2,o+(q-ih*k)/2,iw*k,ih*k);x.restore()}
+ else{const ch=(String(A.name||'G').trim().match(/[A-Za-zÀ-ỹ0-9]/)||['G'])[0].toUpperCase();x.fillStyle='#d9a441';x.textAlign='center';x.textBaseline='middle';x.font='700 '+Math.round(q*.8)+'px Georgia,"Times New Roman",serif';x.fillText(ch,S/2,S*.52)}
+ const b=await canvasBytes(c);return b.length>240000?null:b}catch(e){return null}}
 async function apkIcons(A){const img=await apkIconImg(A),o={};for(const[d,s]of ICO_SZ){const b=await canvasBytes(apkIconCanvas(s,img,A));let bin='';for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192));o[d]=btoa(bin)}return o}
 const mmss=sec=>Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 function cloudStop(){if(CL.timer){clearInterval(CL.timer);CL.timer=null}}
@@ -1944,6 +2242,7 @@ function cloudRender(){const el=$('#apkcloud');if(!el)return;el.innerHTML='';
  else if(CL.st==='done'){
   el.append(h('div',{class:'lbl'},'APK đã sẵn sàng'),
    h('a',{class:'btn pri',style:'justify-content:center;padding:10px 14px;text-decoration:none',href:CL.url,rel:'noopener'},'Tải APK'+(CL.size?' ('+fmtSize(CL.size)+')':'')),
+   CL.note==='legacy'?h('div',{class:'apkck warn'},h('span',{class:'dot'}),h('span',null,'APK này được dựng bằng mẫu cơ bản vì mẫu mới gặp lỗi biên dịch trên máy chủ. Game vẫn chạy bình thường, nhưng Back hai lần, màn hình chờ, quyền camera/micro/vị trí và cầu nối DK không có trong bản này.')):null,
    h('div',{class:'hint'},'Mở tệp trên điện thoại Android và cho phép “cài ứng dụng không rõ nguồn” khi được hỏi. Liên kết có hiệu lực 1 giờ; mở lại tab này để lấy liên kết mới (tệp giữ 3 ngày).'),
    h('button',{class:'btn sm',style:'align-self:flex-start',onclick:()=>{CL.st='idle';cloudRender()}},'Dựng lại'))}}
 async function cloudCall(body){const t=await sbToken();if(!t)throw new Error('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.');
@@ -1953,7 +2252,7 @@ async function cloudCall(body){const t=await sbToken();if(!t)throw new Error('Ph
  return j}
 async function cloudPoll(){if(!CL.id)return;
  try{const j=await cloudCall({action:'status',id:CL.id});
-  if(j.status==='done'){CL.st='done';CL.url=j.url;CL.size=j.size||0;CL.file=j.file||'';cloudStop()}
+  if(j.status==='done'){CL.st='done';CL.note=j.note||'';CL.url=j.url;CL.size=j.size||0;CL.file=j.file||'';cloudStop()}
   else if(j.status==='failed'){CL.st='failed';CL.msg=j.message||'';cloudStop();try{const a=apkCfg();delete a.job;touch()}catch(e){}}
   else if(j.status==='expired'){CL.st='failed';CL.msg='Tệp đã hết hạn lưu. Hãy dựng lại.';cloudStop()}
   cloudRender()}catch(e){if(e.code==='nf'){CL.st='idle';CL.id=null;cloudStop();cloudRender()}}}
@@ -1963,10 +2262,10 @@ function cloudWatch(){cloudStop();CL.tick=0;CL.timer=setInterval(()=>{if(!$('#ap
 async function cloudStart(){const a=apkCfg();if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}
  if(!await needLogin('Hãy đăng nhập bằng tài khoản Google (cùng tài khoản DRAKOB) để tạo APK.'))return;
  CL.st='sending';cloudRender();
- try{await saveNow();const A=apkNorm(),html=compose(PRJ);
+ try{await saveNow();const A=apkNorm(),html=apkHtml(A);
   if(html.length>12e6)throw new Error('Game nặng '+fmtSize(html.length)+' — dựng đám mây tối đa 12 MB. Hãy thu nhỏ tài nguyên, hoặc mở “Cách khác” để tải ZIP dự án và dựng APK trên máy.');
-  const icons=await apkIcons(A);
-  const j=await cloudCall({action:'start',cfg:{name:A.name,pkg:A.pkg,ver:A.ver,code:A.code,orient:A.orient,full:A.full,keep:A.keep,net:A.net,vib:A.vib,theme:A.theme,icons},html});
+  const icons=await apkIcons(A),fgb=A.adaptive?await apkFg(A):null;let fg;if(fgb){let bin='';for(let i=0;i<fgb.length;i+=8192)bin+=String.fromCharCode.apply(null,fgb.subarray(i,i+8192));fg=btoa(bin)}
+  const j=await cloudCall({action:'start',cfg:{name:A.name,pkg:A.pkg,ver:A.ver,code:A.code,orient:A.orient,full:A.full,keep:A.keep,net:A.net,vib:A.vib,theme:A.theme,icons,fg,splash:A.splash,bridge:A.bridge,back:A.back,cam:A.cam,mic:A.mic,loc:A.loc},html});
   CL.id=j.id;CL.st='building';CL.t0=Date.now();a.job={id:j.id,t:CL.t0};touch();cloudRender();cloudWatch()}
  catch(e){CL.st='failed';CL.msg=e.message||'Không tạo được bản dựng.';cloudRender();toast(CL.msg,'bad')}}
 function cloudResume(){const a=apkCfg(),jb=a.job;
@@ -1980,18 +2279,66 @@ function apkChecks(a){const out=[],src=(PRJ.html||'')+(PRJ.js||'')+(PRJ.css||'')
  if(ext.length&&!a.net)out.push(['warn','Mã có địa chỉ web ('+ext[0].slice(0,48)+(ext.length>1?' và '+(ext.length-1)+' nơi khác':'')+') nhưng đang tắt mạng. Bật “Cho phép mạng” nếu game cần tải từ internet.']);
  if(/window\.open\s*\(|location\.(href|assign|replace)\s*=/.test(src))out.push(['warn','Mã có chuyển trang / mở cửa sổ mới: trong ứng dụng, trang ngoài sẽ mở ở trình duyệt máy.']);
  if(/alert\s*\(|confirm\s*\(/.test(src))out.push(['ok','Hộp thoại alert/confirm được hỗ trợ.']);
+ if(/getUserMedia|mediaDevices/.test(src)&&!(a.cam||a.mic))out.push(['warn','Mã dùng camera/micro (getUserMedia) nhưng chưa bật quyền Camera/Micro ở mục “Quyền truy cập”.']);
+ if(/geolocation/.test(src)&&!a.loc)out.push(['warn','Mã dùng vị trí (geolocation) nhưng chưa bật quyền Vị trí.']);
+ if(/\bDK\s*[.\[]/.test(src)&&a.bridge===false)out.push(['warn','Mã gọi DK.* nhưng đang tắt “Cầu nối ứng dụng”: lưu tệp, chia sẻ, khóa hướng sẽ dùng cách dự phòng của trình duyệt (thường không chạy trong ứng dụng).']);
+ if(/download\s*=|\.download\b/.test(src))out.push([a.bridge===false?'warn':'ok',a.bridge===false?'Mã tải tệp xuống (thẻ a download) sẽ không lưu được khi tắt cầu nối ứng dụng.':'Tải tệp bằng thẻ a[download] (blob/data) sẽ được lưu vào mục Tải xuống.']);
+ if(/navigator\.share\b/.test(src)&&!/\bDK\.share/.test(src))out.push(['warn','navigator.share có thể không chạy trong ứng dụng. Dùng DK.share({text}) để chia sẻ ổn định.']);
+ if(/screen\.orientation\.lock|requestFullscreen/.test(src))out.push(['warn','Khóa hướng/toàn màn hình bằng trình duyệt có thể bị bỏ qua trong ứng dụng. Dùng DK.orientation() và tùy chọn “Toàn màn hình”.']);
+ if(/<video\b|new Video|createElement\(['"]video/.test(src))out.push(['ok','Video có nút toàn màn hình hoạt động trong ứng dụng.']);
  let sz=0;try{sz=compose(PRJ).length}catch(e){}
  if(sz>25e6)out.push(['warn','Game nặng '+(sz/1048576).toFixed(1)+' MB, có thể chậm khi mở. Hãy thu nhỏ ảnh/âm thanh.']);
  else out.push(['ok','Kích thước game: '+(sz>1048576?(sz/1048576).toFixed(1)+' MB':Math.max(1,Math.round(sz/1024))+' KB')+'.']);
  if(!PRJ.html&&!PRJ.js)out.push(['warn','Dự án đang trống.']);
  if(!pkgOk(a.pkg))out.push(['warn','Mã gói chưa hợp lệ: chỉ dùng chữ thường, số, dấu gạch dưới; có ít nhất hai đoạn cách nhau bằng dấu chấm.']);
  return out}
+/* xuất ứng dụng web cài được (PWA): chạy ngoại tuyến, cài từ Chrome/Safari, dùng được trên iPhone */
+async function maskIcon(A,size){const img=await apkIconImg(A),c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=A.theme;x.fillRect(0,0,size,size);
+ const q=Math.round(size*.66),o=(size-q)/2;
+ if(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.max(q/iw,q/ih);x.save();x.beginPath();x.rect(o,o,q,q);x.clip();x.imageSmoothingQuality='high';x.drawImage(img,o+(q-iw*k)/2,o+(q-ih*k)/2,iw*k,ih*k);x.restore()}
+ else{const ch=(String(A.name||'G').trim().match(/[A-Za-zÀ-ỹ0-9]/)||['G'])[0].toUpperCase();x.fillStyle='#d9a441';x.textAlign='center';x.textBaseline='middle';x.font='700 '+Math.round(q*.8)+'px Georgia,"Times New Roman",serif';x.fillText(ch,size/2,size*.54)}
+ return canvasBytes(c)}
+async function buildPwa(){const A=apkNorm();if(!A.name)throw new Error('Hãy đặt tên ứng dụng.');
+ const img=await apkIconImg(A),i192=await canvasBytes(apkIconCanvas(192,img,A)),i512=await canvasBytes(apkIconCanvas(512,img,A)),m512=await maskIcon(A,512);
+ const man={name:A.name,short_name:A.name.slice(0,12),start_url:'./',scope:'./',display:A.full?'fullscreen':'standalone',orientation:A.orient==='portrait'||A.orient==='sensorportrait'?'portrait':A.orient==='landscape'?'landscape':'any',background_color:A.theme,theme_color:A.theme,lang:'vi',
+  icons:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'icons/icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+ let html=apkInject(compose(PRJ),{app:false,name:A.name,ver:A.ver,code:A.code,pkg:A.pkg},false);
+ const head='<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="'+A.theme+'"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="'+esc(A.name)+'">';
+ const k='<meta charset="utf-8">',i=html.indexOf(k);html=i<0?head+html:html.slice(0,i+k.length)+head+html.slice(i+k.length);
+ const reg="<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})<\/script>";
+ html=html.includes('</body>')?html.replace('</body>',()=>reg+'</body>'):html+reg;
+ const sw="const V='v"+A.code+"';const F=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];\nself.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});\nself.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});\nself.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res&&res.ok&&new URL(e.request.url).origin===location.origin){const c=res.clone();caches.open(V).then(x=>x.put(e.request,c))}return res}).catch(()=>caches.match('index.html'))))});\n";
+ const rd=A.name+` — ứng dụng web cài được (PWA)
+
+CÁCH DÙNG
+1. Đưa TOÀN BỘ tệp trong gói này lên một nơi có địa chỉ https (miễn phí): GitHub Pages, Vercel, Netlify, Cloudflare Pages…
+   Ví dụ GitHub: tạo kho mới → Add file → Upload files → Settings → Pages → chọn nhánh main.
+2. Mở địa chỉ đó trên điện thoại:
+   - Android (Chrome): menu ⋮ → “Cài đặt ứng dụng” / “Thêm vào màn hình chính”.
+   - iPhone (Safari): nút Chia sẻ → “Thêm vào Màn hình chính”.
+3. Lần mở đầu cần mạng để tải; sau đó game chạy ngoại tuyến.
+
+LƯU Ý
+- Mở tệp index.html trực tiếp từ máy (file://) thì chưa cài được; cần địa chỉ https.
+- Muốn cập nhật: tăng “Mã bản dựng” trong Xưởng, xuất lại và ghi đè lên nơi lưu trữ.
+- Cầu nối DK dùng cách dự phòng của trình duyệt (rung, chia sẻ, tải tệp…); lưu vào mục Tải xuống kiểu ứng dụng chỉ có ở bản APK.
+`;
+ return[{name:'index.html',data:html},{name:'manifest.webmanifest',data:JSON.stringify(man,null,2)},{name:'sw.js',data:sw},{name:'icons/icon-192.png',data:i192},{name:'icons/icon-512.png',data:i512},{name:'icons/icon-maskable-512.png',data:m512},{name:'README.txt',data:rd}]}
+const APK_SNIP=`// Chỉ chạy bên trong ứng dụng; ngoài trình duyệt DK có cách dự phòng.
+DK.toast('Đã lưu!');
+DK.vibrate(40);                       // hoặc DK.vibrate([0, 80, 60, 80])
+DK.save('diem.json', JSON.stringify({best: 120}), 'application/json');
+DK.share({title: 'Game của tôi', text: 'Tôi được 120 điểm!'});
+DK.orientation('landscape');          // 'portrait' | 'landscape' | 'auto'
+DK.keepAwake(true);
+DK.onBack(() => { if (menuMo) { dongMenu(); return true } return false }); // true = game đã xử lý Back
+console.log(DK.isApp, DK.info());      // {sdk, pkg, version...}`;
 function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
  const fld=(label,el,hint)=>h('label',{class:'fld'},h('span',{class:'lbl'},label),el,hint?h('span',{class:'hint'},hint):null);
  const save=()=>{touch();draw()};
  const txt=(k,o)=>{const a=A0();const i=h('input',{type:'text',value:a[k]||'',maxlength:o.max||60,placeholder:o.ph||'',spellcheck:'false'});i.addEventListener('input',()=>{a[k]=o.lower?i.value.trim().toLowerCase():i.value;touch();drawSide()});return i};
  const sel=(k,opts)=>{const a=A0();const s=h('select',null,...opts.map(([v,t])=>h('option',{value:v},t)));s.value=a[k];s.addEventListener('change',()=>{a[k]=s.value;touch();drawSide()});return s};
- const chk=(k,t,sub)=>{const a=A0();const c=h('input',{type:'checkbox'});c.checked=!!a[k];c.addEventListener('change',()=>{a[k]=c.checked;touch();drawSide()});return h('label',{class:'row',style:'gap:8px;align-items:flex-start'},c,h('span',null,h('b',{style:'font-weight:600'},t),sub?h('span',{class:'hint',style:'display:block'},sub):null))};
+ const chk=(k,t,sub)=>{const a=A0();const c=h('input',{type:'checkbox'});c.checked=!!a[k];c.addEventListener('change',()=>{a[k]=c.checked;touch();drawSide()});return h('label',{class:'row',style:'gap:8px;align-items:flex-start;flex-wrap:nowrap'},c,h('span',{style:'flex:1;min-width:0'},h('b',{style:'font-weight:600'},t),sub?h('span',{class:'hint',style:'display:block'},sub):null))};
  const form=h('div',{class:'col',style:'gap:14px'});
  const side=h('div',{class:'col',style:'gap:12px'});
  const wrap=h('div',{class:'apkw'},form,side);P.append(wrap);
@@ -2004,12 +2351,23 @@ function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
     h('div',{class:'fgrid'},fld('Tên hiển thị',txt('name',{max:40,ph:'Tên game'})),fld('Mã gói',txt('pkg',{max:80,lower:true,ph:'vn.drakob.tengame'}),'Định danh duy nhất, không đổi sau khi phát hành.')),
     h('div',{class:'fgrid'},fld('Phiên bản',txt('ver',{max:20,ph:'1.0'})),fld('Mã bản dựng',(()=>{const i=h('input',{type:'number',min:1,max:2000000000,value:a.code});i.addEventListener('input',()=>{a.code=Math.max(1,Math.floor(+i.value||1));touch();drawSide()});return i})(),'Tăng lên mỗi lần cập nhật.'))),
    h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Hiển thị'),
-    h('div',{class:'fgrid'},fld('Hướng màn hình',sel('orient',[['auto','Tự xoay'],['portrait','Luôn dọc'],['landscape','Luôn ngang']])),
+    h('div',{class:'fgrid'},fld('Hướng màn hình',sel('orient',[['auto','Tự xoay'],['portrait','Luôn dọc'],['sensorportrait','Dọc (xoay ngược được)'],['landscape','Luôn ngang']])),
      fld('Màu nền / thanh hệ thống',(()=>{const c=h('input',{type:'color',value:hexOk(a.theme)?a.theme:'#171512'});c.addEventListener('input',()=>{a.theme=c.value;touch();drawSide()});return h('div',{class:'row'},c,h('span',{class:'hint'},'Hiện lúc mở ứng dụng và quanh game.'))})())),
     chk('full','Toàn màn hình','Ẩn thanh trạng thái và nút điều hướng (vuốt cạnh để hiện).'),chk('keep','Giữ màn hình sáng','Không tự tắt màn hình khi đang chơi.'),
     chk('vib','Cho phép rung','Để navigator.vibrate() hoạt động.'),chk('net','Cho phép dùng mạng','Chỉ bật nếu game cần tải dữ liệu từ internet. Mặc định tắt: game chạy ngoại tuyến, an toàn hơn. Khi dựng trên máy chủ, tùy chọn này chỉ dành cho quản trị viên.')),
+   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Hành vi ứng dụng'),
+    fld('Nút Back của điện thoại',sel('back',[['confirm','Bấm hai lần để thoát (khuyên dùng)'],['exit','Thoát ngay'],['game','Để game tự xử lý (sự kiện dkback)']]),'Chế độ “để game tự xử lý”: game nhận sự kiện window “dkback” (xem mã mẫu bên dưới); nếu game không chặn, ứng dụng hỏi bấm hai lần để thoát.'),
+    chk('splash','Màn hình chờ','Hiện biểu tượng ứng dụng trên nền màu lúc game đang nạp, rồi mờ dần.'),
+    chk('touch','Chặn chọn chữ, phóng to và menu giữ lâu','Thích hợp cho game; ô nhập chữ vẫn chọn được.'),
+    chk('bridge','Cầu nối ứng dụng (window.DK)','Cho game lưu tệp vào mục Tải xuống, chia sẻ, rung theo nhịp, khóa hướng màn hình, giữ sáng… Bản chạy thử trong trình duyệt có cách dự phòng tương ứng.'),
+    chk('errs','Hiện lỗi JavaScript trên màn hình','Chỉ để thử: lỗi hiện dạng thông báo nhỏ. Tắt khi phát hành.')),
+   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Quyền truy cập'),
+    chk('cam','Camera','Cho getUserMedia({video}). Android sẽ hỏi người dùng lần đầu.'),chk('mic','Micro','Cho getUserMedia({audio}) và ghi âm.'),chk('loc','Vị trí','Cho navigator.geolocation.'),
+    h('div',{class:'hint'},'Chỉ bật quyền game thật sự dùng. Game vẫn không gửi dữ liệu ra ngoài khi tắt “Cho phép dùng mạng”.')),
+   h('details',{class:'card apkalt'},h('summary',null,'Mã mẫu dùng cầu nối DK'),h('pre',{style:'white-space:pre-wrap;font:12px/1.5 var(--mono,monospace);margin:10px 0 0;user-select:text'},APK_SNIP)),
    h('div',{class:'card col',style:'gap:10px'},h('div',{class:'lbl'},'Biểu tượng'),
     h('div',{class:'row'},iconSel(),h('button',{class:'btn',onclick:()=>up.click()},'Tải ảnh lên'),up),
+    chk('adaptive','Biểu tượng thích ứng (Android 8+)','Hệ thống tự bo tròn/vuông theo giao diện điện thoại; nền là màu đã chọn.'),
     h('div',{class:'hint'},'Ảnh vuông, tối thiểu 192×192 là đẹp nhất. Ảnh không vuông sẽ được cắt vừa khung.')));
   drawSide()}
  let seq=0;
@@ -2021,13 +2379,16 @@ function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
   btn.onclick=async()=>{if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}btn.disabled=true;const old=btn.textContent;btn.textContent='Đang đóng gói…';
    try{await saveNow();const r=await buildAndroid();dl((safeName(a.name)||'game')+'-android.zip',G.zip(r.files));toast('Đã tải gói dự án. Làm theo README.txt trong gói.','ok')}catch(e){toast('Không tạo được gói: '+e.message,'bad')}
    btn.disabled=false;btn.textContent=old};
+  const pw=h('button',{class:'btn',style:'justify-content:center'},'Tải bản ứng dụng web (PWA) .zip');
+  pw.onclick=async()=>{pw.disabled=true;const old=pw.textContent;pw.textContent='Đang đóng gói…';try{await saveNow();dl((safeName(a.name)||'game')+'-pwa.zip',G.zip(await buildPwa()));toast('Đã tải gói PWA. Làm theo README.txt.','ok')}catch(e){toast('Không tạo được gói: '+e.message,'bad')}pw.disabled=false;pw.textContent=old};
   const yb=h('button',{class:'btn',style:'justify-content:center'},'Chỉ tải tệp quy trình (build-apk.yml)');
   yb.onclick=()=>{if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}dl('build-apk.yml',workflowYml({...a,name:(a.name||'Game')}),'text/plain');toast('Đã tải build-apk.yml','ok')};
   side.append(
    h('div',{class:'card apkprev'},ic,h('div',{class:'col',style:'gap:2px;min-width:0'},h('b',{style:'font-family:var(--serif);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},a.name||'Game'),h('span',{class:'hint',style:'overflow:hidden;text-overflow:ellipsis'},a.pkg),h('span',{class:'hint'},'v'+a.ver+' · bản dựng '+a.code))),
-   h('div',{class:'row'},h('span',{class:'chip'},a.orient==='portrait'?'Dọc':a.orient==='landscape'?'Ngang':'Tự xoay'),h('span',{class:'chip'},a.full?'Toàn màn hình':'Có thanh hệ thống'),h('span',{class:'chip'},a.net?'Có mạng':'Ngoại tuyến'),h('span',{class:'chip'},'Android 5.0+')),
+   h('div',{class:'row'},h('span',{class:'chip'},a.orient==='portrait'?'Dọc':a.orient==='landscape'?'Ngang':'Tự xoay'),h('span',{class:'chip'},a.full?'Toàn màn hình':'Có thanh hệ thống'),h('span',{class:'chip'},a.net?'Có mạng':'Ngoại tuyến'),h('span',{class:'chip'},'Android 5.0+'),a.back==='exit'?null:h('span',{class:'chip'},'Back: '+(a.back==='game'?'game xử lý':'bấm 2 lần')),...[a.cam&&'Camera',a.mic&&'Micro',a.loc&&'Vị trí'].filter(Boolean).map(t=>h('span',{class:'chip'},t))),
    h('div',{class:'card col',style:'gap:6px'},h('div',{class:'lbl'},'Kiểm tra trước khi xuất'),...chks.map(([lv,t])=>h('div',{class:'apkck '+lv},h('span',{class:'dot'}),h('span',null,t)))),
    h('div',{class:'card col',style:'gap:10px',id:'apkcloud'}),
+   h('details',{class:'card apkalt'},h('summary',null,'Kiểu khác: ứng dụng web cài được (PWA), dùng cả trên iPhone'),h('div',{class:'col',style:'gap:8px;margin-top:10px'},pw,h('div',{class:'hint'},'Không cần dựng gì: tải gói, đưa lên một nơi có địa chỉ https (GitHub Pages, Vercel, Netlify…) rồi “Thêm vào màn hình chính”. Chạy ngoại tuyến sau lần mở đầu. Không có cầu nối ứng dụng đầy đủ như APK.'))),
    h('details',{class:'card apkalt'},h('summary',null,'Cách khác: tự dựng bằng GitHub hoặc Android Studio'),h('div',{class:'col',style:'gap:8px;margin-top:10px'},btn,yb,h('div',{class:'col',style:'gap:6px'},h('div',{class:'lbl'},'Bốn bước lấy file .apk'),
     ...['Bấm “Tải gói dự án Android”, giải nén ra.','Tạo kho mới trên github.com và tải toàn bộ nội dung lên (Add file → Upload files).','Mở tab Actions → Build APK → Run workflow, đợi vài phút.','Vào Releases của kho, tải tệp .apk về điện thoại và cài đặt.'].map((t,i)=>h('div',{class:'apkst'},h('b',null,String(i+1)),h('span',null,t))),
     h('div',{class:'hint'},'Chi tiết có trong README.txt của gói. Tệp ký bằng khóa gỡ lỗi: cài và chia sẻ được, nhưng không dùng để đưa lên Google Play.'))))
@@ -2039,12 +2400,12 @@ const IM3={MAXB:2200000,tdec:new TextDecoder()};
 const baseName=p=>String(p||'').replace(/\\/g,'/').split('/').pop();
 const extOf=n=>(/\.([A-Za-z0-9]+)$/.exec(n||'')||[,''])[1].toLowerCase();
 async function im3Inflate(u8){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
-async function im3Unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Tệp ZIP không hợp lệ.');
+async function im3Unzip(buf,keep){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Tệp ZIP không hợp lệ.');
  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),usz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
   const name=IM3.tdec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(name.endsWith('/')||/(^|\/)(__MACOSX\/|\._)/.test(name)||usz>80e6)continue;
   const lnl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),ds=lo+30+lnl+lxl,raw=u.subarray(ds,ds+csz);
-  try{out.push({name:baseName(name),u8:meth===0?raw.slice():meth===8?await im3Inflate(raw):null})}catch(er){}}
+  try{out.push({name:keep?name.replace(/\\/g,'/'):baseName(name),u8:meth===0?raw.slice():meth===8?await im3Inflate(raw):null})}catch(er){}}
  return out.filter(f=>f.u8)}
 async function im3Collect(fileList){const out=[];for(const f of fileList){const u8=new Uint8Array(await f.arrayBuffer());if(extOf(f.name)==='zip')out.push(...await im3Unzip(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength)));else out.push({name:baseName(f.name),u8})}return out}
 const im3Find=(files,name)=>{const b=baseName(decodeURIComponent(String(name||''))).toLowerCase();return files.find(f=>f.name.toLowerCase()===b)};
@@ -2454,7 +2815,7 @@ function buildGal(){const P=$('#p-gal');P.style.flexDirection='column';
  G.tabs.gal={show(){galLoad()}};G.gal={onAuth(){if(G.cur==='gal')galLoad()}};$('#bpub').onclick=publish}
 
 /* ====== Khởi động ====== */
-function reloadAll(){loadCode();renderAssets();try{restorePaint()}catch(e){}try{refreshFxSources()}catch(e){}D3.sel=null;normScene();renderList();renderInsp();syncSettings();aiRender();try{G.tabs.apk&&G.tabs.apk.show()}catch(e){}}
+function reloadAll(){loadCode();renderAssets();try{restorePaint()}catch(e){}try{refreshFxSources()}catch(e){}D3.sel=null;normScene();renderList();renderInsp();syncSettings();aiRender();try{G.tabs.apk&&G.tabs.apk.show()}catch(e){}try{G.hist&&G.hist.open()}catch(e){}}
 G.reload=reloadAll;
 async function main(){
  const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);let p=all.find(x=>x.id===LSget('gm_cur',''))||all[0];
