@@ -1417,6 +1417,7 @@ body.bot-page-open{overflow:hidden;}
           </div>
           <div id="tbInfo" class="small-note hidden"></div>
           <div id="pvContainer"></div>
+          <div id="liveDiag" class="small-note" style="margin-top:6px;"></div>
         </div>
 
         <!-- GAME REVIEW -->
@@ -4517,8 +4518,50 @@ try{
 /* ---- Cố định Stockfish 18 chạy 1 luồng duy nhất (không dò/khởi động bản
    đa luồng nữa) — đơn giản, ổn định, không phụ thuộc cross-origin isolation
    hay SharedArrayBuffer. ---- */
+/* Môi trường máy: quyết định có dùng bản đầy đủ / đa luồng không. */
+function sfEnv(){
+  const ua = navigator.userAgent||'';
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  const mem = navigator.deviceMemory || (mobile ? 2 : 8);   // không biết RAM: máy tính coi là 8GB, điện thoại coi là 2GB (an toàn)
+  const cores = navigator.hardwareConcurrency || 2;
+  const iso = !!(self.crossOriginIsolated && typeof SharedArrayBuffer!=='undefined');
+  return {mobile, ios, mem, cores, iso};
+}
+function sfThreads(env){
+  if(env.mobile) return Math.max(1, Math.min(4, Math.floor(env.cores/2)));
+  return Math.max(1, Math.min(12, env.cores-1));
+}
+function sfHash(env, cand){
+  if(!cand.big) return 64;
+  if(env.mobile) return 64;
+  return cand.threaded ? 192 : 128;
+}
+function sfBadMap(){ try{ return JSON.parse(localStorage.getItem('dk_sf_bad')||'{}')||{}; }catch(e){ return {}; } }
+function sfBanned(id){ const m = sfBadMap(); return !!(m[id] && Date.now()-m[id] < 3*864e5); }
+function sfBan(id){ try{ const m = sfBadMap(); m[id] = Date.now(); localStorage.setItem('dk_sf_bad', JSON.stringify(m)); }catch(e){} }
+function sfCrashCheck(){
+  // Lần trước đang khởi tạo bản lớn mà trang bị tắt đột ngột (hết RAM) → tạm bỏ bản đó vài ngày.
+  try{ const id = localStorage.getItem('dk_sf_try'); if(id){ sfBan(id); localStorage.removeItem('dk_sf_try'); } }catch(e){}
+}
 function engineCandidates(){
+  sfCrashCheck();
   const list = [];
+  const env = sfEnv();
+  const canBig = env.mem >= 4 && !env.ios;
+  const BIG = 'https://unpkg.com/stockfish@19.0.0/src/';
+  if(canBig){
+    // Bản đầy đủ đa luồng: cần trang "cô lập chéo nguồn" (COOP/COEP) + SharedArrayBuffer + ít nhất 4 nhân.
+    if(env.iso && env.cores>=4 && (!env.mobile || env.mem>=6)){
+      list.push({id:'sf19-full-mt', big:true, threaded:true, js:BIG+'stockfish-19.js', wasm:BIG+'stockfish-19.wasm',
+        label:'Stockfish 19 đầy đủ'});
+    }
+    list.push({id:'sf19-full-single', big:true, threaded:false, js:BIG+'stockfish-19-single.js', wasm:BIG+'stockfish-19-single.wasm',
+      label:'Stockfish 19 đầy đủ (1 luồng)'});
+  }
+  list.forEach((c,i)=>{ if(sfBanned(c.id)) list[i]=null; });
+  const bigList = list.filter(Boolean);
+  list.length = 0; bigList.forEach(c=>list.push(c));
   // Stockfish 19 (bản "lite single", mạng NNUE mới nhất — mạnh hơn rõ rệt so
   // với bản 18 trước đây). Nếu vì lý do gì đó CDN của bản 19 chưa sẵn sàng ở
   // máy người dùng, hệ thống tự động rơi xuống bản 18/17.1/16 bên dưới, y hệt
@@ -4646,7 +4689,70 @@ function startEngineWorker(code, wasmUrl, timeoutMs){
     worker.postMessage('uci');
   });
 }
+async function fetchBinaryWithProgress(url, onProgress){
+  const resp = await fetch(url);
+  if(!resp.ok) throw new Error('HTTP '+resp.status);
+  const total = parseInt(resp.headers.get('content-length')||'0',10);
+  if(!resp.body || !resp.body.getReader){ const b = await resp.arrayBuffer(); onProgress && onProgress(1); return b; }
+  const rd = resp.body.getReader(); const parts = []; let got = 0;
+  for(;;){
+    const r = await rd.read(); if(r.done) break;
+    parts.push(r.value); got += r.value.length;
+    if(onProgress) onProgress(total ? Math.min(0.99, got/total) : 0, got);
+  }
+  const out = new Uint8Array(got); let o = 0;
+  for(const p of parts){ out.set(p, o); o += p.length; }
+  return out.buffer;
+}
+async function loadBigEngine(cand){
+  const statusEl = document.getElementById('engineStatus');
+  let code, wasmBuf, fromCache = false;
+  const cached = await getCachedEngine(cand);
+  if(cached && cached.wasm){ code = cached.js; wasmBuf = cached.wasm; fromCache = true; }
+  else{
+    if(navigator.onLine===false) throw new Error('offline');
+    statusEl.textContent = 'Đang tải '+cand.label+' (chỉ tải 1 lần)…';
+    code = await fetchWithRetry(cand.js, 1);
+    wasmBuf = await fetchBinaryWithProgress(cand.wasm, (p, got)=>{
+      statusEl.textContent = 'Đang tải '+cand.label+' ('+(p ? Math.round(p*100)+'%' : Math.round((got||0)/1048576)+' MB')+', chỉ tải 1 lần)…';
+    });
+  }
+  statusEl.textContent = 'Đang khởi động '+cand.label+'…';
+  const wasmBlob = URL.createObjectURL(new Blob([wasmBuf], {type:'application/wasm'}));
+  try{ localStorage.setItem('dk_sf_try', cand.id); }catch(e){}
+  let r;
+  try{ r = await startEngineWorker(code, wasmBlob, 90000); }
+  catch(err){ try{ localStorage.removeItem('dk_sf_try'); }catch(e){} try{ URL.revokeObjectURL(wasmBlob); }catch(e){} throw err; }
+  r.wasmBlobUrl = wasmBlob; r.fromCache = true;
+  if(!fromCache){
+    // lưu để lần sau mở là chạy ngay (không tải lại 94MB)
+    (async()=>{ try{
+      if(!(await idbPut('sf:'+cand.id+':js', code))) return;
+      if(!(await idbPut('sf:'+cand.id+':wasm', wasmBuf))) return;
+      await idbPut('sf:'+cand.id+':ok', 1);
+    }catch(e){} })();
+  }
+  return r;
+}
+/* Chạy thử 1 lượt tìm kiếm ngắn: bản lớn/đa luồng chỉ được dùng nếu thật sự trả về nước đi. */
+function sfSmoke(worker, cand){
+  return new Promise((resolve, reject)=>{
+    let done = false;
+    const fin = (err)=>{ if(done) return; done = true; clearTimeout(tm); try{ worker.removeEventListener('message', fn); }catch(e){} err ? reject(err) : resolve(); };
+    const fn = (e)=>{ const l = e.data; if(typeof l==='string' && l.startsWith('bestmove')) fin(); };
+    const tm = setTimeout(()=>fin(new Error('smoke timeout')), cand.threaded ? 40000 : 30000);
+    const env = sfEnv();
+    try{
+      worker.addEventListener('message', fn);
+      if(cand.threaded) worker.postMessage('setoption name Threads value '+sfThreads(env));
+      worker.postMessage('setoption name Hash value '+sfHash(env, cand));
+      worker.postMessage('position startpos');
+      worker.postMessage('go depth 12');
+    }catch(err){ fin(err); }
+  });
+}
 async function loadEngineCandidate(cand, timeoutMs){
+  if(cand.big) return loadBigEngine(cand);
   const online = navigator.onLine!==false;
   if(cand.builtin){
     const code = document.getElementById('builtinEngineSrc').textContent;
@@ -4712,19 +4818,26 @@ async function initEngine(){
       worker.onerror = handleEngineError;
       worker.postMessage('isready');
       await waitForReady(worker, 10000);
+      if(cand.big){ await sfSmoke(worker, cand); try{ worker.postMessage('ucinewgame'); }catch(e){} Engine.applied={multipv:null, threads:null, hash:null, skill:null}; try{ localStorage.removeItem('dk_sf_try'); }catch(e){} }
       Engine.ready = true; Engine.restartCount = 0;
       if(!cand.builtin && !loaded.fromCache) setTimeout(()=>cacheEngineInBackground(cand), 4000);
       statusEl.textContent = 'Sẵn sàng';
       modeEl.textContent = cand.label;
       // Cố định 1 luồng: slider Threads luôn khóa ở giá trị 1.
+      const _env = sfEnv(); const _th = cand.threaded ? sfThreads(_env) : 1;
       const threadsSlider = document.getElementById('threadsSlider');
-      threadsSlider.max=1; threadsSlider.value=1; threadsSlider.disabled=true;
-      Engine.settings.threads=1; document.getElementById('threadsVal').textContent='1';
+      threadsSlider.max = cand.threaded ? Math.max(1,_env.cores) : 1; threadsSlider.value=_th; threadsSlider.disabled=!cand.threaded;
+      Engine.settings.threads=_th; document.getElementById('threadsVal').textContent=String(_th);
+      if(cand.big){ Engine.settings.hashMb = sfHash(_env, cand); try{ document.getElementById('hashSlider').value=Engine.settings.hashMb; document.getElementById('hashVal').textContent=Engine.settings.hashMb; }catch(e){} }
+      modeEl.textContent = cand.label + (cand.threaded ? ' · '+_th+' luồng' : '');
+      LIVE_DEEP_DEPTH = cand.threaded ? 34 : cand.big ? (_env.mobile ? 22 : 28) : (_env.mobile ? 20 : 26);
+      LIVE_DEEP_MAX_MS = cand.threaded ? 60000 : (_env.mobile ? 25000 : 40000);
       requestLiveAnalysis();
       return;
     }catch(err){
       console.error('Engine candidate failed:', cand.id, err);
       lastErr = err;
+      if(cand.big && !/offline|HTTP|Failed to fetch|NetworkError|Load failed/i.test(String(err&&err.message||err))){ sfBan(cand.id); try{ localStorage.removeItem('dk_sf_try'); }catch(e){} }
       if(attached){
         // Dọn sạch worker của ứng viên vừa hỏng (không để nó tự kích hoạt lại
         // handleEngineError) và trả trạng thái option về trống để engine kế
@@ -4757,6 +4870,72 @@ function handleEngineError(e){
     toast('Engine gặp lỗi nhiều lần liên tiếp. Vui lòng bấm nút "Khởi động lại" trong tab Engine.');
   }
 }
+/* Gửi 'isready' tới worker chính và chờ 'readyok': true = Engine còn sống. */
+function engineProbe(ms){
+  return new Promise(res=>{
+    const w = Engine.worker;
+    if(!w || !Engine.ready){ res(false); return; }
+    let done=false;
+    const fn = (e)=>{ if(e.data==='readyok') fin(true); };
+    const fin = (v)=>{ if(done) return; done=true; clearTimeout(tm); try{ w.removeEventListener('message', fn); }catch(_){} res(v); };
+    const tm = setTimeout(()=>fin(false), ms||3500);
+    try{ w.addEventListener('message', fn); w.postMessage('isready'); }catch(err){ fin(false); }
+  });
+}
+/* Kiểm tra Engine; nếu đã chết/treo (hay gặp trên điện thoại khi hết RAM hoặc tab bị đóng băng) thì tự khởi động lại. */
+async function engineSelfCheck(why){
+  if(engineProbing || reviewRunning) return;
+  engineProbing = true;
+  try{
+    const st = (document.getElementById('engineStatus')||{}).textContent||'';
+    if(!Engine.worker || !Engine.ready){
+      if(!/Đang tải/.test(st) && navigator.onLine!==false){ Engine.restartCount=0; initEngine(); }
+      return;
+    }
+    const ok = await engineProbe(3500);
+    if(!ok){
+      console.warn('Engine không phản hồi ('+why+') — khởi động lại');
+      runningJob=null; queuedJob=null;
+      try{ toast('Engine không phản hồi — đang khởi động lại…'); }catch(_){}
+      Engine.restartCount=0; initEngine();
+    }else{
+      if(why==='review-done'){ try{ Engine.worker.postMessage('ucinewgame'); }catch(_){} }
+      requestLiveAnalysis();
+    }
+  }finally{ engineProbing = false; }
+}
+setInterval(()=>{
+  try{
+    if(reviewRunning || engineProbing || document.hidden || !liveAnalysisEnabled) return;
+    if(Engine.ready && runningJob && !runningJob.preempted){
+      const last = Math.max(lastEngineMsgAt, runningJob.t0||0);
+      if(Date.now()-last > ((runningJob.opts && runningJob.opts.depth>LIVE_MAX_DEPTH) ? 60000 : 20000)) engineSelfCheck('silent');
+    }
+  }catch(e){}
+}, 5000);
+setInterval(()=>{
+  try{
+    const el = document.getElementById('liveDiag'); if(!el) return;
+    let txt = '';
+    const d = (document.getElementById('statDepth')||{}).textContent||'-';
+    if(reviewRunning) txt = 'Game Review đang chạy…';
+    else if(!Engine.ready) txt = (document.getElementById('engineStatus')||{}).textContent||'Engine chưa sẵn sàng';
+    else if(!liveWanted()){ txt = (typeof BotGame!=='undefined' && BotGame.active) ? 'Đang chơi với Bot — phân tích trực tiếp tạm dừng' : 'Phân tích trực tiếp đang tắt'; }
+    else if(runningJob) txt = (runningJob.opts && runningJob.opts.depth>LIVE_MAX_DEPTH) ? ('Đang đào sâu hơn… depth '+d) : ('Đang phân tích… depth '+d);
+    else txt = 'Xong ở depth '+d;
+    if(el.textContent!==txt) el.textContent = txt;
+    // Engine sống, đang muốn bật mà không chạy gì → khởi động lại phân tích cho vị trí hiện tại
+    if(!reviewRunning && Engine.ready && liveWanted() && !runningJob && !queuedJob && !liveDebounce_pending()){
+      const f = currentNode && currentNode.fen;
+      if(f && el._lastFen!==f){ el._lastFen=f; requestLiveAnalysis(); }
+    }
+  }catch(e){}
+}, 3000);
+function liveDebounce_pending(){ return false; }
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible') setTimeout(()=>{ try{ engineSelfCheck('visible'); }catch(e){} }, 400);
+});
+window.addEventListener('pageshow', ()=>{ setTimeout(()=>{ try{ engineSelfCheck('pageshow'); }catch(e){} }, 600); });
 function restartEngine(){
   Engine.restartCount=0;
   try{ if(!reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active)){ liveAnalysisEnabled = true; syncEngineToggleUi(); } }catch(e){}
@@ -4767,7 +4946,9 @@ document.getElementById('btnEngineRestart').addEventListener('click', restartEng
 // không ảnh hưởng ván đang chơi với Bot (Bot dùng engine offline riêng).
 window.addEventListener('online', ()=>{ if(!Engine.ready) restartEngine(); });
 
+var lastEngineMsgAt = Date.now(), engineProbing = false;
 function handleEngineMessage(e){
+  lastEngineMsgAt = Date.now();
   const line = typeof e.data==='string' ? e.data : '';
   if(line==='readyok') return; // xử lý riêng trong waitForReady lúc khởi động
   if(line.startsWith('info')){ parseInfoLine(line); return; }
@@ -4839,7 +5020,7 @@ function applyOptionsForJob(opts){
     Engine.worker.postMessage('setoption name MultiPV value '+opts.multipv);
     Engine.applied.multipv=opts.multipv;
   }
-  const threads = 1;
+  const threads = Engine.threadsSupported ? Math.max(1, Engine.settings.threads|0) : 1;
   if(Engine.applied.threads!==threads){
     Engine.worker.postMessage('setoption name Threads value '+threads);
     Engine.applied.threads=threads;
@@ -4859,6 +5040,7 @@ function applyOptionsForJob(opts){
   }
 }
 function startJob(job){
+  job.t0 = Date.now();
   runningJob=job;
   curMultiPvLines={};
   applyOptionsForJob(job.opts);
@@ -4890,7 +5072,7 @@ function armStopGuard(j){
       console.warn('Engine không phản hồi lệnh stop — khởi động lại engine');
       Engine.restartCount = 0; initEngine();
     }
-  }, 6000);
+  }, 3500);
 }
 function stopEngine(){ if(Engine.worker) Engine.worker.postMessage('stop'); }
 
@@ -5146,7 +5328,7 @@ function rememberEval(fen, entry){
 }
 function currentEngineOpts(){
   return {
-    depth: netScaleDepth(LIVE_MAX_DEPTH), multipv:Engine.settings.multipv,
+    depth: LIVE_MAX_DEPTH, multipv:Engine.settings.multipv,
     threads:Engine.settings.threads, hashMb:Engine.settings.hashMb,
     nodes:Engine.settings.nodes, movetimeMs:Engine.settings.movetimeMs,
     mode:'depth'
@@ -5155,9 +5337,33 @@ function currentEngineOpts(){
 
 let liveAnalysisEnabled = true;
 let liveDebounce = null;
+var liveDeep = {timer:0};
+const LIVE_IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+var LIVE_DEEP_DEPTH = LIVE_IS_MOBILE ? 20 : 26;     // đào sâu dần sau khi có kết quả nhanh
+var LIVE_DEEP_MAX_MS = LIVE_IS_MOBILE ? 25000 : 40000;
+/* Lưu kết quả theo độ sâu THỰC SỰ đạt được (kể cả khi bị ngắt giữa chừng) → luôn đúng, không còn lưu nhầm kết quả nông. */
+function liveCacheLines(fen, opts, lines){
+  try{
+    const l1 = lines && lines[1]; if(!l1) return;
+    const reached = l1.depth|0; if(reached < 8) return;
+    cacheSet(cacheKeyFor(fen, Object.assign({}, opts, {depth:reached})), {lines: JSON.parse(JSON.stringify(lines))});
+  }catch(e){}
+}
+/* Phân tích trực tiếp có "đang muốn bật" không? Bot/Review tạm tắt biến liveAnalysisEnabled; nếu chip Engine vẫn "đang bật"
+   mà biến bị lệch (vd. sau khi chơi Bot) thì tự bật lại thay vì để Engine đứng im. */
+function liveWanted(){
+  if(liveAnalysisEnabled) return true;
+  try{
+    const chip = document.getElementById('engineToggle');
+    if(chip && chip.classList.contains('on') && !reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active)){
+      liveAnalysisEnabled = true; return true;
+    }
+  }catch(e){}
+  return false;
+}
 function requestLiveAnalysis(){
-  if(!liveAnalysisEnabled) return;
-  clearTimeout(liveDebounce);
+  if(!liveWanted()) return;
+  clearTimeout(liveDebounce); clearTimeout(liveDeep.timer);
   liveDebounce = setTimeout(()=>{
     if(!Engine.ready) return;
     const fen = currentNode.fen;
@@ -5168,17 +5374,40 @@ function requestLiveAnalysis(){
     if(cached){
       renderPvLines(fen, cached.lines);
       maybeClassifyNode(currentNode);
+      liveDeepen(fen, opts, ((cached.lines[1]||{}).depth)|0);
       return;
     }
     analyzePosition(fen, opts, (lines)=>{
       if(currentNode.fen!==fen) return; // vị trí đã đổi — kết quả cũ, bỏ qua
       renderPvLines(fen, lines);
-    }, (bestUci, lines)=>{
-      cacheSet(key, {lines: JSON.parse(JSON.stringify(lines))});
+    }, (bestUci, lines, job)=>{
+      liveCacheLines(fen, opts, lines);
       if(currentNode.fen===fen) renderPvLines(fen, lines);
+      if(job && job.preempted) return;
       maybeClassifyNode(currentNode);
+      liveDeepen(fen, opts, ((lines[1]||{}).depth)|0);
     });
   }, 180);
+}
+/* Giai đoạn 2: tiếp tục đào sâu vị trí hiện tại (như Chess.com) tới LIVE_DEEP_DEPTH hoặc hết thời gian; đi nước khác là dừng ngay. */
+function liveDeepen(fen, baseOpts, haveDepth){
+  if(!liveAnalysisEnabled || !Engine.ready || !currentNode || currentNode.fen!==fen) return;
+  if(haveDepth >= LIVE_DEEP_DEPTH) return;
+  const opts = Object.assign({}, baseOpts, {depth: LIVE_DEEP_DEPTH});
+  const id = analyzePosition(fen, opts, (lines)=>{
+    if(currentNode.fen!==fen) return;
+    if((((lines[1]||{}).depth)|0) <= haveDepth) return;   // đang tìm lại từ depth thấp: không vẽ lùi
+    renderPvLines(fen, lines);
+  }, (bestUci, lines)=>{
+    clearTimeout(liveDeep.timer);
+    if((((lines[1]||{}).depth)|0) <= haveDepth) return;
+    liveCacheLines(fen, opts, lines);
+    if(currentNode.fen===fen){ renderPvLines(fen, lines); maybeClassifyNode(currentNode); }
+  });
+  if(id!==null){
+    clearTimeout(liveDeep.timer);
+    liveDeep.timer = setTimeout(()=>{ if(runningJob && runningJob.id===id && !runningJob.preempted) stopEngine(); }, LIVE_DEEP_MAX_MS);
+  }
 }
 function renderPvLines(fen, lines){
   const container = document.getElementById('pvContainer');
@@ -5428,8 +5657,12 @@ function reviewPoolSize(){
   else if(cores>=4) n = 3;
   else if(cores>=2) n = 2;
   else n = 1;
+  if(Engine.candidate && Engine.candidate.threaded) return 1;
+  if(Engine.candidate && Engine.candidate.big) n = Math.min(n, (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')) ? 1 : 3);
   const mem = navigator.deviceMemory;
   if(mem){ if(mem<=2) n = 1; else if(mem<=4) n = Math.min(n,2); else if(mem<=8) n = Math.min(n,4); }
+  // Điện thoại: RAM hạn chế, hệ điều hành dễ giết worker → chỉ 1 luồng phụ.
+  if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')) n = Math.min(n,2);
   return n;
 }
 function reviewTimeoutMs(opts){
@@ -5948,8 +6181,7 @@ async function runGameReview(){
     // Luôn trả Engine trực tiếp về trạng thái trước khi review (không bao giờ kẹt ở "đã tắt").
     liveAnalysisEnabled = (typeof BotGame!=='undefined' && BotGame.active) ? false : wasLive;
     syncEngineToggleUi();
-    if(!Engine.worker || !Engine.ready){ if(!Engine.restarting){ restartEngine(); } }
-    else requestLiveAnalysis();
+    engineSelfCheck('review-done');
   }
 }
 document.getElementById('btnStopReview').addEventListener('click', ()=>{
