@@ -450,6 +450,14 @@ textarea:focus, .text-input:focus{outline:none;border-color:var(--accent);}
 .field{background:var(--panel-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;}
 .field b{display:block;color:var(--text-faint);font-weight:600;font-size:10.5px;}
 .field span{font-family:var(--font-mono);}
+.live-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;margin:6px 0;border:1px solid var(--danger);border-radius:var(--radius);font-size:12px;}
+.live-bar .lv-names{font-weight:600}.live-bar .lv-clock,.live-bar .lv-status{color:var(--text-faint)}.live-bar .lv-grow{flex:1}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#e0453a;box-shadow:0 0 0 0 rgba(224,69,58,.6);animation:lvpulse 1.6s infinite}
+.live-dot.lv-off{background:#888;animation:none}
+@keyframes lvpulse{70%{box-shadow:0 0 0 7px rgba(224,69,58,0)}100%{box-shadow:0 0 0 0 rgba(224,69,58,0)}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+.lv-row{padding:8px 10px;margin-top:6px;border:1px solid var(--danger-soft);border-radius:var(--radius);font-size:12px;cursor:pointer}
+.lv-row:hover,.lv-row.sel{border-color:var(--danger)}
 .err-box{background:var(--danger-soft);border:1px solid var(--danger);color:#e6a49b;padding:9px 11px;border-radius:var(--radius);font-size:12px;margin-top:8px;}
 .ok-box{background:var(--success-soft);border:1px solid var(--success);color:#9cd2b3;padding:9px 11px;border-radius:var(--radius);font-size:12px;margin-top:8px;}
 .setup-palette-row{display:flex;gap:6px;flex-wrap:wrap;}
@@ -1240,6 +1248,7 @@ body.bot-page-open{overflow:hidden;}
         <button class="menu-item" id="btnImportPgn" role="menuitem">Nhập PGN…</button>
         <button class="menu-item" id="btnFen" role="menuitem">Nhập FEN…</button>
         <button class="menu-item" id="btnImportOnline" role="menuitem">Nhập từ chess.com / lichess…</button>
+        <button class="menu-item" id="btnLiveWatch" role="menuitem">Xem trực tiếp ván đang chơi…</button>
       </div>
     </div>
   </nav>
@@ -1279,6 +1288,17 @@ body.bot-page-open{overflow:hidden;}
       <span class="color-dot active" data-color="#c9302c" style="background:#c9302c" title="Đỏ"></span>
       <span class="color-dot" data-color="#e0a800" style="background:#e0a800" title="Vàng"></span>
       <span class="color-dot" data-color="#1c7ed6" style="background:#1c7ed6" title="Xanh dương"></span>
+    </div>
+
+    <div class="live-bar hidden" id="liveBar">
+      <span class="live-dot" id="lvBarDot"></span><b id="lvBarSrc">Trực tiếp</b>
+      <span id="lvBarNames" class="lv-names"></span>
+      <span id="lvBarClock" class="lv-clock"></span>
+      <span id="lvBarStatus" class="lv-status"></span>
+      <span class="lv-grow"></span>
+      <button class="hbtn hidden" id="lvBarJump">Về nước mới nhất</button>
+      <button class="hbtn hidden" id="lvBarGames">Ván khác</button>
+      <button class="hbtn" id="lvBarStop">Dừng xem</button>
     </div>
 
     <div class="board-players-row hidden" id="bpTopRow">
@@ -1880,6 +1900,36 @@ body.bot-page-open{overflow:hidden;}
     <div class="modal-actions">
       <button class="hbtn" id="onlineCancel">Đóng</button>
       <button class="hbtn primary" id="onlineOk">Tìm ván</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modalLive">
+  <div class="modal">
+    <h3>Xem trực tiếp ván đang chơi</h3>
+    <select id="lvMode" class="text-input" style="margin-bottom:8px;cursor:pointer;">
+      <option value="li-game">Lichess — ván theo link hoặc mã ván</option>
+      <option value="li-user">Lichess — ván đang chơi của một người</option>
+      <option value="li-tv">Lichess TV — ván hay nhất đang diễn ra</option>
+      <option value="li-bc">Lichess — giải đấu (nhiều bàn)</option>
+      <option value="cc-live">Chess.com — ván trực tiếp (link ván)</option>
+      <option value="cc-daily">Chess.com — ván Daily của một người</option>
+    </select>
+    <select id="lvTvCh" class="text-input hidden" style="margin-bottom:8px;cursor:pointer;">
+      <option value="Top Rated">Hạng cao nhất</option>
+      <option value="Blitz">Blitz</option>
+      <option value="Bullet">Bullet</option>
+      <option value="Rapid">Rapid</option>
+      <option value="Classical">Cờ chậm</option>
+      <option value="UltraBullet">Siêu Bullet</option>
+    </select>
+    <input type="text" id="lvInput" class="text-input" style="width:100%;" placeholder="Link hoặc mã ván" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="small-note" id="lvHelp"></div>
+    <div id="lvMsg" style="margin-top:8px;"></div>
+    <div id="lvList"></div>
+    <div class="modal-actions">
+      <button class="hbtn" id="lvClose">Đóng</button>
+      <button class="hbtn primary" id="lvStart">Bắt đầu xem</button>
     </div>
   </div>
 </div>
@@ -8298,6 +8348,488 @@ const btnPgnOnline = document.getElementById('btnPgnOnline');
 if(btnPgnOnline) btnPgnOnline.addEventListener('click', ()=>document.getElementById('btnImportOnline').click());
 document.getElementById('onlineCancel').addEventListener('click', ()=>toggleModal('modalOnline', false));
 document.getElementById('onlineOk').addEventListener('click', onlineSearch);
+/* ================================================================
+   13f. XEM TRỰC TIẾP ván đang chơi (lichess / chess.com) — máy phân tích từng nước mới như bình luận giải đấu.
+   - lichess: ván theo link/mã, ván đang chơi của một người, Lichess TV, giải đấu (Broadcast) nhiều bàn.
+   - chess.com: ván trực tiếp theo link ván, ván Daily của một người.
+   Nước mới tự thêm vào cây nước đi; đang ở nước mới nhất thì bàn cờ tự theo, Engine phân tích ngay.
+   ================================================================ */
+const Live = {active:false, gen:0, src:'', label:'', sans:null, endNode:null, headers:{}, abort:null, games:[], sel:null,
+              tv:null, clocks:null, ended:false, status:'', last:0};
+const lvSleep = ms=>new Promise(r=>setTimeout(r,ms));
+const lvEl = id=>document.getElementById(id);
+function lvFormatClock(sec){
+  if(sec===undefined || sec===null || isNaN(sec)) return '';
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s).padStart(2,'0');
+}
+/* Tách các nước đi (SAN) từ phần movetext của PGN, bỏ chú thích/biến/số nước/kết quả. */
+function lvSansFromMovetext(txt){
+  let s = String(txt||'');
+  s = s.replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ');
+  let prev; do{ prev = s; s = s.replace(/\([^()]*\)/g,' '); }while(s!==prev);
+  s = s.replace(/\$\d+/g,' ').replace(/\d+\s*\.(\.\.)?/g,' ').replace(/\b(1-0|0-1|1\/2-1\/2)\b/g,' ').replace(/\*/g,' ');
+  return s.split(/\s+/).map(x=>x.replace(/[!?]+$/,'')).filter(x=>x && /^[KQRBNOa-h0]/.test(x));
+}
+function lvParsePgnGames(text){
+  const blocks = String(text||'').replace(/\r/g,'').split(/\n\s*\n(?=\[)/);
+  const games = [];
+  for(let i=0;i<blocks.length;i++){
+    const b = blocks[i];
+    if(!/^\s*\[/.test(b)) continue;
+    // một ván = khối tiêu đề + khối nước đi (có thể nằm ở khối kế tiếp)
+    let head = b, body = '';
+    const hm = /^((?:\s*\[[^\]]*\]\s*\n?)+)([\s\S]*)$/.exec(b);
+    if(hm){ head = hm[1]; body = hm[2]; }
+    if(!body.trim() && blocks[i+1] && !/^\s*\[/.test(blocks[i+1])){ body = blocks[i+1]; i++; }
+    const headers = {};
+    head.replace(/\[(\w+)\s+"([^"]*)"\]/g, (m,k,v)=>{ headers[k]=v; return m; });
+    if(headers.Variant && !/^standard$/i.test(headers.Variant)) continue;
+    const sans = lvSansFromMovetext(body);
+    const key = [headers.Round||'', headers.White||'', headers.Black||'', headers.Board||''].join('|');
+    const res = headers.Result || '*';
+    games.push({key, headers, sans, live: res==='*'});
+  }
+  return games;
+}
+function lvBuildPgn(h, sans){
+  const keys = ['Event','Site','Date','Round','White','Black','Result','WhiteElo','BlackElo','TimeControl'];
+  let out = '';
+  keys.forEach(k=>{ if(h[k]!==undefined && h[k]!==null && h[k]!=='') out += '['+k+' "'+String(h[k]).replace(/"/g,"'")+'"]\n'; });
+  if(!h.Result) out += '[Result "*"]\n';
+  out += '\n';
+  const mv = [];
+  sans.forEach((s,i)=>{ mv.push((i%2===0 ? (i/2+1)+'. ' : '')+s); });
+  return out + mv.join(' ') + ' ' + (h.Result||'*') + '\n';
+}
+function lvMainEnd(){ let n = rootNode; while(n && n.children && n.children.length) n = n.children[0]; return n; }
+function lvStatusText(t){ Live.status = t; lvRenderBar(); }
+function lvRenderBar(){
+  const bar = lvEl('liveBar'); if(!bar) return;
+  bar.classList.toggle('hidden', !Live.active);
+  if(!Live.active) return;
+  const h = Live.headers||{};
+  lvEl('lvBarSrc').textContent = Live.label || 'Trực tiếp';
+  const names = (h.White||'?')+(h.WhiteElo?' ('+h.WhiteElo+')':'')+'  –  '+(h.Black||'?')+(h.BlackElo?' ('+h.BlackElo+')':'');
+  lvEl('lvBarNames').textContent = names;
+  const clk = Live.clocks ? '⏱ '+lvFormatClock(Live.clocks.w)+' · '+lvFormatClock(Live.clocks.b) : '';
+  lvEl('lvBarClock').textContent = clk;
+  const behind = Live.endNode && currentNode!==Live.endNode;
+  lvEl('lvBarStatus').textContent = Live.status || (Live.ended ? 'Đã kết thúc' : 'Đang theo dõi');
+  lvEl('lvBarJump').classList.toggle('hidden', !behind);
+  lvEl('lvBarDot').classList.toggle('lv-off', !!Live.ended);
+  lvEl('lvBarGames').classList.toggle('hidden', !(Live.games && Live.games.length>1));
+}
+function lvApplyHeaders(){
+  if(!rootNode) return;
+  rootNode.headers = Object.assign({}, rootNode.headers||{}, Live.headers);
+  refreshGameInfo(rootNode.headers);
+}
+function lvRebuild(sans){
+  const pgn = lvBuildPgn(Live.headers, sans);
+  const ok = loadPgnFlow(pgn, 'onlineMsg');
+  if(ok){ Live.sans = sans.slice(); Live.endNode = lvMainEnd(); lvApplyHeaders(); }
+  lvRenderBar();
+  return ok;
+}
+/* Đồng bộ danh sách nước đi mới nhất của nguồn vào cây nước đi. */
+function lvSync(sans, headers){
+  if(!Live.sans) Live.headers = {};
+  if(headers) Live.headers = Object.assign({}, Live.headers, headers);
+  const prev = Live.sans;
+  const extendsPrev = prev && Live.endNode && sans.length>=prev.length && prev.every((s,i)=>s===sans[i]);
+  if(!extendsPrev) return lvRebuild(sans);
+  if(sans.length===prev.length){ lvApplyHeaders(); lvRenderBar(); return true; }
+  let end = Live.endNode;
+  const wasAtEnd = (currentNode===end);
+  let i = prev.length, ok = true;
+  for(; i<sans.length; i++){
+    let res = null; const g = new Chess(end.fen);
+    try{ res = g.move(sans[i], {sloppy:true}); }catch(e){}
+    if(!res){ ok = false; break; }
+    const node = newNode(g.fen(), res, end);
+    end.children.push(node);
+    end = node;
+  }
+  if(!ok) return lvRebuild(sans);
+  Live.sans = sans.slice(); Live.endNode = end;
+  lvApplyHeaders();
+  if(wasAtEnd){ currentNode = end; afterNavigate(); }   // đang ở nước mới nhất → bàn cờ tự theo, Engine phân tích ngay
+  else refreshMoveList();
+  lvRenderBar();
+  return true;
+}
+function lvResultText(r){ return r==='1-0' ? 'Trắng thắng' : r==='0-1' ? 'Đen thắng' : r==='1/2-1/2' ? 'Hòa' : ''; }
+function lvFinish(result){
+  Live.ended = true;
+  if(result) Live.headers.Result = result;
+  lvApplyHeaders();
+  lvStatusText('Đã kết thúc'+(lvResultText(result) ? ' · '+lvResultText(result) : ''));
+  if(Live.tv){
+    const gen = Live.gen, ch = Live.tv;
+    setTimeout(()=>{ if(gen===Live.gen && Live.tv===ch) lvTvNext(gen); }, 5000);
+  }
+}
+function lvStop(silent){
+  Live.gen++;
+  try{ if(Live.abort) Live.abort.abort(); }catch(e){}
+  Live.abort = null;
+  const was = Live.active;
+  Live.active = false; Live.tv = null; Live.ended = false; Live.games = []; Live.sel = null; Live.clocks = null; Live.status = '';
+  lvRenderBar();
+  if(was && !silent) toast('Đã dừng xem trực tiếp. Ván vẫn còn trên bàn cờ để bạn phân tích.');
+}
+function lvErrText(e){
+  if(e && e.status===404) return 'Không tìm thấy ván hoặc giải này (hoặc đã bị xóa).';
+  if(e && e.status===429) return 'Bị giới hạn tần suất truy cập. Hãy đợi một lát rồi thử lại.';
+  if(e && e.name==='AbortError') return 'Hết thời gian chờ. Kiểm tra mạng rồi thử lại.';
+  if(e && e.message==='tcn') return 'Không giải mã được nước đi từ chess.com cho ván này. Hãy thử chế độ "Ván Daily" hoặc xem trên lichess.';
+  if(e && e.message==='notv') return 'Kênh TV này hiện chưa có ván.';
+  if(e && e.message==='nouser') return 'Người chơi này hiện không có ván đang chơi.';
+  if(e && e.message==='nobc') return 'Không đọc được giải đấu này. Hãy dán link vòng đấu (lichess.org/broadcast/…).';
+  if(e && e.message==='bad') return 'Không nhận ra link/tên. Kiểm tra lại rồi thử lại.';
+  return 'Không kết nối được (mạng hoặc trang nguồn chặn truy cập từ trình duyệt). Kiểm tra mạng rồi thử lại.';
+}
+/* ---------- Đọc luồng NDJSON (lichess) ---------- */
+async function lvReadNdjson(resp, onObj, gen){
+  const rd = resp.body.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for(;;){
+    const r = await rd.read();
+    if(r.done) break;
+    if(gen!==Live.gen){ try{ rd.cancel(); }catch(e){} return; }
+    Live.last = Date.now();
+    buf += dec.decode(r.value, {stream:true});
+    let i;
+    while((i = buf.indexOf('\n'))>=0){
+      const line = buf.slice(0,i).trim(); buf = buf.slice(i+1);
+      if(!line) continue;
+      try{ onObj(JSON.parse(line)); }catch(e){}
+    }
+  }
+}
+/* ---------- LICHESS: một ván ---------- */
+function lvLichessHeaders(g){
+  const pw = (g.players && g.players.white) || {}, pb = (g.players && g.players.black) || {};
+  const nm = p=>p.user ? p.user.name : (p.aiLevel ? 'Stockfish cấp '+p.aiLevel : 'Ẩn danh');
+  const res = g.winner==='white' ? '1-0' : g.winner==='black' ? '0-1' : (g.status && g.status!=='started' && g.status!=='created' ? '1/2-1/2' : '*');
+  const d = g.createdAt ? new Date(g.createdAt) : null;
+  const h = {Event:'Lichess trực tiếp'+(g.speed?' · '+g.speed:''), Site:'https://lichess.org/'+g.id, White:nm(pw), Black:nm(pb), Result:res};
+  if(pw.rating) h.WhiteElo = pw.rating; if(pb.rating) h.BlackElo = pb.rating;
+  if(d && !isNaN(d)) h.Date = d.getUTCFullYear()+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+String(d.getUTCDate()).padStart(2,'0');
+  if(g.clock) h.TimeControl = g.clock.initial+'+'+g.clock.increment;
+  return h;
+}
+async function lvLichessExport(id){
+  const txt = await onlineFetchText('https://lichess.org/game/export/'+id+'?clocks=false&evals=false&opening=false', {Accept:'application/json'});
+  return JSON.parse(txt);
+}
+function lvIsOngoing(g){ return g && (g.status==='started' || g.status==='created'); }
+async function lvLichessGame(id, gen, label){
+  const g = await lvLichessExport(id);
+  if(gen!==Live.gen) return;
+  if(g.variant && g.variant!=='standard' && g.variant!=='fromPosition') throw new Error('bad');
+  Live.active = true; Live.label = label; Live.sans = null; Live.ended = false; Live.clocks = null; Live.headers = {};
+  const sans = (g.moves||'').trim() ? g.moves.trim().split(/\s+/) : [];
+  lvSync(sans, lvLichessHeaders(g));
+  if(!lvIsOngoing(g)){ lvFinish(lvLichessHeaders(g).Result); return; }
+  lvStatusText('Đang theo dõi trực tiếp');
+  lvLichessLoop(id, gen);   // chạy nền
+}
+async function lvLichessLoop(id, gen){
+  while(gen===Live.gen){
+    const ac = ('AbortController' in window) ? new AbortController() : null;
+    Live.abort = ac; Live.last = Date.now();
+    const wd = setInterval(()=>{ if(Date.now()-Live.last>45000 && ac) ac.abort(); }, 10000);
+    let resync = false;
+    try{
+      const r = await fetch('https://lichess.org/api/stream/game/'+id, {signal: ac?ac.signal:undefined, headers:{Accept:'application/x-ndjson'}});
+      if(!r.ok){ const e = new Error('HTTP '+r.status); e.status = r.status; throw e; }
+      await lvReadNdjson(r, (o)=>{
+        if(gen!==Live.gen) return;
+        if(o.wc!==undefined || o.bc!==undefined){ Live.clocks = {w:o.wc, b:o.bc}; }
+        const f4 = s=>String(s).split(' ').slice(0,4).join(' ');
+        if(o.lm && o.fen && Live.sans && Live.endNode && f4(o.fen)===f4(Live.endNode.fen)){ lvRenderBar(); return; }   // đã có vị trí này
+        if(o.lm && o.fen && Live.sans && Live.endNode){
+          const lm = String(o.lm);
+          let res = null;
+          const g = new Chess(Live.endNode.fen);
+          const tryMove = (from,to,pr)=>{ try{ return g.move({from, to, promotion:pr}); }catch(e){ return null; } };
+          res = tryMove(lm.slice(0,2), lm.slice(2,4), lm.slice(4,5)||undefined);
+          if(!res){ // nhập thành kiểu "vua ăn xe"
+            const map = {e1h1:'g1', e1a1:'c1', e8h8:'g8', e8a8:'c8'};
+            if(map[lm.slice(0,4)]) res = tryMove(lm.slice(0,2), map[lm.slice(0,4)]);
+          }
+          if(!res || f4(g.fen())!==f4(o.fen)){ resync = true; try{ if(ac) ac.abort(); }catch(e){} return; }
+          lvSync(Live.sans.concat(res.san), null);
+          lvStatusText('Đang theo dõi trực tiếp');
+        } else if(o.clock===undefined && o.players){ /* dòng mô tả ván — bỏ qua, đã nạp bằng export */ }
+      }, gen);
+    }catch(e){
+      if(gen!==Live.gen){ clearInterval(wd); return; }
+    }
+    clearInterval(wd);
+    if(gen!==Live.gen) return;
+    // luồng đóng: kiểm tra ván đã kết thúc chưa, đồng thời đối chiếu lại toàn bộ nước đi
+    try{
+      const g = await lvLichessExport(id);
+      if(gen!==Live.gen) return;
+      const sans = (g.moves||'').trim() ? g.moves.trim().split(/\s+/) : [];
+      lvSync(sans, lvLichessHeaders(g));
+      if(!lvIsOngoing(g)){ lvFinish(lvLichessHeaders(g).Result); return; }
+    }catch(e){ if(gen!==Live.gen) return; lvStatusText('Mất kết nối — đang thử lại…'); }
+    await lvSleep(resync ? 300 : 2000);
+  }
+}
+/* ---------- LICHESS TV ---------- */
+async function lvTv(channel, gen){
+  const ch = JSON.parse(await onlineFetchText('https://lichess.org/api/tv/channels', {Accept:'application/json'}));
+  const c = ch[channel];
+  if(!c || !c.gameId) throw new Error('notv');
+  Live.tv = channel;
+  await lvLichessGame(c.gameId, gen, 'Lichess TV · '+channel);
+}
+async function lvTvNext(gen){
+  try{
+    const ch = JSON.parse(await onlineFetchText('https://lichess.org/api/tv/channels', {Accept:'application/json'}));
+    const c = ch[Live.tv]; if(!c || !c.gameId || gen!==Live.gen) { setTimeout(()=>{ if(gen===Live.gen && Live.tv) lvTvNext(gen); }, 8000); return; }
+    const tvName = Live.tv;
+    await lvLichessGame(c.gameId, gen, 'Lichess TV · '+tvName);
+  }catch(e){ if(gen===Live.gen && Live.tv) setTimeout(()=>lvTvNext(gen), 8000); }
+}
+/* ---------- LICHESS: ván đang chơi của một người ---------- */
+async function lvLichessUser(user, gen){
+  const find = async ()=>{
+    const g = JSON.parse(await onlineFetchText('https://lichess.org/api/user/'+encodeURIComponent(user)+'/current-game?moves=true', {Accept:'application/json'}));
+    return lvIsOngoing(g) ? g : null;
+  };
+  const g = await find();
+  if(gen!==Live.gen) return;
+  if(g){ await lvLichessGame(g.id, gen, 'Lichess · @'+user); return; }
+  // chưa có ván đang chơi: chờ, có ván mới thì tự xem
+  Live.active = true; Live.label = 'Lichess · @'+user; Live.headers = {}; Live.sans = null;
+  lvStatusText('Chờ '+user+' bắt đầu ván mới…');
+  (async()=>{
+    while(gen===Live.gen){
+      await lvSleep(15000);
+      if(gen!==Live.gen) return;
+      try{ const g2 = await find(); if(g2 && gen===Live.gen){ await lvLichessGame(g2.id, gen, 'Lichess · @'+user); return; } }catch(e){}
+    }
+  })();
+}
+/* ---------- Vòng thăm dò chung (broadcast, chess.com…) ---------- */
+function lvApplyPoll(r){
+  if(r.games){
+    Live.games = r.games;
+    if(!Live.sel || !r.games.find(g=>g.key===Live.sel)){
+      const pick = r.games.find(g=>g.live) || r.games[0];
+      Live.sel = pick ? pick.key : null; Live.sans = null;
+    }
+    const g = r.games.find(x=>x.key===Live.sel);
+    lvRenderList();
+    if(g){ Live.ended = !g.live; lvSync(g.sans, g.headers); lvStatusText(g.live ? 'Đang theo dõi trực tiếp' : 'Ván đã kết thúc · '+(lvResultText(g.headers.Result)||g.headers.Result||'')); }
+    return false;
+  }
+  lvSync(r.sans, r.headers);
+  if(r.done){ lvFinish(r.headers && r.headers.Result); return true; }
+  lvStatusText('Đang theo dõi trực tiếp');
+  return false;
+}
+async function lvPoll(fn, everyMs, gen){
+  let fails = 0;
+  while(gen===Live.gen){
+    await lvSleep(typeof everyMs==='function' ? everyMs() : everyMs);
+    if(gen!==Live.gen) return;
+    try{ const r = await fn(); if(gen!==Live.gen) return; fails = 0; if(lvApplyPoll(r)) return; }
+    catch(e){ fails++; if(gen===Live.gen) lvStatusText('Mất kết nối — đang thử lại…'); if(fails>60){ lvStop(); return; } }
+  }
+}
+async function lvStartPolling(fn, everyMs, gen, label){
+  const r0 = await fn();
+  if(gen!==Live.gen) return;
+  Live.active = true; Live.label = label; Live.sans = null; Live.headers = {}; Live.ended = false; Live.clocks = null;
+  const done = lvApplyPoll(r0);
+  if(!done) lvPoll(fn, everyMs, gen);
+}
+/* ---------- LICHESS BROADCAST (giải đấu nhiều bàn) ---------- */
+function lvBroadcastFetcher(roundId){
+  return async ()=>{
+    let txt;
+    try{ txt = await onlineFetchText('https://lichess.org/api/broadcast/round/'+roundId+'.pgn', {Accept:'application/x-chess-pgn'}); }
+    catch(e){ if(e && e.status===404) throw new Error('nobc'); throw e; }
+    const games = lvParsePgnGames(txt);
+    if(!games.length) throw new Error('nobc');
+    return {games};
+  };
+}
+function lvParseRoundId(raw){
+  const m = /broadcast\/[^\/\s]+\/[^\/\s]+\/([A-Za-z0-9]{8})/.exec(raw) || /^([A-Za-z0-9]{8})$/.exec(raw.trim());
+  return m ? m[1] : null;
+}
+async function lvListBroadcasts(){
+  const j = JSON.parse(await onlineFetchText('https://lichess.org/api/broadcast/top', {Accept:'application/json'}));
+  const act = (j && j.active) || [];
+  return act.map(a=>{
+    const rd = a.roundToLink || a.round || {};
+    const tour = a.tour || {};
+    return {id: rd.id, name: (tour.name||'Giải đấu')+(rd.name ? ' — '+rd.name : ''), ongoing: !!rd.ongoing};
+  }).filter(x=>x.id);
+}
+/* ---------- CHESS.COM ---------- */
+const LV_TCN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#$,./&-*';
+function lvTcnToSans(tcn){
+  const g = new Chess(); const sans = [];
+  const sq = n=>'abcdefgh'[n%8]+(Math.floor(n/8)+1);
+  for(let i=0; i+1<tcn.length; i+=2){
+    const a = LV_TCN.indexOf(tcn[i]), b = LV_TCN.indexOf(tcn[i+1]);
+    if(a<0 || b<0) throw new Error('tcn');
+    let to = b, promo;
+    if(b>63){
+      promo = 'qnrbkp'[Math.floor((b-64)/3)];
+      to = a + (a<16 ? -8 : 8) + ((b-64)%3) - 1;
+    }
+    let res = null;
+    try{ res = g.move({from:sq(a), to:sq(to), promotion:promo}); }catch(e){}
+    if(!res) throw new Error('tcn');
+    sans.push(res.san);
+  }
+  return sans;
+}
+function lvCcLiveFetcher(id){
+  return async ()=>{
+    const j = JSON.parse(await onlineFetchText('https://www.chess.com/callback/live/game/'+id, {Accept:'application/json'}));
+    const gm = (j && j.game) || {};
+    const hd = gm.pgnHeaders || {};
+    const sans = lvTcnToSans(gm.moveList||'');
+    const res = hd.Result || '*';
+    const headers = {Event:hd.Event||'Chess.com trực tiếp', Site:'https://www.chess.com/game/live/'+id, Date:hd.Date, White:hd.White, Black:hd.Black,
+                     WhiteElo:hd.WhiteElo, BlackElo:hd.BlackElo, TimeControl:hd.TimeControl, Result:res};
+    return {sans, headers, done: res!=='*'};
+  };
+}
+function lvCcDailyFetcher(user){
+  return async ()=>{
+    const j = JSON.parse(await onlineFetchText('https://api.chess.com/pub/player/'+encodeURIComponent(user.toLowerCase())+'/games', {Accept:'application/json'}));
+    const arr = (j && j.games) || [];
+    const games = arr.filter(g=>g.pgn && (!g.rules || g.rules==='chess')).map(g=>{
+      const hs = {}; g.pgn.replace(/\[(\w+)\s+"([^"]*)"\]/g,(m,k,v)=>{ hs[k]=v; return m; });
+      const body = g.pgn.slice(g.pgn.lastIndexOf(']')+1);
+      return {key:g.url, live:true, headers:{Event:hs.Event||'Chess.com Daily', Site:g.url, Date:hs.Date, White:hs.White, Black:hs.Black, WhiteElo:hs.WhiteElo, BlackElo:hs.BlackElo, Result:'*'},
+              sans: lvSansFromMovetext(body)};
+    });
+    if(!games.length) throw new Error('nouser');
+    return {games};
+  };
+}
+/* ---------- Danh sách nhiều bàn ---------- */
+function lvRenderList(){
+  const box = lvEl('lvList'); if(!box) return;
+  if(!Live.games || !Live.games.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '';
+  Live.games.forEach(g=>{
+    const row = document.createElement('div');
+    row.className = 'lv-row'+(g.key===Live.sel?' sel':'');
+    const h = g.headers||{};
+    const res = g.live ? '● đang đấu' : (h.Result||'');
+    row.textContent = (h.Board ? 'Bàn '+h.Board+' · ' : '')+(h.White||'?')+' – '+(h.Black||'?')+'   '+res+'   ('+Math.ceil(g.sans.length/2)+' nước)';
+    row.addEventListener('click', ()=>{ Live.sel = g.key; Live.sans = null; lvApplyPoll({games:Live.games}); lvRenderList(); toggleModal('modalLive', false); });
+    box.appendChild(row);
+  });
+}
+/* ---------- Bắt đầu / giao diện ---------- */
+const LV_HELP = {
+  'li-game':'Dán link ván lichess (lichess.org/abcd1234) hoặc mã ván 8 ký tự. Ván đang chơi sẽ cập nhật từng nước.',
+  'li-user':'Nhập tên tài khoản lichess. Nếu người đó đang chơi, bạn xem ngay; chưa chơi thì trang chờ và tự mở khi có ván mới.',
+  'li-tv':'Xem ván hay nhất đang diễn ra ở kênh đã chọn; hết ván tự chuyển sang ván tiếp theo.',
+  'li-bc':'Để trống để xem danh sách giải đang diễn ra, hoặc dán link vòng đấu (lichess.org/broadcast/…). Nhiều bàn: chọn bàn muốn xem.',
+  'cc-live':'Dán link ván chess.com đang diễn ra (chess.com/game/live/…). Trình duyệt có thể bị chess.com chặn đọc — nếu vậy hãy dùng chế độ Daily hoặc lichess.',
+  'cc-daily':'Nhập tên tài khoản chess.com: xem các ván Daily (cờ thư) đang chơi của người đó, tự cập nhật.'
+};
+function lvUiMode(){
+  const m = lvEl('lvMode').value;
+  lvEl('lvTvCh').classList.toggle('hidden', m!=='li-tv');
+  lvEl('lvInput').classList.toggle('hidden', m==='li-tv');
+  lvEl('lvInput').placeholder = (m==='li-user'||m==='cc-daily') ? 'Tên tài khoản' : (m==='li-bc' ? 'Link vòng đấu (không bắt buộc)' : 'Link hoặc mã ván');
+  lvEl('lvHelp').textContent = LV_HELP[m]||'';
+}
+async function lvStart(){
+  const mode = lvEl('lvMode').value, raw = lvEl('lvInput').value.trim(), msg = lvEl('lvMsg'), btn = lvEl('lvStart');
+  msg.innerHTML = ''; lvEl('lvList').innerHTML = '';
+  const fail = t=>{ const d = document.createElement('div'); d.className = 'err-box'; d.textContent = t; msg.appendChild(d); };
+  lvStop(true);
+  const gen = ++Live.gen;
+  btn.disabled = true;
+  try{
+    if(mode==='li-game'){
+      let id = null;
+      if(/^[A-Za-z0-9]{8}$/.test(raw)) id = raw;
+      else { const p = parseOnlineInput(raw, 'lichess'); if(p && p.gameId) id = p.gameId; }
+      if(!id) throw new Error('bad');
+      await lvLichessGame(id, gen, 'Lichess');
+    } else if(mode==='li-user'){
+      const name = raw.replace(/^@/,'').replace(/^.*lichess\.org\/@\//i,'');
+      if(!/^[A-Za-z0-9_-]{2,30}$/.test(name)) throw new Error('bad');
+      await lvLichessUser(name, gen);
+    } else if(mode==='li-tv'){
+      await lvTv(lvEl('lvTvCh').value, gen);
+    } else if(mode==='li-bc'){
+      const rid = raw ? lvParseRoundId(raw) : null;
+      if(raw && !rid) throw new Error('bad');
+      if(!rid){
+        const list = await lvListBroadcasts();
+        if(gen!==Live.gen) return;
+        if(!list.length){ fail('Hiện không có giải đấu nào đang diễn ra trên lichess. Bạn có thể dán link vòng đấu.'); return; }
+        const box = lvEl('lvList'); box.innerHTML = '';
+        list.forEach(x=>{
+          const row = document.createElement('div'); row.className = 'lv-row';
+          row.textContent = (x.ongoing ? '● ' : '')+x.name;
+          row.addEventListener('click', ()=>{ lvEl('lvInput').value = x.id; lvStart(); });
+          box.appendChild(row);
+        });
+        msg.innerHTML = '<div class="small-note">Chọn một giải để xem:</div>';
+        return;
+      }
+      await lvStartPolling(lvBroadcastFetcher(rid), ()=>Live.games.some(g=>g.live) ? 5000 : 15000, gen, 'Lichess Broadcast');
+    } else if(mode==='cc-live'){
+      const p = parseOnlineInput(raw, 'chesscom');
+      if(!p || !p.gameId || p.kind==='daily') throw new Error('bad');
+      await lvStartPolling(lvCcLiveFetcher(p.gameId), 2500, gen, 'Chess.com trực tiếp');
+    } else if(mode==='cc-daily'){
+      const name = raw.replace(/^@/,'');
+      if(!/^[A-Za-z0-9_-]{2,30}$/.test(name)) throw new Error('bad');
+      await lvStartPolling(lvCcDailyFetcher(name), 20000, gen, 'Chess.com Daily · '+name);
+    }
+    if(gen===Live.gen && Live.active){
+      const multi = (mode==='li-bc' || mode==='cc-daily') && Live.games.length>1;
+      if(multi){ msg.innerHTML = '<div class="small-note">Chọn bàn muốn xem (bàn đang đấu ở trên):</div>'; lvRenderList(); }
+      else { toggleModal('modalLive', false); }
+      toast('Đang xem trực tiếp — nước mới sẽ tự hiện và Engine phân tích ngay.');
+    }
+  }catch(e){
+    if(gen===Live.gen){ lvStop(true); fail(lvErrText(e)); }
+  }finally{ btn.disabled = false; }
+}
+document.getElementById('btnLiveWatch').addEventListener('click', ()=>{
+  lvEl('lvMsg').innerHTML = ''; if(!(Live.active && Live.games.length)) lvEl('lvList').innerHTML = ''; else lvRenderList();
+  lvUiMode(); toggleModal('modalLive', true);
+});
+lvEl('lvMode').addEventListener('change', lvUiMode);
+lvEl('lvClose').addEventListener('click', ()=>toggleModal('modalLive', false));
+lvEl('lvStart').addEventListener('click', lvStart);
+lvEl('lvInput').addEventListener('keydown', e=>{ if(e.key==='Enter') lvStart(); });
+lvEl('lvBarStop').addEventListener('click', ()=>lvStop(false));
+lvEl('lvBarJump').addEventListener('click', ()=>{ if(Live.endNode){ currentNode = Live.endNode; afterNavigate(); lvRenderBar(); } });
+lvEl('lvBarGames').addEventListener('click', ()=>{ lvRenderList(); toggleModal('modalLive', true); });
+// Khi người dùng tự bấm đi chỗ khác, cập nhật nút "Về nước mới nhất"
+(function(){ const _an = afterNavigate; afterNavigate = function(){ _an.apply(this, arguments); try{ lvRenderBar(); }catch(e){} }; })();
+// Rời trang: dừng luồng
+window.addEventListener('pagehide', ()=>{ try{ if(Live.abort) Live.abort.abort(); }catch(e){} });
+document.addEventListener('visibilitychange', ()=>{
+  // Quay lại tab: đồng bộ ngay (điện thoại hay ngắt kết nối nền)
+  if(document.visibilityState==='visible' && Live.active && Live.abort){ try{ Live.abort.abort(); }catch(e){} }
+});
+
 document.getElementById('onlineInput').addEventListener('keydown', e=>{ if(e.key==='Enter') onlineSearch(); });
 document.getElementById('onlineImportSelected').addEventListener('click', importSelectedOnlineGames);
 document.getElementById('onlineSelectAll').addEventListener('change', e=>{
