@@ -458,6 +458,10 @@ textarea:focus, .text-input:focus{outline:none;border-color:var(--accent);}
 @media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
 .lv-row{padding:8px 10px;margin-top:6px;border:1px solid var(--danger-soft);border-radius:var(--radius);font-size:12px;cursor:pointer}
 .lv-row:hover,.lv-row.sel{border-color:var(--danger)}
+.mv.eng:not(.current){color:#2f9e44;font-style:italic}
+.mv-eng-star{font-size:10px;margin-right:3px;color:#2f9e44}
+.mv.current .mv-eng-star{color:inherit}
+#reviewMoveList .lml-var{margin-left:8px}
 .err-box{background:var(--danger-soft);border:1px solid var(--danger);color:#e6a49b;padding:9px 11px;border-radius:var(--radius);font-size:12px;margin-top:8px;}
 .ok-box{background:var(--success-soft);border:1px solid var(--success);color:#9cd2b3;padding:9px 11px;border-radius:var(--radius);font-size:12px;margin-top:8px;}
 .setup-palette-row{display:flex;gap:6px;flex-wrap:wrap;}
@@ -1249,6 +1253,7 @@ body.bot-page-open{overflow:hidden;}
         <button class="menu-item" id="btnFen" role="menuitem">Nhập FEN…</button>
         <button class="menu-item" id="btnImportOnline" role="menuitem">Nhập từ chess.com / lichess…</button>
         <button class="menu-item" id="btnLiveWatch" role="menuitem">Xem trực tiếp ván đang chơi…</button>
+        <button class="menu-item" id="btnGm" role="menuitem">Kho ván Đại kiện tướng (tự cập nhật)…</button>
       </div>
     </div>
   </nav>
@@ -1290,6 +1295,7 @@ body.bot-page-open{overflow:hidden;}
       <span class="color-dot" data-color="#1c7ed6" style="background:#1c7ed6" title="Xanh dương"></span>
     </div>
 
+    <div class="live-bar hidden" id="gmpBar"></div>
     <div class="live-bar hidden" id="liveBar">
       <span class="live-dot" id="lvBarDot"></span><b id="lvBarSrc">Trực tiếp</b>
       <span id="lvBarNames" class="lv-names"></span>
@@ -1448,6 +1454,7 @@ body.bot-page-open{overflow:hidden;}
             <span class="chip active" data-strength="standard">Chuẩn</span>
             <span class="chip" data-strength="deep">Sâu</span>
             <span class="chip" data-strength="max">Rất sâu</span>
+            <span class="chip active" id="chipTb" title="Dùng bảng tàn cuộc Syzygy (≤7 quân) của Lichess để chấm nhãn tàn cuộc chính xác. Chỉ gửi thế cờ, không gửi thông tin cá nhân.">Bảng tàn cuộc: Bật</span>
           </div>
           <button class="hbtn primary" id="btnRunReview" style="width:100%;justify-content:center;margin-bottom:10px;">Phân Tích Toàn Bộ Ván (Game Review)</button>
           <button class="hbtn hidden" id="btnStopReview" style="width:100%;justify-content:center;margin-bottom:10px;">Dừng phân tích</button>
@@ -1469,6 +1476,7 @@ body.bot-page-open{overflow:hidden;}
               <div class="graph-tooltip hidden" id="evalGraphTooltip"></div>
             </div>
             <p class="p-title" style="margin-top:14px;">Toàn bộ nước đi</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px;"><span class="hbtn" id="btnEvAuto" title="Bấm vào nước đã phân tích sẽ tự thêm nhánh nước tốt nhất của Engine" style="display:inline-flex;padding:3px 9px;font-size:11.5px;">Nhánh Engine: Bật</span><span class="hbtn" id="btnEvClear" title="Xóa các nhánh do Engine thêm" style="display:inline-flex;padding:3px 9px;font-size:11.5px;">Xóa nhánh Engine</span></div>
             <div class="movelist" id="reviewMoveList">
               <span class="small-note">Chưa có nước đi nào.</span>
             </div>
@@ -1931,6 +1939,37 @@ body.bot-page-open{overflow:hidden;}
       <button class="hbtn" id="lvClose">Đóng</button>
       <button class="hbtn primary" id="lvStart">Bắt đầu xem</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modalGm">
+  <div class="modal gm-modal">
+    <h3>Kho ván Đại kiện tướng</h3>
+    <div class="gm-stat" id="gmStat"></div>
+    <div class="gm-chips">
+      <button class="hbtn primary" id="gmRefresh" data-act="refresh">Cập nhật ngay</button>
+      <button class="hbtn" id="gmAuto" data-act="auto">Tự động cập nhật: Bật</button>
+    </div>
+    <div id="gmTabs">
+      <button class="hbtn primary" data-t="open">Khai cuộc</button>
+      <button class="hbtn" data-t="end">Tàn cuộc</button>
+      <button class="hbtn" data-t="tac">Tactic</button>
+      <button class="hbtn" data-t="book">Sách</button>
+      <button class="hbtn" data-t="games">Ván GM</button>
+    </div>
+    <div id="gmBookForm" class="hidden">
+      <div class="small-note">Thêm sách khai cuộc từ study Lichess công khai:</div>
+      <div class="gm-brow"><input type="text" id="gmBkLink" class="text-input" style="flex:1;min-width:180px;" placeholder="Link study Lichess" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="hbtn primary" data-act="bkli">Thêm từ Lichess</button></div>
+      <div class="small-note">Hoặc dán / chọn tệp PGN của bạn (hỗ trợ biến thể, nhiều chương):</div>
+      <input type="text" id="gmBkName" class="text-input" placeholder="Tên sách (không bắt buộc)" autocomplete="off">
+      <textarea id="gmBkPgn" class="text-input" placeholder="Dán nội dung PGN…"></textarea>
+      <div class="gm-brow"><button class="hbtn primary" data-act="bkpgn">Thêm từ PGN dán</button><label class="hbtn" style="cursor:pointer;">Chọn tệp .pgn<input type="file" id="gmBkFile" accept=".pgn,.txt" style="display:none"></label></div>
+    </div>
+    <div id="gmProg" class="hidden"></div>
+    <div id="gmBody"></div>
+    <div id="gmMsg" style="margin-top:8px;"></div>
+    <div class="small-note" style="margin-top:8px;">Chỉ gửi yêu cầu đọc công khai tới lichess.org và raw.githubusercontent.com, không gửi dữ liệu cá nhân. Ván và tactic lưu ngay trong trình duyệt của bạn.</div>
+    <div class="modal-actions"><button class="hbtn" data-act="close">Đóng</button></div>
   </div>
 </div>
 
@@ -3538,6 +3577,10 @@ function refreshMoveList(){
       row.appendChild(numEl);
     }
     appendMoveSpan(node, row);
+    if(node.parent && node.parent.children[0]===node && node.parent.children.length>1){
+      for(let vi=1; vi<node.parent.children.length; vi++) container.appendChild(lmlVarGroup(node.parent.children[vi], true));
+      row = null;   // sau nhánh phụ, nước kế tiếp mở hàng mới có ghi số nước
+    }
   });
 }
 function appendMoveSpan(node, row){
@@ -3599,6 +3642,7 @@ function showMoveDetail(node){
     <div class="move-detail-row"><span>Đánh giá sau nước đi</span><b>${afterTxt}</b></div>
     <div class="move-detail-row"><span>Centipawn Loss</span><b>${node.lossCp!==undefined && node.lossCp!==null ? node.lossCp : '–'}</b></div>
     <div class="move-detail-row"><span>Nước tốt nhất (engine)</span><b>${node.bestSan||'–'}</b></div>
+    ${(node.tbBefore||node.tbAfter) ? `<div class="move-detail-row"><span>Bảng tàn cuộc (Syzygy)</span><b>${TB_MV[node.tbBefore]||'?'} → ${TB_MV[node.tbAfter]||'?'}</b></div>` : ''}
     ${node.bestPvSan ? `<div class="move-detail-pv">PV tốt nhất: ${node.bestPvSan}</div>` : ''}
     ${reasonHtml}
     ${showArrowBtn ? `<div class="move-detail-actions"><span class="hbtn" id="btnShowBestArrow">➜ Hiện nước tốt nhất trên bàn</span></div>` : ''}
@@ -4568,6 +4612,30 @@ try{
 /* ---- Cố định Stockfish 18 chạy 1 luồng duy nhất (không dò/khởi động bản
    đa luồng nữa) — đơn giản, ổn định, không phụ thuộc cross-origin isolation
    hay SharedArrayBuffer. ---- */
+/* ---- Stockfish 19 kiểm tra lệnh chặt hơn: lệnh không hợp lệ làm engine TỰ THOÁT mà không báo lỗi Worker.
+   Bọc Worker để (1) nhớ vài lệnh gần nhất, (2) nghe dòng "info string CRITICAL ERROR" và khôi phục ngay. ---- */
+(function(){
+  if(window.__dkWW) return; window.__dkWW = 1;
+  const W = window.Worker; if(typeof W!=='function') return;
+  function DkWorker(u, o){
+    const w = new W(u, o);
+    const cmds = [];
+    const op = w.postMessage.bind(w);
+    w.postMessage = function(m){
+      try{ if(typeof m==='string'){ cmds.push(m.length>90 ? m.slice(0,90)+'…' : m); if(cmds.length>6) cmds.shift(); } }catch(_){}
+      return op.apply(null, arguments);
+    };
+    w.addEventListener('message', function(e){
+      const d = e && e.data;
+      if(typeof d==='string' && d.indexOf('CRITICAL ERROR')>=0){
+        try{ if(window.dkOnSfCritical) window.dkOnSfCritical(w, d, cmds.slice()); }catch(_){}
+      }
+    });
+    return w;
+  }
+  DkWorker.prototype = W.prototype;
+  window.Worker = DkWorker;
+})();
 /* Môi trường máy: quyết định có dùng bản đầy đủ / đa luồng không. */
 function sfEnv(){
   const ua = navigator.userAgent||'';
@@ -4920,6 +4988,24 @@ function handleEngineError(e){
     toast('Engine gặp lỗi nhiều lần liên tiếp. Vui lòng bấm nút "Khởi động lại" trong tab Engine.');
   }
 }
+let dkCritLast = 0;
+window.dkOnSfCritical = function(w, line, cmds){
+  const short = String(line).replace(/^info string\s*/i,'').slice(0,140);
+  const last = (cmds||[]).slice(-1)[0] || '';
+  console.error('Stockfish CRITICAL ERROR:', short, '| lệnh gần nhất:', (cmds||[]).slice(-3).join(' ⏎ '));
+  window.__dkLastCritical = {t:Date.now(), line:short, cmds:(cmds||[]).slice()};
+  const isBot = (typeof BotEngine!=='undefined' && BotEngine && w===BotEngine.worker);
+  if(w===Engine.worker){
+    if(Date.now()-dkCritLast<1500) return;
+    dkCritLast = Date.now();
+    try{ toast('Engine báo lỗi lệnh ('+short+(last?' · '+last:'')+') — đang khởi động lại…'); }catch(_){}
+    handleEngineError({message:'sf-critical'});
+  }else if(!isBot){
+    // luồng phụ của Game Review: báo lỗi để hàng đợi chuyển thế cờ sang luồng khác ngay, không chờ hết giờ
+    try{ w.dispatchEvent(new ErrorEvent('error', {message:'sf-critical'})); }catch(_){}
+    try{ w.terminate(); }catch(_){}
+  }
+};
 /* Gửi 'isready' tới worker chính và chờ 'readyok': true = Engine còn sống. */
 function engineProbe(ms){
   return new Promise(res=>{
@@ -4988,7 +5074,7 @@ document.addEventListener('visibilitychange', ()=>{
 window.addEventListener('pageshow', ()=>{ setTimeout(()=>{ try{ engineSelfCheck('pageshow'); }catch(e){} }, 600); });
 function restartEngine(){
   Engine.restartCount=0;
-  try{ if(!reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active)){ liveAnalysisEnabled = true; syncEngineToggleUi(); } }catch(e){}
+  try{ if(!reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GM&&GM.scanning)){ liveAnalysisEnabled = true; syncEngineToggleUi(); } }catch(e){}
   initEngine();
 }
 document.getElementById('btnEngineRestart').addEventListener('click', restartEngine);
@@ -5405,7 +5491,7 @@ function liveWanted(){
   if(liveAnalysisEnabled) return true;
   try{
     const chip = document.getElementById('engineToggle');
-    if(chip && chip.classList.contains('on') && !reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active)){
+    if(chip && chip.classList.contains('on') && !reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GM&&GM.scanning)){
       liveAnalysisEnabled = true; return true;
     }
   }catch(e){}
@@ -5583,6 +5669,116 @@ function renderTablebase(fen){
 }
 
 
+
+/* ---- Game Review × bảng tàn cuộc Syzygy (≤7 quân). Stockfish WASM không có sẵn bảng này nên điểm ở tàn cuộc
+   có thể lệch hẳn (báo +3.5 khi thực ra hòa…). Thế cờ ≤7 quân được đối chiếu với dịch vụ tablebase của Lichess và
+   chỉ ghi đè ĐÁNH GIÁ (thắng/hòa/thua) khi có kết quả chắc chắn. Lỗi mạng bị bỏ qua, quá 3 lần liền thì tạm nghỉ 5 phút. ---- */
+const DK_TB = {on:true, fails:0, downUntil:0};
+try{ DK_TB.on = localStorage.getItem('dk_tb_off')!=='1'; }catch(e){}
+const TB_MV = {win:'Thắng', draw:'Hòa', loss:'Thua'};
+const dkSleep = ms=>new Promise(r=>setTimeout(r,ms));
+function tbCanProbe(fen){
+  const p = String(fen||'').split(' ');
+  return p.length>=4 && p[2]==='-' && pieceCountFromFen(fen)<=7;   // bảng chỉ có thế không còn quyền nhập thành
+}
+/* Điểm cho bên đang đi: 1 thắng, 0 hòa, -1 thua, null = không chắc */
+function tbCategoryScore(cat){
+  switch(cat){
+    case 'win': case 'syzygy-win': return 1;
+    case 'draw': case 'cursed-win': case 'blessed-loss': return 0;   // hòa theo luật 50 nước
+    case 'loss': case 'syzygy-loss': return -1;
+    default: return null;                                             // maybe-win / maybe-loss / unknown
+  }
+}
+async function tbProbe(fen){
+  const hit = tbCache.get(fen);
+  if(hit) return hit;
+  if(Date.now()<DK_TB.downUntil) return null;
+  for(let attempt=0; attempt<2; attempt++){
+    const ac = (typeof AbortController!=='undefined') ? new AbortController() : null;
+    const to = ac ? setTimeout(()=>ac.abort(), 6000) : 0;
+    try{
+      const r = await fetch('https://tablebase.lichess.ovh/standard?fen='+encodeURIComponent(fen), ac ? {signal:ac.signal} : undefined);
+      clearTimeout(to);
+      if(r.status===429){ await dkSleep(2000); continue; }
+      if(r.status>=500) throw new Error('tb '+r.status);
+      if(!r.ok) return null;                 // 4xx khác: thế cờ không hỗ trợ, không phải mất mạng
+      const d = await r.json();
+      DK_TB.fails = 0;
+      tbCache.set(fen, d);
+      return d;
+    }catch(e){
+      clearTimeout(to);
+      DK_TB.fails++;
+      if(DK_TB.fails>=3){ DK_TB.downUntil = Date.now()+5*60000; DK_TB.fails = 0; return null; }
+    }
+  }
+  return null;
+}
+function dkTbOverride(ev, fen, sc, d){
+  const S = String(fen).split(' ')[1]==='w' ? 1 : -1;
+  const mover = (ev.cpWhite==null) ? 0 : S*ev.cpWhite;
+  let m;
+  if(sc>0) m = Math.max(1000, mover);
+  else if(sc<0) m = Math.min(-1000, mover);
+  else m = 0;
+  const mateAgrees = ev.mateWhite!=null && Math.sign(S*ev.mateWhite)===sc;
+  if(!mateAgrees) ev.mateWhite = null;
+  ev.cpWhite = S*m;
+  ev.tb = sc>0 ? 'win' : (sc<0 ? 'loss' : 'draw');       // theo bên đang đi ở thế cờ này
+  // Nước tốt nhất theo bảng (danh sách đã xếp tốt nhất trước); điểm của phương án thứ hai không còn đáng tin
+  const mv = (d && Array.isArray(d.moves)) ? d.moves : [];
+  if(mv[0] && mv[0].san){
+    ev.bestSan = mv[0].san; ev.bestPvSan = mv[0].san;
+    ev.bestPvUci = mv[0].uci ? [mv[0].uci] : null;
+    ev.secondSan = (mv[1] && mv[1].san) ? mv[1].san : null;
+  }
+  ev.secondCpWhite = null; ev.secondMateWhite = null;
+}
+async function dkTbApply(fenSeq, evals, progressEl, ctl){
+  if(!DK_TB.on) return 0;
+  const todo = [];
+  for(let i=fenSeq.length-1; i>=0 && todo.length<90; i--){
+    const e = evals[i];
+    if(e && !e.tb && !e.terminal && tbCanProbe(fenSeq[i])) todo.push(i);
+  }
+  if(!todo.length) return 0;
+  todo.reverse();
+  let ptr = 0, done = 0, applied = 0;
+  const run = async ()=>{
+    while(ptr<todo.length){
+      if(ctl && ctl.abort) throw new Error('abort');
+      const i = todo[ptr++];
+      let d = null;
+      try{ d = await tbProbe(fenSeq[i]); }catch(e){}
+      done++;
+      if(progressEl) progressEl.textContent = 'Đối chiếu bảng tàn cuộc 7 quân (Syzygy): '+done+'/'+todo.length+'…';
+      const e = evals[i];
+      if(!d || !e || e.tb || d.checkmate || d.stalemate || d.insufficient_material) continue;
+      const sc = tbCategoryScore(d.category);
+      if(sc===null) continue;
+      dkTbOverride(e, fenSeq[i], sc, d);
+      applied++;
+      await dkSleep(60);
+    }
+  };
+  await Promise.all([run(), run(), run()]);
+  return applied;
+}
+function dkTbN(evals){ let n = 0; for(let i=0;i<evals.length;i++){ if(evals[i] && evals[i].tb) n++; } return n; }
+/* Engine chính trước đây đứng nhìn trong lúc các luồng phụ làm việc → cho nó chạy chung (bản 1 luồng). */
+function dkReviewRunners(pool, usingPool){
+  if(!usingPool) return pool;
+  const c = Engine.candidate || {};
+  if(c.threaded || c.legacy) return pool;
+  return pool.concat([{mainFallback:true, isMain:true}]);
+}
+(function(){
+  const c = document.getElementById('chipTb'); if(!c) return;
+  const sync = ()=>{ c.textContent = 'Bảng tàn cuộc: '+(DK_TB.on?'Bật':'Tắt'); c.classList.toggle('active', DK_TB.on); };
+  sync();
+  c.addEventListener('click', ()=>{ DK_TB.on = !DK_TB.on; try{ localStorage.setItem('dk_tb_off', DK_TB.on?'0':'1'); }catch(e){} sync(); });
+})();
 
 /* ---- Độ sâu theo mạng: mạng càng mạnh thì phân tích trực tiếp và Coach càng
    sâu (phân tích trực tiếp tối đa 14). Game Review KHÔNG giảm depth (giữ
@@ -6103,6 +6299,7 @@ async function runGameReviewCore(ctl){
   if(pool.length>1) pool = pool.slice(0, netReviewSlots(pool.length));
   if(!pool.length) pool = [{mainFallback:true}];
   const usingPool = !(pool.length===1 && pool[0].mainFallback);
+  const runners = dkReviewRunners(pool, usingPool);
   const perSlotThreads = usingPool ? 1 : Engine.settings.threads;
   const baseOpts = {
     mode:'depth', depth: strength.scanDepth, multipv:2, nodes:0, movetimeMs:0,
@@ -6115,17 +6312,19 @@ async function runGameReviewCore(ctl){
   // ---- Giai đoạn 1: quét nhanh toàn bộ ván ở depth cơ bản, song song trên
   // nhiều worker cùng lúc (work-stealing queue) thay vì từng nước một. ----
   const evals = new Array(fenSeq.length);
+  let arbN = 0;
   try{ if(PCache.ready) await Promise.race([PCache.ready, new Promise(r=>setTimeout(r,1500))]); }catch(e){}
   let bookN = 0;
   try{ while(bookN<line.length && bookN<8 && isBookMove(line[bookN])) bookN++; }catch(e){}
   const cheapOpts = Object.assign({}, baseOpts, {depth: Math.min(baseOpts.depth, 12)});
   const scanItems = fenSeq.map((fen,i)=>({idx:i, fen, opts:(i<bookN && baseOpts.depth>12) ? cheapOpts : null}));
-  const scanResults = await parallelAnalyzeItems(scanItems, baseOpts, pool, (done,total)=>{
+  const scanResults = await parallelAnalyzeItems(scanItems, baseOpts, runners, (done,total)=>{
     progressEl.textContent = usingPool
-      ? `Giai đoạn 1/2 — quét toàn ván song song trên ${pool.length} luồng (depth ${strength.scanDepth}): ${done}/${total}…`
+      ? `Giai đoạn 1/2 — quét toàn ván song song trên ${runners.length} luồng (depth ${strength.scanDepth}): ${done}/${total}…`
       : `Giai đoạn 1/2 — quét toàn ván (depth ${strength.scanDepth}): ${done}/${total}…`;
   }, ctl);
   scanResults.forEach((v,k)=>{ evals[k]=v; });
+  await dkTbApply(fenSeq, evals, progressEl, ctl);
   const classifyAll = ()=>{
     let whiteLosses=[], blackLosses=[], whiteWL=[], blackWL=[];
     let whiteCounts={brilliant:0,great:0,best:0,excellent:0,good:0,inaccuracy:0,mistake:0,miss:0,blunder:0,book:0,forced:0};
@@ -6151,6 +6350,8 @@ async function runGameReviewCore(ctl){
       node.bestSan = before.bestSan;
       node.bestPvSan = before.bestPvSan;
       node.bestPvUci = before.bestPvUci;
+      node.tbBefore = before.tb || null;
+      node.tbAfter = after.tb ? (after.tb==='win'?'loss':(after.tb==='loss'?'win':'draw')) : null;
       node.secondSan = before.secondSan||null;
       node.missedWin = detectMissedWin(node, before, after);
       if(node.color==='w'){ whiteLosses.push(loss); whiteWL.push(node.winLoss||0); whiteCounts[cls]++; }
@@ -6160,6 +6361,7 @@ async function runGameReviewCore(ctl){
     return {whiteLosses, blackLosses, whiteWL, blackWL, whiteCounts, blackCounts, flagged};
   };
   let stats = classifyAll();
+  const scanWl = line.map(n=>n.winLoss||0);
   // ---- Giai đoạn 2: xác minh sâu hơn riêng các nước bị nghi ngờ (Mistake/
   // Blunder/Brilliant) — phân tích lại đúng 2 vị trí liên quan (trước và
   // sau nước đi) ở depth sâu hơn hẳn, rồi phân loại lại toàn ván. Nhờ chỉ
@@ -6170,13 +6372,41 @@ async function runGameReviewCore(ctl){
     stats.flagged.forEach(i=>{ idxToVerify.add(i); idxToVerify.add(i+1); });
     const idxList = Array.from(idxToVerify).sort((a,b)=>a-b);
     const verifyItems = idxList.map(idx=>({idx, fen:fenSeq[idx]}));
-    const verifyResults = await parallelAnalyzeItems(verifyItems, verifyOpts, pool, (done,total)=>{
+    const verifyResults = await parallelAnalyzeItems(verifyItems, verifyOpts, runners, (done,total)=>{
       progressEl.textContent = usingPool
-        ? `Giai đoạn 2/2 — xác minh sâu song song trên ${pool.length} luồng (depth ${strength.verifyDepth}): ${done}/${total}…`
+        ? `Giai đoạn 2/2 — xác minh sâu song song trên ${runners.length} luồng (depth ${strength.verifyDepth}): ${done}/${total}…`
         : `Giai đoạn 2/2 — xác minh sâu các nước quan trọng (depth ${strength.verifyDepth}): ${done}/${total}…`;
     }, ctl);
     verifyResults.forEach((v,k)=>{ evals[k]=v; });
+    await dkTbApply(fenSeq, evals, progressEl, ctl);
     stats = classifyAll();
+    // ---- Giai đoạn 3: nước mà điểm dao động mạnh giữa lượt quét và lượt xác minh là nước dễ bị gắn nhãn sai nhất
+    // → đối chiếu sâu thêm một lần (chỉ ở mức Sâu/Rất sâu, hoặc máy tính ở mức Chuẩn; điện thoại ở mức Chuẩn bỏ qua để không chậm).
+    try{
+      const envR = sfEnv();
+      const doS3 = reviewStrength==='deep' || reviewStrength==='max' || (reviewStrength==='standard' && !envR.mobile);
+      if(doS3){
+        const vol = stats.flagged.filter(i=>{
+          const c = line[i].classification;
+          return c!=='book' && c!=='forced' && Math.abs((line[i].winLoss||0)-(scanWl[i]||0))>=8;
+        });
+        vol.sort((a,b)=>Math.abs((line[b].winLoss||0)-scanWl[b])-Math.abs((line[a].winLoss||0)-scanWl[a]));
+        const pick = vol.slice(0, 6);
+        if(pick.length){
+          const deepD = Math.min(34, strength.verifyDepth+3);
+          const deepOpts = Object.assign({}, verifyOpts, {depth: deepD});
+          const idx3 = new Set(); pick.forEach(i=>{ idx3.add(i); idx3.add(i+1); });
+          const items3 = Array.from(idx3).sort((a,b)=>a-b).map(idx=>({idx, fen:fenSeq[idx]}));
+          const r3 = await parallelAnalyzeItems(items3, deepOpts, runners, (done,total)=>{
+            progressEl.textContent = `Giai đoạn 3 — đối chiếu sâu ${pick.length} nước có điểm dao động (depth ${deepD}): ${done}/${total}…`;
+          }, ctl);
+          r3.forEach((v,k)=>{ evals[k]=v; });
+          await dkTbApply(fenSeq, evals, progressEl, ctl);
+          stats = classifyAll();
+          arbN = pick.length;
+        }
+      }
+    }catch(err){ if(err && err.message==='abort') throw err; console.error('Giai đoạn 3 lỗi', err); }
   }
   const {whiteLosses, blackLosses, whiteWL, blackWL, whiteCounts, blackCounts} = stats;
   const accW = gameAccuracy(whiteWL);
@@ -6196,7 +6426,7 @@ async function runGameReviewCore(ctl){
   refreshBlunderList(line);
   const t1 = (window.performance&&performance.now)?performance.now():Date.now();
   const secs = ((t1-t0)/1000).toFixed(1);
-  toast(`Đã hoàn tất Game Review (${strength.label}${usingPool?', '+pool.length+' luồng song song':''}, xác minh sâu ${stats.flagged.length} nước) trong ${secs}s.`);
+  toast(`Đã hoàn tất Game Review (${strength.label}${usingPool?', '+runners.length+' luồng song song':''}, xác minh sâu ${stats.flagged.length} nước${arbN?', đối chiếu sâu '+arbN+' nước dao động':''}${dkTbN(evals)?', bảng tàn cuộc '+dkTbN(evals)+' thế cờ':''}) trong ${secs}s.`);
 }
 var reviewRunning = false, reviewCtl = null;
 function syncEngineToggleUi(){
@@ -8348,6 +8578,198 @@ const btnPgnOnline = document.getElementById('btnPgnOnline');
 if(btnPgnOnline) btnPgnOnline.addEventListener('click', ()=>document.getElementById('btnImportOnline').click());
 document.getElementById('onlineCancel').addEventListener('click', ()=>toggleModal('modalOnline', false));
 document.getElementById('onlineOk').addEventListener('click', onlineSearch);
+/* ====== Nhánh phụ "nước tốt nhất của Engine" (sau Game Review) ======
+   Bấm vào một nước đã được Game Review chấm điểm → nước tốt nhất của Engine
+   (kèm vài nước tiếp theo trong PV) được thêm làm nhánh phụ ngay tại vị trí
+   đó, ở cả danh sách nước đi cạnh bàn cờ lẫn danh sách trong tab Game Review. */
+var EV_PLIES = 6;           // số nước tối đa của nhánh (nước tốt nhất + các nước tiếp theo)
+var EV_AUTO = true;         // tự thêm khi bấm vào nước
+try{ if(localStorage.getItem('dk_ev_auto')==='0') EV_AUTO = false; }catch(e){}
+
+function evAllEngine(n){ return !!n.engineBest && n.children.every(evAllEngine); }
+
+/* Xóa các nhánh Engine chưa bị người dùng đi tiếp / sửa (nhánh người dùng đã
+   đi tiếp bên trong, hoặc đã đặt làm nhánh chính, được giữ nguyên). */
+function evPrune(){
+  let removed = 0;
+  (function walk(p){
+    for(let i=p.children.length-1; i>=0; i--){
+      const c = p.children[i];
+      if(i>0 && evAllEngine(c)){
+        if(isInSubtree(currentNode, c)) currentNode = p;
+        removed += countSubtree(c);
+        p.children.splice(i,1);
+      }
+    }
+    p.children.forEach(walk);
+  })(rootNode);
+  return removed;
+}
+
+/* Nước đã có dữ liệu Game Review, khác nước tốt nhất, và không phải nước khai cuộc trong sách. */
+function evEligible(node){
+  return !!(node && node.parent && !node.engineBest && node.classification && node.classification!=='book'
+    && node.bestSan && node.san!==node.bestSan && node.bestPvUci && node.bestPvUci.length);
+}
+function evFindHead(node){
+  const p = node && node.parent; if(!p) return null;
+  return p.children.find(c=>c!==node && c.san===node.bestSan) || null;
+}
+
+/* Thêm nhánh Engine cho `node` (nếu chưa có). force=true: bỏ qua công tắc tự động. */
+function evBranchEnsure(node, force){
+  if(!evEligible(node)) return null;
+  const existing = evFindHead(node);
+  if(existing) return existing;
+  if(!force){
+    if(!EV_AUTO) return null;
+    if(typeof BotGame!=='undefined' && BotGame.active) return null;
+    if(autoplayTimer || reviewRunning) return null;   // không rải nhánh khi đang tự phát / đang chấm lại
+  }
+  const p = node.parent;
+  const g = new Chess(p.fen);
+  let cur = p, first = null;
+  const n = Math.min(node.bestPvUci.length, EV_PLIES);
+  for(let i=0; i<n; i++){
+    const u = String(node.bestPvUci[i]);
+    const mv = {from:u.slice(0,2), to:u.slice(2,4)};
+    if(u.length>4) mv.promotion = u[4];
+    const res = g.move(mv);
+    if(!res) break;
+    const nd = newNode(g.fen(), res, cur);
+    nd.engineBest = (i===0 ? 'head' : true);
+    cur.children.push(nd);
+    if(!first) first = nd;
+    cur = nd;
+  }
+  if(first){
+    first.engineOfId = node.id;
+    first.engineEvalTxt = fmtEval(node.evalBeforeCp, node.evalBeforeMate);
+  }
+  return first;
+}
+
+/* Bấm vào bất kỳ nước nào (danh sách, bàn phím, biểu đồ…) → thêm nhánh trước khi vẽ lại danh sách. */
+(function(){
+  const _an = afterNavigate;
+  afterNavigate = function(){
+    try{ evBranchEnsure(currentNode, false); }catch(e){ console.error(e); }
+    return _an.apply(this, arguments);
+  };
+})();
+
+/* Chạy Game Review lại: dọn nhánh Engine cũ trước; xong thì thêm ngay nhánh cho nước đang chọn. */
+(function(){
+  const _core = runGameReviewCore;
+  runGameReviewCore = async function(){
+    try{ if(evPrune()){ refreshMoveList(); } }catch(e){ console.error(e); }
+    const r = await _core.apply(this, arguments);
+    try{
+      if(reviewHasRun && evEligible(currentNode) && EV_AUTO && evBranchEnsure(currentNode, true)){
+        refreshMoveList(); showMoveDetail(currentNode);
+      }
+    }catch(e){ console.error(e); }
+    return r;
+  };
+})();
+
+/* Đánh dấu nước thuộc nhánh Engine trong danh sách. */
+(function(){
+  const _ams = appendMoveSpan;
+  appendMoveSpan = function(node, row){
+    _ams.apply(this, arguments);
+    try{
+      if(node && node.engineBest){
+        const s = row.lastChild;
+        if(s && s.classList){
+          s.classList.add('eng');
+          if(node.engineBest==='head'){
+            const star = document.createElement('span'); star.className = 'mv-eng-star'; star.textContent = '★';
+            s.insertBefore(star, s.firstChild);
+            s.title = 'Nước tốt nhất của Engine'+(node.engineEvalTxt ? ' · đánh giá '+node.engineEvalTxt : '');
+          } else s.title = 'Nhánh Engine';
+        }
+      }
+    }catch(e){}
+  };
+})();
+
+/* Thẻ chi tiết: với nước thuộc nhánh Engine thì mô tả nhánh; với nước đã đi thì thêm nút mở nhánh. */
+function evEngineCard(node){
+  const card = document.getElementById('moveDetailCard'); if(!card) return false;
+  let head = node; while(head && head.engineBest!=='head') head = head.parent;
+  if(!head || !head.parent) return false;
+  const played = head.parent.children.find(c=>c.id===head.engineOfId) || null;
+  const moveNo = lmlMoveNumber(node)+(node.color==='w'?'.':'...');
+  const info = played && played.classification ? (CLASS_INFO[played.classification] || null) : null;
+  card.classList.remove('hidden');
+  card.innerHTML = `
+    <div class="move-detail-head">
+      <span class="move-detail-san">${moveNo} ${node.san}</span>
+      <span class="move-detail-badge best">★ Nhánh Engine</span>
+    </div>
+    <div class="move-detail-row"><span>Nước tốt nhất tại vị trí này</span><b>${head.san}</b></div>
+    <div class="move-detail-row"><span>Đánh giá của Engine</span><b>${head.engineEvalTxt||'–'}</b></div>
+    ${played ? `<div class="move-detail-row"><span>Nước đã đi trong ván</span><b>${played.san}${info?' ('+info.label+')':''}</b></div>
+    <div class="move-detail-row"><span>Centipawn Loss của nước đã đi</span><b>${played.lossCp!==undefined&&played.lossCp!==null?played.lossCp:'–'}</b></div>` : ''}
+    <div class="move-detail-note">Đây là nhánh phụ do Engine gợi ý, không thuộc ván gốc. Bạn có thể đi tiếp trên bàn để thử các biến khác.</div>
+    ${played ? `<div class="move-detail-actions"><span class="hbtn" id="btnEvBack">↩ Về nước đã đi trong ván</span></div>` : ''}`;
+  const b = document.getElementById('btnEvBack');
+  if(b) b.addEventListener('click', ()=>goToNode(played));
+  return true;
+}
+function evDetailButton(node){
+  if(!evEligible(node)) return;
+  const card = document.getElementById('moveDetailCard');
+  if(!card || card.classList.contains('hidden')) return;
+  const head = evFindHead(node);
+  let act = card.querySelector('.move-detail-actions');
+  if(!act){ act = document.createElement('div'); act.className = 'move-detail-actions'; card.appendChild(act); }
+  const b = document.createElement('span'); b.className = 'hbtn';
+  if(head){
+    b.textContent = '⎇ Xem nhánh Engine: '+head.san;
+    b.addEventListener('click', ()=>goToNode(head));
+  } else {
+    b.textContent = '⎇ Thêm nhánh Engine: '+node.bestSan;
+    b.addEventListener('click', ()=>{
+      const h = evBranchEnsure(node, true);
+      if(h){ refreshMoveList(); showMoveDetail(node); }
+    });
+  }
+  act.appendChild(b);
+}
+(function(){
+  const _sd = showMoveDetail;
+  showMoveDetail = function(node){
+    if(node && node.engineBest){ try{ if(evEngineCard(node)) return; }catch(e){ console.error(e); } }
+    _sd.apply(this, arguments);
+    try{ evDetailButton(node); }catch(e){ console.error(e); }
+  };
+})();
+
+/* Nút trong tab Game Review: bật/tắt tự thêm, xóa các nhánh Engine. */
+function evSyncAutoBtn(){
+  const b = document.getElementById('btnEvAuto'); if(!b) return;
+  b.textContent = 'Nhánh Engine: '+(EV_AUTO?'Bật':'Tắt');
+  b.classList.toggle('primary', EV_AUTO);
+}
+(function(){
+  const a = document.getElementById('btnEvAuto'), c = document.getElementById('btnEvClear');
+  if(a) a.addEventListener('click', ()=>{
+    EV_AUTO = !EV_AUTO;
+    try{ localStorage.setItem('dk_ev_auto', EV_AUTO?'1':'0'); }catch(e){}
+    evSyncAutoBtn();
+    toast(EV_AUTO ? 'Bấm vào nước đã phân tích sẽ tự thêm nhánh nước tốt nhất của Engine.' : 'Đã tắt tự thêm nhánh Engine. Vẫn có nút thêm thủ công ở thẻ chi tiết nước đi.');
+    if(EV_AUTO){ try{ if(evBranchEnsure(currentNode,false)){ refreshMoveList(); showMoveDetail(currentNode); } }catch(e){} }
+  });
+  if(c) c.addEventListener('click', ()=>{
+    const n = evPrune();
+    refreshMoveList(); showMoveDetail(currentNode); renderPosition();
+    toast(n ? 'Đã xóa '+n+' nước thuộc các nhánh Engine.' : 'Không có nhánh Engine nào để xóa.');
+  });
+  evSyncAutoBtn();
+})();
+
 /* ================================================================
    13f. XEM TRỰC TIẾP ván đang chơi (lichess / chess.com) — máy phân tích từng nước mới như bình luận giải đấu.
    - lichess: ván theo link/mã, ván đang chơi của một người, Lichess TV, giải đấu (Broadcast) nhiều bàn.
@@ -9733,6 +10155,983 @@ document.head.append(css);
 setInterval(()=>{try{paint()}catch(e){}},200);setTimeout(legend,400);setTimeout(legend,1500);
 window.dkBadge=dkBadge;window.dkBadges={paint:()=>{sig='x';paint()},order:ORDER,colors:COL};
 })();
+</script>
+<script id="dkgm">
+/* ================================================================
+   KHO VÁN ĐẠI KIỆN TƯỚNG — tự cập nhật khai cuộc, tàn cuộc, tactic
+   Nguồn: lichess.org (giải đấu phát sóng, GET công khai) và
+   raw.githubusercontent.com (danh mục khai cuộc lichess-org/chess-openings, CC0).
+   Không gửi dữ liệu cá nhân. Dữ liệu lưu trong IndexedDB của trình duyệt.
+   ================================================================ */
+(function(){
+'use strict';
+if(window.__dkgm) return; window.__dkgm = 1;
+const GMV = 1, STD0 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq';
+const ep = f => String(f||'').split(' ').slice(0,3).join(' ');
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const G = {db:null, mem:{}, meta:{auto:true}, cat:null, catBook:new Set(), gmBook:new Set(), pos:{}, games:[], tac:[],
+           busy:false, scanning:false, ctl:null, status:'', tab:'open', egf:'', vb:null, ready:false, books:[], ubook:new Set(), bkBusy:false};
+window.GM = G;
+const P = {active:false, p:null, i:0, fails:0, prevLive:true, busy:false, sans:[], solved:false};
+window.GMP = P;
+
+/* ---------- Lưu trữ (IndexedDB, rơi về bộ nhớ tạm nếu không dùng được) ---------- */
+function idbOpen(){
+  return new Promise(res=>{
+    try{
+      const r = indexedDB.open('dk_gm_v1', 1);
+      r.onupgradeneeded = ()=>{ try{ r.result.createObjectStore('kv'); }catch(e){} };
+      r.onsuccess = ()=>res(r.result);
+      r.onerror = ()=>res(null);
+      r.onblocked = ()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+function kvGet(k){
+  return new Promise(res=>{
+    if(!G.db) return res(G.mem[k]);
+    try{
+      const q = G.db.transaction('kv').objectStore('kv').get(k);
+      q.onsuccess = ()=>res(q.result);
+      q.onerror = ()=>res(G.mem[k]);
+    }catch(e){ res(G.mem[k]); }
+  });
+}
+function kvSet(k, v){
+  G.mem[k] = v;
+  return new Promise(res=>{
+    if(!G.db) return res(false);
+    try{
+      const tx = G.db.transaction('kv','readwrite');
+      tx.objectStore('kv').put(v, k);
+      tx.oncomplete = ()=>res(true);
+      tx.onerror = tx.onabort = ()=>res(false);
+    }catch(e){ res(false); }
+  });
+}
+async function gf(url, ms){
+  const c = new AbortController();
+  const t = setTimeout(()=>c.abort(), ms||20000);
+  try{ return await fetch(url, {signal:c.signal, cache:'no-store'}); }
+  finally{ clearTimeout(t); }
+}
+function rateErr(){ const e = new Error('rate'); e.rate = 1; return e; }
+
+/* ---------- Danh mục khai cuộc (lichess-org/chess-openings) ---------- */
+async function loadCatalog(){
+  const list = [];
+  for(const k of 'abcde'){
+    const r = await gf('https://raw.githubusercontent.com/lichess-org/chess-openings/master/'+k+'.tsv', 25000);
+    if(!r.ok) throw new Error('tsv '+k+' '+r.status);
+    const ls = (await r.text()).split('\n');
+    for(let i=0;i<ls.length;i++){
+      const c = ls[i].split('\t');
+      if(c.length<3 || c[0]==='eco') continue;
+      const sans = c[2].replace(/\d+\.+/g,' ').replace(/\s+/g,' ').trim();
+      if(c[0].trim() && c[1].trim() && sans) list.push([c[0].trim(), c[1].trim(), sans]);
+    }
+  }
+  if(list.length < 500) throw new Error('danh mục quá nhỏ');
+  const fin = {}, book = new Set();
+  for(let i=0;i<list.length;i++){
+    const toks = list[i][2].split(' ');
+    const g = new Chess(); const eps = []; let ok = true;
+    for(let p=0;p<toks.length;p++){
+      if(!g.move(toks[p], {sloppy:true})){ ok = false; break; }
+      eps.push(ep(g.fen()));
+    }
+    if(ok && eps.length){
+      eps.forEach((e,p)=>{ if(p<16) book.add(e); });
+      const e = eps[eps.length-1];
+      if(fin[e]==null) fin[e] = i;
+    }
+    if(i%120===119) await sleep(0);
+  }
+  return {v:GMV, t:Date.now(), list, fin, book:Array.from(book)};
+}
+function applyCat(c){ G.cat = c||null; G.catBook = new Set(c&&c.book?c.book:[]); }
+
+/* ---------- PGN -> ván GM ---------- */
+function splitPgn(t){ return String(t).split(/\r?\n\s*\r?\n(?=\[Event )/).map(s=>s.trim()).filter(s=>s.indexOf('[')>=0); }
+function hdrs(p){
+  const h = {};
+  p.replace(/\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]/g, (m,k,v)=>{ h[k] = v; return ''; });
+  return h;
+}
+function sansOf(p){
+  let t = p.split(/\r?\n/).filter(l=>l.trim()[0]!=='[').join('\n');
+  t = t.replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ');
+  for(let i=0;i<4;i++) t = t.replace(/\([^()]*\)/g,' ');
+  t = t.replace(/\$\d+/g,' ');
+  const out = [];
+  t.split(/\s+/).forEach(w=>{
+    w = w.replace(/^\d+\.+/,'').replace(/[!?]+$/,'');
+    if(!w || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(w)) return;
+    out.push(w);
+  });
+  return out;
+}
+function sigOf(fen){
+  const c = {w:{q:0,r:0,b:0,n:0,p:0}, b:{q:0,r:0,b:0,n:0,p:0}}, bsq = {w:[], b:[]};
+  const rows = fen.split(' ')[0].split('/');
+  for(let r=0;r<8 && r<rows.length;r++){
+    let f = 0;
+    for(const ch of rows[r]){
+      if(ch>='1' && ch<='8'){ f += +ch; continue; }
+      const side = ch===ch.toUpperCase() ? 'w' : 'b', k = ch.toLowerCase();
+      if(k!=='k'){ c[side][k]++; if(k==='b') bsq[side].push((r+f)%2); }
+      f++;
+    }
+  }
+  return {c, bsq};
+}
+const mval = s => s.q*9 + s.r*5 + s.b*3 + s.n*3;
+const mtot = s => s.q + s.r + s.b + s.n;
+function egType(s){
+  const w = s.c.w, b = s.c.b, tw = mtot(w), tb = mtot(b);
+  if(!tw && !tb) return 'Tàn cuộc tốt';
+  if(!tw || !tb) return 'Chênh quân';
+  if(tw===w.r && tb===b.r) return 'Tàn cuộc xe';
+  if(tw===w.q && tb===b.q) return 'Tàn cuộc hậu';
+  if(tw===1 && tb===1 && w.b===1 && b.b===1) return s.bsq.w[0]===s.bsq.b[0] ? 'Tượng cùng màu' : 'Tượng khác màu';
+  if(tw===1 && tb===1) return 'Mã và tượng';
+  if(w.r && b.r && tw===w.r+1 && tb===b.r+1) return 'Xe và quân nhẹ';
+  if(w.q && b.q) return 'Hậu và quân khác';
+  return 'Tàn cuộc hỗn hợp';
+}
+/* Trả về {rec, eps} hoặc null nếu không đạt (không phải 2 đại kiện tướng, ván ngắn, lỗi PGN...) */
+function ingestOne(p, seen){
+  const h = hdrs(p);
+  if(!/^(1-0|0-1|1\/2-1\/2)$/.test(h.Result||'')) return null;
+  if(h.FEN || h.SetUp==='1') return null;
+  if(h.Variant && !/^(Standard|Chess)$/i.test(h.Variant)) return null;
+  const we = +h.WhiteElo||0, be = +h.BlackElo||0, wt = h.WhiteTitle||'', bt = h.BlackTitle||'';
+  const strong = (e,t)=> t==='GM' || e>=2500;
+  if(!(strong(we,wt) && strong(be,bt))) return null;
+  const id = h.GameURL || [h.White,h.Black,h.Date,h.Round,h.Event].join('|');
+  if(seen.has(id)) return null;
+  const sans = sansOf(p);
+  if(sans.length < 20) return null;
+  const g = new Chess(); const eps = []; let eg = null;
+  for(let i=0;i<sans.length;i++){
+    if(!g.move(sans[i], {sloppy:true})) return null;
+    const f = g.fen();
+    if(i<24) eps.push(ep(f));
+    if(!eg && i>=20){
+      const s = sigOf(f);
+      if(mval(s.c.w)+mval(s.c.b) <= 20) eg = {p:i+1, t:egType(s)};
+    }
+  }
+  if(eg && sans.length-eg.p < 10) eg = null;
+  let op = h.Opening || '', eco = h.ECO || '';
+  if(G.cat){
+    for(let i=eps.length-1;i>=0;i--){
+      const ci = G.cat.fin[eps[i]];
+      if(ci!=null){ op = G.cat.list[ci][1]; eco = G.cat.list[ci][0]; break; }
+    }
+  }
+  seen.add(id);
+  return {rec:{id, w:h.White||'?', b:h.Black||'?', we, be, wt, bt, r:h.Result, ev:h.Event||'', d:h.Date||'', rd:h.Round||'',
+               op, eco, s:sans.join(' '), eg, sc:0, ts:Date.now()}, eps};
+}
+
+/* ---------- Lấy ván từ giải đấu lichess ---------- */
+function toMs(x){ return typeof x==='number' ? x : (Date.parse(x)||0); }
+function parseRounds(j, out){
+  if(!j || typeof j!=='object') return;
+  const tour = j.tour || (j.group && j.group.tour) || j;
+  const tid = tour && tour.id, tn = (tour && tour.name) || 'Giải đấu', tier = (tour && tour.tier) || 0;
+  const rs = [];
+  if(Array.isArray(j.rounds)) rs.push(...j.rounds);
+  if(j.round) rs.push(j.round);
+  rs.forEach(r=>{
+    if(r && r.id) out.push({id:r.id, tid, tn, tier, sa:toMs(r.startsAt), fin:!!r.finished, on:!!r.ongoing, name:r.name||''});
+  });
+}
+async function listRounds(){
+  const out = [];
+  try{
+    const r = await gf('https://lichess.org/api/broadcast?nb=24', 20000);
+    if(r.status===429) throw rateErr();
+    if(r.ok){
+      const t = await r.text();
+      t.split('\n').forEach(l=>{ l = l.trim(); if(!l) return; try{ parseRounds(JSON.parse(l), out); }catch(e){} });
+    }
+  }catch(e){ if(e && e.rate) throw e; }
+  if(!out.length){
+    const r = await gf('https://lichess.org/api/broadcast/top', 20000);
+    if(r.status===429) throw rateErr();
+    if(r.ok){
+      const j = await r.json();
+      const past = j && j.past ? (j.past.currentPageResults || j.past.items || []) : [];
+      [].concat((j&&j.active)||[], past).forEach(it=>parseRounds(it, out));
+    }
+  }
+  const seen = new Set(), uniq = [];
+  out.forEach(r=>{ if(!seen.has(r.id)){ seen.add(r.id); uniq.push(r); } });
+  uniq.sort((a,b)=> (b.sa||0)-(a.sa||0));
+  return uniq;
+}
+function status(s){ G.status = s||''; renderStat(); }
+async function pullGames(o){
+  const rounds = await listRounds();
+  if(!rounds.length) throw new Error('Không đọc được danh sách giải từ Lichess');
+  const now = Date.now();
+  const done = G.meta.rounds || (G.meta.rounds = {});
+  const todo = [];
+  for(const r of rounds){
+    if(!(r.fin || r.on || (r.sa && r.sa<=now))) continue;
+    const d = done[r.id];
+    if(d && d.fin && r.fin) continue;
+    if(d && !r.fin && now-d.t < 30*60000) continue;
+    todo.push(r);
+    if(todo.length >= ((o&&o.max)||6)) break;
+  }
+  const seen = new Set(G.games.map(g=>g.id));
+  const fresh = [];
+  let k = 0;
+  for(const r of todo){
+    k++;
+    status('Đang lấy ván GM ('+k+'/'+todo.length+'): '+(r.tn||'')+(r.name?' — '+r.name:''));
+    if(k>1) await sleep(450);
+    const resp = await gf('https://lichess.org/api/broadcast/round/'+r.id+'.pgn', 30000);
+    if(resp.status===429){ G.meta.retryAt = Date.now()+15*60000; G.rateHit = 1; break; }
+    if(!resp.ok){ done[r.id] = {t:Date.now(), fin:r.fin, n:0}; continue; }
+    const txt = await resp.text();
+    let n = 0;
+    const parts = splitPgn(txt);
+    for(let i=0;i<parts.length;i++){
+      let it = null;
+      try{ it = ingestOne(parts[i], seen); }catch(e){ it = null; }
+      if(it){
+        fresh.push(it.rec); n++;
+        it.eps.forEach(e=>{ G.pos[e] = (G.pos[e]||0)+1; });
+      }
+      if(i%8===7) await sleep(0);
+    }
+    done[r.id] = {t:Date.now(), fin:r.fin, n};
+  }
+  const keys = Object.keys(done);
+  if(keys.length > 80) keys.sort((a,b)=>done[a].t-done[b].t).slice(0, keys.length-80).forEach(x=>{ delete done[x]; });
+  if(fresh.length){
+    G.games = fresh.concat(G.games);
+    G.games.sort((a,b)=> String(b.d||'').localeCompare(String(a.d||'')));
+    G.games = G.games.slice(0,300);
+    if(Object.keys(G.pos).length > 20000){ Object.keys(G.pos).forEach(x=>{ if(G.pos[x]<2) delete G.pos[x]; }); }
+    buildGmBook();
+    await kvSet('games', G.games);
+    await kvSet('pos', G.pos);
+  }
+  return fresh.length;
+}
+function buildGmBook(){
+  const s = new Set();
+  Object.keys(G.pos).forEach(k=>{ if(G.pos[k]>=3) s.add(k); });
+  G.gmBook = s;
+}
+
+/* ---------- Cập nhật tự động ---------- */
+async function refresh(o){
+  o = o || {};
+  if(G.busy || G.scanning) return null;
+  if(!navigator.onLine){ status('Đang offline'); return null; }
+  if(!o.force && G.meta.retryAt && Date.now() < G.meta.retryAt) return null;
+  G.busy = true;
+  let added = 0, err = null;
+  try{
+    const now = Date.now();
+    if(!G.cat || now-(G.cat.t||0) > 7*864e5 || o.catalog){
+      try{
+        status('Đang tải danh mục khai cuộc…');
+        const c = await loadCatalog();
+        applyCat(c);
+        await kvSet('cat', c);
+        try{ window.refreshOpening(); }catch(e){}
+      }catch(e){ if(!G.cat) err = 'Không tải được danh mục khai cuộc ('+(e&&e.message||'lỗi')+')'; }
+    }
+    status('Đang lấy ván GM mới…');
+    G.rateHit = 0;
+    added = await pullGames(o);
+    if(G.rateHit){ G.rateHit = 0; err = 'Lichess đang giới hạn tốc độ — sẽ tự thử lại sau ít phút'; G.meta.fail = Date.now(); }
+    else{ G.meta.gt = Date.now(); G.meta.fail = 0; }
+  }catch(e){
+    if(e && e.rate){ G.meta.retryAt = Date.now()+15*60000; err = 'Lichess đang giới hạn tốc độ — sẽ tự thử lại sau ít phút'; }
+    else err = (e && e.message) || 'lỗi mạng';
+    G.meta.fail = Date.now();
+  }
+  G.meta.last = Date.now();
+  await kvSet('meta', G.meta);
+  G.busy = false;
+  status(err ? ('⚠ '+err) : '');
+  if(added && !o.silent){ try{ toast('Kho GM: +'+added+' ván mới'); }catch(e){} }
+  G.lastErr = err; G.lastAdded = added;
+  render();
+  return {added, err};
+}
+function autoTick(){
+  try{
+    if(!G.ready || !G.meta.auto || document.hidden || !navigator.onLine || G.busy || G.scanning || P.active) return;
+    if(typeof reviewRunning!=='undefined' && reviewRunning) return;
+    if(typeof BotGame!=='undefined' && BotGame.active) return;
+    const now = Date.now();
+    const staleC = !G.cat || now-(G.cat.t||0) > 7*864e5;
+    const staleG = !G.meta.gt || now-G.meta.gt > 12*36e5;
+    if(!(staleC || staleG)) return;
+    if(G.meta.fail && now-G.meta.fail < 36e5) return;
+    refresh({silent:false});
+  }catch(e){}
+}
+
+/* ---------- Nhận diện khai cuộc theo VỊ TRÍ (đổi thứ tự nước vẫn nhận) + sách ---------- */
+function vbook(){
+  if(G.vb) return G.vb;
+  G.vb = {};
+  try{
+    OPENING_BOOK.forEach(o=>{
+      const g = new Chess(), toks = o.moves.split(' ');
+      for(const m of toks){ if(!g.move(m, {sloppy:true})) return; }
+      const e = ep(g.fen());
+      if(!G.vb[e]) G.vb[e] = {o, ply:toks.length};
+    });
+  }catch(e){}
+  return G.vb;
+}
+const _ro = window.refreshOpening;
+window.refreshOpening = function(){
+  try{
+    if(!G.cat || typeof rootNode==='undefined' || ep(rootNode.fen)!==STD0) return _ro();
+    const nameEl = $('openingName'), ecoEl = $('openingEco');
+    if(!nameEl || !ecoEl) return _ro();
+    const line = mainlineFromRoot(), vb = vbook();
+    let best = null;
+    for(let i=Math.min(line.length,30)-1;i>=0;i--){
+      const e = ep(line[i].fen), v = vb[e], ci = G.cat.fin[e];
+      if(v || ci!=null){ best = {v:v&&v.o, c:ci!=null?G.cat.list[ci]:null}; break; }
+    }
+    if(!best){ nameEl.textContent = 'Chưa xác định'; ecoEl.textContent = '-'; highlightActiveStudyCard(null); return; }
+    if(best.v){ nameEl.textContent = best.v.name; ecoEl.textContent = best.v.eco; highlightActiveStudyCard(best.v); }
+    else{ nameEl.textContent = best.c[1]; ecoEl.textContent = best.c[0]; highlightActiveStudyCard(null); }
+  }catch(e){ return _ro(); }
+};
+const _ibm = window.isBookMove;
+if(typeof _ibm==='function'){
+  window.isBookMove = function(node){
+    let r = false;
+    try{ r = _ibm.apply(this, arguments); }catch(e){ r = false; }
+    if(r) return true;
+    try{
+      if(!node || !node.parent || (!G.cat && !G.gmBook.size && !G.ubook.size) || node.ply>(G.ubook.size?BK_MAX_PLY:24)) return false;
+      let root = node; while(root.parent) root = root.parent;
+      if(ep(root.fen)!==STD0) return false;
+      const base = (typeof bookSet==='function') ? bookSet() : null;
+      for(let n=node; n && n.parent; n=n.parent){
+        const e = ep(n.fen);
+        const ok = (base && base.has(e)) || (n.ply<=16 && G.catBook.has(e)) || (n.ply<=24 && G.gmBook.has(e)) || G.ubook.has(e);
+        if(!ok) return false;
+      }
+      return true;
+    }catch(e){ return false; }
+  };
+}
+
+/* ---------- Mở ván / dòng khai cuộc trên bàn cờ ---------- */
+function pgnOfGame(g){
+  const q = s=>String(s==null?'':s).replace(/"/g,"'");
+  const h = ['[Event "'+q(g.ev||'GM')+'"]','[Site "Lichess broadcast"]','[Date "'+q(g.d||'????.??.??')+'"]','[Round "'+q(g.rd||'-')+'"]',
+             '[White "'+q(g.w)+'"]','[Black "'+q(g.b)+'"]','[Result "'+g.r+'"]','[WhiteElo "'+(g.we||'')+'"]','[BlackElo "'+(g.be||'')+'"]'];
+  let mt = '';
+  g.s.split(' ').forEach((s,i)=>{ mt += (i%2===0 ? (i/2+1)+'. ' : '') + s + ' '; });
+  return h.join('\n')+'\n\n'+mt+g.r;
+}
+function closeModal(){ try{ toggleModal('modalGm', false); }catch(e){} }
+function openGame(g, ply){
+  if(P.active) pEnd();
+  closeModal();
+  if(!loadPgnFlow(pgnOfGame(g), 'gmMsg')){ toast('Không mở được ván này.'); return; }
+  if(ply){
+    const line = mainlineFromRoot();
+    const n = line[Math.min(ply, line.length)-1];
+    if(n) goToNode(n);
+  }
+}
+function openLine(name){
+  const c = G.cat && G.cat.list.find(x=>x[1]===name);
+  if(!c){ toast('Chưa có dòng này trong danh mục.'); return; }
+  let mt = '';
+  c[2].split(' ').forEach((s,i)=>{ mt += (i%2===0 ? (i/2+1)+'. ' : '') + s + ' '; });
+  if(P.active) pEnd();
+  closeModal();
+  loadPgnFlow('[Event "'+name.replace(/"/g,"'")+'"]\n\n'+mt+'*', 'gmMsg');
+}
+
+/* ---------- Tìm tactic bằng Engine (do người dùng bấm) ---------- */
+const PV = {Q:9,R:5,B:3,N:3,K:0,P:1};
+function secVal2(b){ return b && b.secondMateWhite!=null ? (b.secondMateWhite>0?100000:-100000) : (b ? b.secondCpWhite : null); }
+function themeOf(fen, uci, mateN){
+  try{
+    const g = new Chess(fen);
+    const m = g.move({from:uci.slice(0,2), to:uci.slice(2,4), promotion:uci[4]||undefined});
+    if(!m) return 'Nước mạnh duy nhất';
+    if(/#/.test(m.san)) return 'Chiếu hết';
+    if(mateN && mateN>0) return 'Chiếu hết trong '+mateN;
+    if(m.captured && PV[m.piece.toUpperCase()]>PV[m.captured.toUpperCase()]) return 'Hy sinh quân';
+    if(/\+/.test(m.san)) return 'Chiếu';
+    if(m.promotion) return 'Phong cấp';
+    if(m.captured) return 'Ăn quân';
+    return 'Nước mạnh duy nhất';
+  }catch(e){ return 'Nước mạnh duy nhất'; }
+}
+function passTactic(b, me, uci, minGap){
+  if(!b || !b.bestPvUci || b.bestPvUci[0]!==uci) return null;
+  const sv = secVal2(b);
+  if(sv==null || b.cpWhite==null) return null;
+  const w1 = winPct(me*b.cpWhite), w2 = winPct(me*sv);
+  if(w1 < 60 || w1-w2 < minGap || w2 > 85) return null;
+  return {w1, w2, gap:w1-w2};
+}
+async function findTactics(n){
+  if(G.scanning || G.busy) return;
+  if(typeof Engine==='undefined' || !Engine.ready){ toast('Engine chưa sẵn sàng.'); return; }
+  if(typeof reviewRunning!=='undefined' && reviewRunning){ toast('Game Review đang chạy.'); return; }
+  if(typeof BotGame!=='undefined' && BotGame.active){ toast('Hãy kết thúc ván với Bot trước.'); return; }
+  if(P.active) pEnd();
+  const cand = G.games.filter(g=>!g.sc).slice(0, n||6);
+  if(!cand.length){ setMsg('<div class="small-note">Chưa có ván mới để quét — bấm “Cập nhật ngay” để lấy thêm ván GM.</div>'); return; }
+  G.scanning = true; G.ctl = {abort:false};
+  const wasLive = liveAnalysisEnabled;
+  try{ liveAnalysisEnabled = false; clearTimeout(liveDebounce); syncEngineToggleUi(); }catch(e){}
+  const prog = $('gmProg'); if(prog) prog.classList.remove('hidden');
+  const say = t=>{ const el = $('gmProg'); if(el){ el.classList.remove('hidden'); el.textContent = t; } };
+  let found = 0;
+  render();
+  try{
+    let pool = await getReviewPool(prog);
+    if(pool.length>1) pool = pool.slice(0, netReviewSlots(pool.length));
+    if(!pool.length) pool = [{mainFallback:true}];
+    const usingPool = !(pool.length===1 && pool[0].mainFallback);
+    const runners = dkReviewRunners(pool, usingPool);
+    const mob = !!(typeof sfEnv==='function' && sfEnv().mobile);
+    const mk = d => ({mode:'depth', depth:d, multipv:2, nodes:0, movetimeMs:0,
+                      threads: usingPool ? 1 : Engine.settings.threads, hashMb: Engine.settings.hashMb});
+    const o1 = mk(mob?11:13), o2 = mk(mob?15:18);
+    for(let gi=0; gi<cand.length; gi++){
+      if(G.ctl.abort) throw new Error('abort');
+      const g = cand[gi];
+      const sans = g.s.split(' ');
+      const ch = new Chess(); const fens = [ch.fen()]; const ucis = [];
+      let bad = false;
+      for(const s of sans){
+        const m = ch.move(s, {sloppy:true});
+        if(!m){ bad = true; break; }
+        ucis.push(m.from+m.to+(m.promotion||'')); fens.push(ch.fen());
+      }
+      if(bad){ g.sc = 1; continue; }
+      const lo = 12, hi = Math.min(sans.length-4, 56);
+      const items = [];
+      for(let i=lo;i<=hi;i++) items.push({idx:i, fen:fens[i]});
+      if(!items.length){ g.sc = 1; continue; }
+      const res = {};
+      const r1 = await parallelAnalyzeItems(items, o1, runners, (d,t)=>say('Ván '+(gi+1)+'/'+cand.length+' ('+g.w+' – '+g.b+'): quét '+d+'/'+t+' · tìm được '+found+' tactic'), G.ctl);
+      r1.forEach((v,k)=>{ res[k] = v; });
+      const c1 = [];
+      for(let i=lo;i<=hi;i++){
+        const me = i%2===0 ? 1 : -1;
+        const t = passTactic(res[i], me, ucis[i], 15);
+        if(t) c1.push({i, me, gap:t.gap});
+      }
+      c1.sort((a,b)=>b.gap-a.gap);
+      const top = c1.slice(0,4);
+      if(top.length){
+        const items2 = top.map(c=>({idx:c.i, fen:fens[c.i]}));
+        const res2 = {};
+        const r2 = await parallelAnalyzeItems(items2, o2, runners, (d,t)=>say('Ván '+(gi+1)+'/'+cand.length+': xác minh sâu '+d+'/'+t), G.ctl);
+        r2.forEach((v,k)=>{ res2[k] = v; });
+        for(const c of top){
+          const b = res2[c.i];
+          const t = passTactic(b, c.me, ucis[c.i], 12);
+          if(!t) continue;
+          let pv = (b.bestPvUci||[]).slice(0,9);
+          if(pv.length%2===0) pv = pv.slice(0, pv.length-1);
+          if(!pv.length) continue;
+          const mateN = (b.mateWhite!=null && b.mateWhite*c.me>0) ? Math.abs(b.mateWhite) : 0;
+          G.tac.unshift({id:g.id+'#'+(c.i+1), gid:g.id, ply:c.i+1, fen:fens[c.i], pv, san:b.bestSan||'',
+                         th:themeOf(fens[c.i], pv[0], mateN), who:c.me===1?g.w:g.b, vs:c.me===1?g.b:g.w,
+                         ev:g.ev, d:g.d, gap:Math.round(t.gap), done:0});
+          found++;
+        }
+      }
+      g.sc = 1;
+      G.tac = G.tac.slice(0, 200);
+      await kvSet('games', G.games); await kvSet('tac', G.tac);
+    }
+    setMsg('<div class="ok-box">Đã quét '+cand.length+' ván, tìm được '+found+' tactic.</div>');
+  }catch(e){
+    if(e && e.message==='abort') setMsg('<div class="small-note">Đã dừng quét tactic.</div>');
+    else { try{ console.error(e); }catch(x){} setMsg('<div class="err-box">Quét tactic gặp lỗi'+(e&&e.message?(': '+esc(e.message)):'')+'. Engine vẫn dùng bình thường.</div>'); }
+  }finally{
+    G.scanning = false; G.ctl = null;
+    try{ terminateReviewPool(); }catch(e){}
+    try{ liveAnalysisEnabled = (typeof BotGame!=='undefined' && BotGame.active) ? false : wasLive; syncEngineToggleUi(); }catch(e){}
+    try{ engineSelfCheck('gm-scan'); }catch(e){}
+    const pe = $('gmProg'); if(pe) pe.classList.add('hidden');
+    render();
+  }
+}
+
+/* ---------- Luyện tactic trên bàn cờ ---------- */
+function pSans(p){
+  try{ return uciLineToSan(p.fen, p.pv, p.pv.length); }catch(e){ return []; }
+}
+function pBar(msg, cls){
+  const bar = $('gmpBar'); if(!bar) return;
+  if(!P.active){ bar.classList.add('hidden'); return; }
+  const p = P.p, turn = p.fen.split(' ')[1]==='w' ? 'Trắng' : 'Đen';
+  const total = Math.ceil(p.pv.length/2);
+  const step = Math.min(total, Math.floor(P.i/2)+1);
+  let h = '<span class="live-dot"></span><b>Tactic</b> · '+esc(p.th)+' · '+turn+' đi, tìm nước tốt nhất';
+  if(total>1 && !P.solved) h += ' (nước '+step+'/'+total+')';
+  if(msg) h += ' · <span class="'+(cls||'')+'">'+msg+'</span>';
+  if(P.solved) h += ' · '+esc(p.who)+' – '+esc(p.vs)+(p.ev?' ('+esc(p.ev)+')':'');
+  h += ' <span class="gm-pbtn">';
+  if(!P.solved){
+    h += '<button class="hbtn" data-pa="hint">Gợi ý</button><button class="hbtn" data-pa="ans">Đáp án</button><button class="hbtn" data-pa="skip">Bỏ qua</button>';
+  }else{
+    h += '<button class="hbtn primary" data-pa="next">Câu tiếp</button><button class="hbtn" data-pa="game">Xem ván gốc</button>';
+  }
+  h += '<button class="hbtn" data-pa="exit">Thoát</button></span>';
+  bar.innerHTML = h; bar.classList.remove('hidden');
+}
+function pStart(p){
+  if(typeof reviewRunning!=='undefined' && reviewRunning){ toast('Đang chạy Game Review.'); return; }
+  if(typeof BotGame!=='undefined' && BotGame.active){ toast('Hãy kết thúc ván với Bot trước.'); return; }
+  if(G.scanning){ toast('Đang quét tactic — hãy dừng trước.'); return; }
+  if(!P.active) P.prevLive = liveAnalysisEnabled;
+  P.active = true; P.p = p; P.i = 0; P.fails = 0; P.busy = false; P.solved = false; P.expect = ep(p.fen);
+  try{ liveAnalysisEnabled = false; clearTimeout(liveDebounce); syncEngineToggleUi(); }catch(e){}
+  closeModal();
+  if(!loadFenFlow(p.fen, 'gmMsg')){ pEnd(); return; }
+  P.sans = pSans(p);
+  const want = p.fen.split(' ')[1]==='b';
+  if(!!Settings.flipped!==want){
+    Settings.flipped = want; buildBoardDOM(); renderPosition();
+    try{ if(typeof refreshBoardPlayersBar==='function') refreshBoardPlayersBar(); }catch(e){}
+  }
+  pBar();
+}
+function pEnd(){
+  if(!P.active) return;
+  P.active = false; P.busy = false;
+  const bar = $('gmpBar'); if(bar) bar.classList.add('hidden');
+  try{
+    liveAnalysisEnabled = (typeof BotGame!=='undefined' && BotGame.active) ? false : P.prevLive;
+    syncEngineToggleUi();
+    if(liveAnalysisEnabled) requestLiveAnalysis();
+  }catch(e){}
+}
+function playUci(u){
+  const g = new Chess(currentNode.fen);
+  const m = g.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4]||undefined});
+  if(!m) return false;
+  addMoveToTree(m, g.fen());
+  return true;
+}
+function pSolved(){
+  P.solved = true; P.busy = false;
+  P.p.done = 1; kvSet('tac', G.tac);
+  const line = P.sans.length ? ' Đường đi: <b>'+esc(P.sans.join(' '))+'</b>.' : '';
+  pBar('✓ Chính xác!'+line, 'ok');
+}
+function onMove(res){
+  if(!P.active || P.busy || P.solved) return;
+  const uci = res.from+res.to+(res.promotion||'');
+  const exp = P.p.pv[P.i];
+  const mate = /#$/.test(res.san||'');
+  const node = currentNode;
+  // Người dùng đã tải ván/thế cờ khác trong lúc đang luyện -> tự thoát chế độ luyện, không chấm nước này
+  if(!node.parent || ep(node.parent.fen)!==P.expect){ pEnd(); return; }
+  if(uci===exp || mate){
+    P.i++;
+    if(mate || P.i>=P.p.pv.length){ pSolved(); return; }
+    P.busy = true; pBar('Đúng! Đối thủ đáp trả…', 'ok');
+    setTimeout(()=>{
+      if(!P.active) return;
+      try{ playUci(P.p.pv[P.i]); }catch(e){}
+      try{ P.expect = ep(currentNode.fen); }catch(e){}
+      P.i++; P.busy = false;
+      if(P.i>=P.p.pv.length) pSolved(); else pBar('Tiếp tục…', 'ok');
+    }, 500);
+  }else{
+    P.fails++; P.busy = true;
+    pBar('Chưa đúng, thử lại'+(P.fails>=2?' (bấm “Gợi ý”)':''), 'err');
+    setTimeout(()=>{
+      if(!P.active) return;
+      try{
+        const par = node.parent;
+        if(par){ par.children = par.children.filter(c=>c!==node); goToNode(par); refreshMoveList(); }
+      }catch(e){}
+      P.busy = false; pBar();
+    }, 700);
+  }
+}
+const _amt = window.addMoveToTree;
+if(typeof _amt==='function'){
+  window.addMoveToTree = function(moveRes, fen){
+    const r = _amt.apply(this, arguments);
+    try{ if(P.active) onMove(moveRes); }catch(e){}
+    return r;
+  };
+}
+function pickNext(){
+  const un = G.tac.filter(t=>!t.done && (!P.p || t.id!==P.p.id));
+  const pool = un.length ? un : G.tac.filter(t=>!P.p || t.id!==P.p.id);
+  if(!pool.length) return null;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('[data-pa]');
+  if(!b || !P.active) return;
+  const a = b.getAttribute('data-pa');
+  if(a==='exit') pEnd();
+  else if(a==='hint'){ const u = P.p.pv[P.i]; pBar('Gợi ý: đi quân ở ô <b>'+esc(u.slice(0,2))+'</b>', ''); }
+  else if(a==='ans'){ P.fails++; pBar('Đáp án: <b>'+esc(P.sans.slice(P.i).join(' ')||P.p.san)+'</b>', ''); }
+  else if(a==='skip' || a==='next'){ const n = pickNext(); if(n) pStart(n); else { pEnd(); toast('Hết câu để luyện.'); } }
+  else if(a==='game'){ const g = G.games.find(x=>x.id===P.p.gid); if(g) openGame(g, P.p.ply); else toast('Ván gốc đã bị xóa khỏi kho.'); }
+});
+
+
+/* ---------- Sách khai cuộc riêng: study Lichess công khai hoặc PGN của người dùng ---------- */
+const BK_MAX_BOOKS = 20, BK_MAX_POS_BOOK = 40000, BK_MAX_POS_ALL = 250000, BK_MAX_PGN = 6e6, BK_MAX_CH_PGN = 60000, BK_MAX_PLY = 40;
+function splitAny(t){ return String(t).split(/\r?\n\s*\r?\n(?=\[\w+\s+")/).map(x=>x.trim()).filter(x=>x); }
+function plyOf(fen){ const f = fen.split(' '); return (+f[5]-1)*2 + (f[1]==='b'?1:0); }
+/* Đi hết các nước chính và mọi biến thể (kể cả biến thể lồng nhau); ghi các vị trí (epd) vào out */
+async function walkBook(part, out, cap){
+  let t = part.split(/\r?\n/).filter(l=>l.trim()[0]!=='[').join('\n');
+  t = t.replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ').replace(/\$\d+/g,' ');
+  const toks = t.match(/\(|\)|[^\s()]+/g) || [];
+  let cur = new Chess(), prevFen = null, moves = 0, bad = false;
+  const stack = [];
+  for(let i=0;i<toks.length;i++){
+    let w = toks[i];
+    if(w==='('){ if(!prevFen){ bad = true; break; } stack.push({cur, prevFen}); cur = new Chess(prevFen); continue; }
+    if(w===')'){ const s = stack.pop(); if(!s){ bad = true; break; } cur = s.cur; prevFen = s.prevFen; continue; }
+    w = w.replace(/^\d+\.+/,'').replace(/[!?]+$/,'');
+    if(!w || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(w)) continue;
+    const before = cur.fen();
+    if(!cur.move(w, {sloppy:true})){ bad = true; break; }
+    prevFen = before; moves++;
+    const f = cur.fen();
+    if(plyOf(f) <= BK_MAX_PLY && out.size < cap) out.add(ep(f));
+    if(i%400===399) await sleep(0);
+  }
+  return {moves, bad};
+}
+function rebuildUbook(){
+  const s = new Set();
+  G.books.forEach(b=>{ if(b.use) b.pos.forEach(e=>s.add(e)); });
+  G.ubook = s;
+}
+async function addBook(name, text, src){
+  if(!text || !String(text).trim()) throw new Error('PGN rỗng');
+  if(text.length > BK_MAX_PGN) throw new Error('PGN quá lớn (tối đa 6 MB)');
+  if(G.books.filter(b=>b.src!==src).length >= BK_MAX_BOOKS) throw new Error('Đã đủ '+BK_MAX_BOOKS+' sách — hãy xóa bớt');
+  let parts = splitAny(text);
+  if(!parts.length) parts = [String(text).trim()];
+  const pos = new Set(), ch = [];
+  let skipped = 0, moves = 0, badN = 0, bookName = '';
+  for(let i=0;i<parts.length;i++){
+    const h = hdrs(parts[i]);
+    if(!bookName) bookName = h.StudyName || '';
+    if(h.FEN || h.SetUp==='1' || (h.Variant && !/^(Standard|Chess)$/i.test(h.Variant))){ skipped++; continue; }
+    const r = await walkBook(parts[i], pos, BK_MAX_POS_BOOK);
+    if(r.moves===0){ if(r.bad) badN++; continue; }
+    if(r.bad) badN++;
+    moves += r.moves;
+    const cn = h.ChapterName || (h.Event ? h.Event.replace(/^.*?:\s*/,'') : '') || ('Chương '+(ch.length+1));
+    ch.push({n:cn, pgn: parts[i].length<=BK_MAX_CH_PGN ? parts[i] : ''});
+    if(ch.length>=400) break;
+    await sleep(0);
+  }
+  if(!ch.length) throw new Error('Không có chương hợp lệ'+(skipped?' (các chương xuất phát từ thế cờ riêng bị bỏ qua)':''));
+  const total = G.books.filter(b=>b.src!==src).reduce((a,b)=>a+b.pos.length,0) + pos.size;
+  if(total > BK_MAX_POS_ALL) throw new Error('Tổng số vị trí sách quá lớn — hãy xóa bớt sách cũ');
+  const book = {id:'b'+Date.now().toString(36), name:(name||bookName||'Sách khai cuộc').slice(0,80), src, t:Date.now(), use:true, ch, pos:Array.from(pos), skipped, bad:badN, moves};
+  G.books = G.books.filter(b=>b.src!==src);
+  G.books.unshift(book);
+  rebuildUbook();
+  await kvSet('books', G.books);
+  return book;
+}
+function studyId(s){
+  s = String(s||'').trim();
+  const m = s.match(/lichess\.org\/study\/([A-Za-z0-9]{8})(?:[\/?#]|$)/) || s.match(/^([A-Za-z0-9]{8})$/);
+  return m ? m[1] : null;
+}
+async function importStudy(link){
+  const id = studyId(link);
+  if(!id) throw new Error('Link study không đúng. Dạng đúng: https://lichess.org/study/abcd1234');
+  const r = await gf('https://lichess.org/api/study/'+id+'.pgn?comments=false&clocks=false', 40000);
+  if(r.status===429) throw new Error('Lichess đang giới hạn tốc độ — thử lại sau ít phút');
+  if(r.status===404 || r.status===403 || r.status===401) throw new Error('Không đọc được study: study riêng tư hoặc không tồn tại (chỉ study công khai hoặc không công khai-có-link mới đọc được)');
+  if(!r.ok) throw new Error('Lichess trả lỗi '+r.status);
+  return addBook('', await r.text(), 'lichess:'+id);
+}
+async function importPgnText(text, name, src){ return addBook(name, text, src); }
+async function bkRun(fn){
+  if(G.bkBusy) return;
+  G.bkBusy = true;
+  const pe = $('gmProg'); if(pe){ pe.classList.remove('hidden'); pe.textContent = 'Đang nhập sách…'; }
+  try{
+    const b = await fn();
+    setMsg('<div class="ok-box">Đã thêm “'+esc(b.name)+'”: '+b.ch.length+' chương, '+b.pos.length+' vị trí'
+      +(b.skipped?' (bỏ qua '+b.skipped+' chương không bắt đầu từ thế chuẩn)':'')+(b.bad?' · '+b.bad+' chương có nước lỗi, chỉ lấy phần đọc được':'')+'.</div>');
+    G.tab = 'book';
+  }catch(e){
+    setMsg('<div class="err-box">'+esc((e&&e.message)||'Không nhập được')+'</div>');
+  }
+  G.bkBusy = false;
+  if(pe) pe.classList.add('hidden');
+  render();
+}
+const BK_SUG = [
+  ['vIEKP8t3','The London System','LeninPerez'],['vJsZScnC','Italian Opening','LeninPerez'],['Sw1lC13A','The Caro-Kann Defense','heyucatchthis'],
+  ['ZkCxh0nB','Ruy Lopez','LeninPerez'],['qkiEGvJu','English Opening','ChessBeginner210'],['swkkeUJZ','The Ultimate Opening Guide','mohnish1234'],
+  ['JkPnQ5g5','Queen\'s Gambit','LeninPerez'],['SNOYkgFo','King\'s Gambit','LeninPerez'],['4wIIAqhD','Sicilian Defense','heyucatchthis'],
+  ['UAHxMLOe','42 openings that you need to know','YJP'],['Wr4mGemS','Scotch','Yonushke'],['ePMOV5k4','Vienna Repertoire','anomality'],['JRFGuWZi','Four Knights Game','LeninPerez']
+];
+async function bkAddAll(){
+  if(G.bkBusy) return;
+  const todo = BK_SUG.filter(x=>!G.books.some(b=>b.src==='lichess:'+x[0]));
+  if(!todo.length){ setMsg('<div class="small-note">Đã thêm đủ các study gợi ý.</div>'); return; }
+  G.bkBusy = true;
+  const pe = $('gmProg'); if(pe) pe.classList.remove('hidden');
+  let ok = 0; const fail = []; let stop = '';
+  for(let i=0;i<todo.length;i++){
+    const x = todo[i];
+    if(pe) pe.textContent = 'Đang thêm study '+(i+1)+'/'+todo.length+': '+x[1]+'…';
+    try{ await importStudy(x[0]); ok++; render(); }
+    catch(e){
+      const m = (e&&e.message)||'lỗi';
+      fail.push(x[1]+': '+m.replace(/\s*\(.*$/,''));
+      if(/giới hạn tốc độ/.test(m)){ stop = 'Lichess đang giới hạn tốc độ nên mình dừng ở đây — bấm lại sau ít phút để thêm phần còn lại.'; break; }
+      if(/Đã đủ|quá lớn/.test(m)){ stop = m+'.'; break; }
+    }
+    if(i<todo.length-1) await sleep(700);
+  }
+  G.bkBusy = false;
+  if(pe) pe.classList.add('hidden');
+  G.tab = 'book';
+  setMsg((ok?'<div class="ok-box">Đã thêm '+ok+'/'+todo.length+' study.</div>':'')
+    + (fail.length?'<div class="err-box">Không thêm được: '+fail.map(esc).join(' · ')+'</div>':'')
+    + (stop?'<div class="small-note">'+esc(stop)+'</div>':''));
+  render();
+}
+function tabBook(){
+  let h = '<div class="small-note">Nước đi nằm trong sách được gắn nhãn “Sách” khi phân tích (tối đa 40 nước nửa). Chỉ nên thêm sách bạn có quyền dùng: study Lichess công khai hoặc PGN của chính bạn. Chương bắt đầu từ thế cờ riêng bị bỏ qua.</div>';
+  if(!G.books.length) h += '<div class="small-note" style="margin-top:8px;">Chưa có sách nào.</div>';
+  G.books.forEach(b=>{
+    const id = encodeURIComponent(b.id);
+    h += '<div class="gm-bk"><div class="gm-row"><div class="gm-main"><b>'+esc(b.name)+'</b>'
+      + '<div class="dim">'+b.ch.length+' chương · '+b.pos.length+' vị trí'+(b.src.indexOf('lichess:')===0?' · Lichess':' · PGN')+' · '+fmtAgo(b.t)+'</div></div>'
+      + '<button class="hbtn'+(b.use?' primary':'')+'" data-act="bktog" data-id="'+id+'">Gắn nhãn Sách: '+(b.use?'Bật':'Tắt')+'</button>'
+      + '<button class="hbtn" data-act="bkdel" data-id="'+id+'">Xóa</button></div>'
+      + '<details><summary class="dim">Danh sách chương</summary>';
+    b.ch.slice(0,120).forEach((c,i)=>{
+      h += '<div class="gm-row"><div class="gm-main">'+esc(c.n)+'</div>'
+        + (c.pgn?'<button class="hbtn" data-act="bkopen" data-id="'+id+'" data-ch="'+i+'">Mở</button>':'<span class="dim">quá dài</span>')+'</div>';
+    });
+    h += '</details></div>';
+  });
+  h += '<h4 class="gm-h">Study khai cuộc phổ biến trên Lichess</h4><div class="gm-chips"><button class="hbtn primary" data-act="bksugall">Thêm tất cả ('+BK_SUG.filter(x=>!G.books.some(b=>b.src==='lichess:'+x[0])).length+' chưa thêm)</button></div><div class="small-note">Danh sách lấy từ trang study nhiều người xem; nếu study đã bị xóa hoặc chuyển riêng tư thì sẽ báo lỗi.</div>';
+  BK_SUG.forEach(x=>{
+    const have = G.books.some(b=>b.src==='lichess:'+x[0]);
+    h += '<div class="gm-row"><div class="gm-main"><b>'+esc(x[1])+'</b><div class="dim">'+esc(x[2])+'</div></div>'
+      + (have?'<span class="dim ok">Đã thêm</span>':'<button class="hbtn" data-act="bksug" data-id="'+x[0]+'">Thêm</button>')+'</div>';
+  });
+  return h;
+}
+
+/* ---------- Giao diện ---------- */
+function setMsg(h){ const m = $('gmMsg'); if(m) m.innerHTML = h; }
+function fmtAgo(t){
+  if(!t) return 'chưa lần nào';
+  const m = Math.round((Date.now()-t)/60000);
+  if(m<2) return 'vừa xong';
+  if(m<90) return m+' phút trước';
+  const h = Math.round(m/60);
+  return h<48 ? h+' giờ trước' : Math.round(h/24)+' ngày trước';
+}
+function renderStat(){
+  const el = $('gmStat'); if(!el) return;
+  el.innerHTML = 'Danh mục khai cuộc: <b>'+(G.cat?G.cat.list.length+' dòng':'chưa tải')+'</b> · Ván GM: <b>'+G.games.length+'</b> · Tactic: <b>'+G.tac.length+'</b>'
+    + '<br>Cập nhật gần nhất: '+fmtAgo(G.meta.gt)+(G.status?' · <span class="'+(/^⚠/.test(G.status)?'err':'')+'">'+esc(G.status)+'</span>':'');
+  const a = $('gmAuto'); if(a) a.textContent = 'Tự động cập nhật: '+(G.meta.auto?'Bật':'Tắt');
+  const rb = $('gmRefresh'); if(rb) rb.disabled = G.busy || G.scanning;
+}
+function resCls(r){ return r==='1-0' ? '1-0' : r==='0-1' ? '0-1' : '½-½'; }
+function gameRow(g, extra){
+  return '<div class="gm-row"><div class="gm-main"><b>'+esc(g.w)+'</b> <span class="dim">'+(g.we||'')+'</span> – <b>'+esc(g.b)+'</b> <span class="dim">'+(g.be||'')+'</span> · '+resCls(g.r)
+    + '<div class="dim">'+esc(g.ev||'')+(g.d?' · '+esc(g.d):'')+(g.op?' · '+esc(g.op):'')+(extra?' · '+extra:'')+'</div></div>'
+    + '<button class="hbtn" data-act="game" data-id="'+encodeURIComponent(g.id)+'"'+(g.eg&&G.tab==='end'?' data-ply="'+g.eg.p+'"':'')+'>Mở</button></div>';
+}
+function tabOpen(){
+  const m = {};
+  G.games.forEach(g=>{
+    const k = g.op || ''; if(!k) return;
+    const x = m[k] || (m[k] = {n:0,w:0,d:0,b:0,eco:g.eco||''});
+    x.n++; if(g.r==='1-0') x.w++; else if(g.r==='0-1') x.b++; else x.d++;
+  });
+  const arr = Object.entries(m).sort((a,b)=>b[1].n-a[1].n).slice(0,14);
+  let h = '<div class="small-note">Khai cuộc được nhận theo vị trí (đổi thứ tự nước vẫn nhận) từ danh mục Lichess, và nước đi nằm trong sách được gắn nhãn “Sách” khi phân tích.</div>';
+  if(!arr.length) return h + '<div class="small-note" style="margin-top:8px;">Chưa có dữ liệu xu hướng — bấm “Cập nhật ngay” để lấy ván GM mới.</div>';
+  h += '<h4 class="gm-h">Xu hướng khai cuộc của GM ('+G.games.length+' ván gần nhất)</h4>';
+  arr.forEach(([k,x])=>{
+    const pw = Math.round(x.w/x.n*100), pb = Math.round(x.b/x.n*100), pd = 100-pw-pb;
+    h += '<div class="gm-row"><div class="gm-main"><b>'+esc(k)+'</b> <span class="dim">'+esc(x.eco)+' · '+x.n+' ván</span>'
+      + '<div class="gm-bar" title="Trắng thắng '+pw+'% · Hòa '+pd+'% · Đen thắng '+pb+'%"><i style="width:'+pw+'%" class="w"></i><i style="width:'+pd+'%" class="d"></i><i style="width:'+pb+'%" class="b"></i></div></div>'
+      + '<button class="hbtn" data-act="op" data-k="'+encodeURIComponent(k)+'">Xem</button></div>';
+  });
+  return h;
+}
+function tabEnd(){
+  const gs = G.games.filter(g=>g.eg);
+  const cnt = {};
+  gs.forEach(g=>{ cnt[g.eg.t] = (cnt[g.eg.t]||0)+1; });
+  let h = '<div class="small-note">Các ván đi vào tàn cuộc (còn ít quân nặng, ít nhất 10 nước sau đó). Bấm “Mở” để nhảy thẳng tới lúc vào tàn cuộc rồi phân tích tiếp.</div>';
+  if(!gs.length) return h + '<div class="small-note" style="margin-top:8px;">Chưa có ván tàn cuộc — bấm “Cập nhật ngay”.</div>';
+  h += '<div class="gm-chips"><button class="hbtn'+(G.egf?'':' primary')+'" data-act="egf" data-t="">Tất cả ('+gs.length+')</button>';
+  Object.entries(cnt).sort((a,b)=>b[1]-a[1]).forEach(([t,n])=>{
+    h += '<button class="hbtn'+(G.egf===t?' primary':'')+'" data-act="egf" data-t="'+encodeURIComponent(t)+'">'+esc(t)+' ('+n+')</button>';
+  });
+  h += '</div>';
+  gs.filter(g=>!G.egf || g.eg.t===G.egf).slice(0,40).forEach(g=>{ h += gameRow(g, esc(g.eg.t)+' từ nước '+Math.ceil(g.eg.p/2)); });
+  return h;
+}
+function tabTac(){
+  const un = G.games.filter(g=>!g.sc).length;
+  let h = '<div class="small-note">Engine quét các ván GM, tìm nước “duy nhất” (nước đi thật của GM là nước tốt nhất và hơn hẳn nước thứ hai). Mỗi lần quét '+Math.min(6,un||6)+' ván, chạy ngay trên máy bạn nên mất vài chục giây.</div>';
+  h += '<div class="gm-chips">';
+  if(G.scanning) h += '<button class="hbtn" data-act="stop">Dừng quét</button>';
+  else h += '<button class="hbtn primary" data-act="scan"'+(un?'':' disabled')+'>Tìm tactic bằng Engine ('+un+' ván chưa quét)</button>';
+  if(G.tac.length) h += '<button class="hbtn" data-act="prac">Luyện ngẫu nhiên</button>';
+  h += '</div>';
+  if(!G.tac.length) return h + '<div class="small-note" style="margin-top:8px;">Chưa có tactic nào.</div>';
+  G.tac.slice(0,40).forEach(t=>{
+    h += '<div class="gm-row"><div class="gm-main"><b>'+esc(t.th)+'</b>'+(t.done?' <span class="ok">✓ đã giải</span>':'')
+      + '<div class="dim">'+(t.fen.split(' ')[1]==='w'?'Trắng':'Đen')+' đi · lợi thế +'+t.gap+'% so với nước thứ hai'+(t.ev?' · '+esc(t.ev):'')+'</div></div>'
+      + '<button class="hbtn" data-act="pz" data-id="'+encodeURIComponent(t.id)+'">Giải</button></div>';
+  });
+  return h;
+}
+function tabGames(){
+  if(!G.games.length) return '<div class="small-note">Chưa có ván nào — bấm “Cập nhật ngay”.</div>';
+  let h = '';
+  G.games.slice(0,60).forEach(g=>{ h += gameRow(g, g.eg?esc(g.eg.t):''); });
+  h += '<div style="margin-top:10px;"><button class="hbtn" data-act="clear">Xóa kho ván đã lưu</button></div>';
+  return h;
+}
+function render(){
+  renderStat();
+  const body = $('gmBody'); if(!body) return;
+  const m = $('modalGm'); if(!m || m.classList.contains('hidden')) return;
+  document.querySelectorAll('#gmTabs [data-t]').forEach(b=>b.classList.toggle('primary', b.getAttribute('data-t')===G.tab));
+  const bf = $('gmBookForm'); if(bf) bf.classList.toggle('hidden', G.tab!=='book');
+  body.innerHTML = G.tab==='open' ? tabOpen() : G.tab==='end' ? tabEnd() : G.tab==='tac' ? tabTac() : G.tab==='book' ? tabBook() : tabGames();
+}
+document.addEventListener('click', e=>{
+  const m = $('modalGm');
+  if(!m || !m.contains(e.target)) return;
+  const b = e.target.closest('[data-act],[data-t]');
+  if(!b) return;
+  const act = b.getAttribute('data-act');
+  const dec = s => { try{ return decodeURIComponent(s||''); }catch(x){ return s||''; } };
+  if(!act && b.closest('#gmTabs')){ G.tab = b.getAttribute('data-t'); render(); return; }
+  if(act==='refresh') refresh({force:true, catalog: !G.cat || Date.now()-(G.cat.t||0)>864e5});
+  else if(act==='auto'){ G.meta.auto = !G.meta.auto; kvSet('meta', G.meta); renderStat(); }
+  else if(act==='op') openLine(dec(b.getAttribute('data-k')));
+  else if(act==='egf'){ G.egf = dec(b.getAttribute('data-t')); render(); }
+  else if(act==='game'){ const g = G.games.find(x=>x.id===dec(b.getAttribute('data-id'))); if(g) openGame(g, +b.getAttribute('data-ply')||0); }
+  else if(act==='scan') findTactics(6);
+  else if(act==='stop'){ if(G.ctl) G.ctl.abort = true; }
+  else if(act==='pz'){ const t = G.tac.find(x=>x.id===dec(b.getAttribute('data-id'))); if(t) pStart(t); }
+  else if(act==='prac'){ const t = pickNext(); if(t) pStart(t); }
+  else if(act==='clear'){
+    if(!confirm('Xóa toàn bộ ván GM và tactic đã lưu? (Danh mục khai cuộc được giữ lại.)')) return;
+    G.games = []; G.tac = []; G.pos = {}; G.gmBook = new Set(); G.meta.rounds = {}; G.meta.gt = 0;
+    Promise.all([kvSet('games',[]), kvSet('tac',[]), kvSet('pos',{}), kvSet('meta',G.meta)]).then(render);
+  }
+  else if(act==='bkli'){ const v = ($('gmBkLink')&&$('gmBkLink').value)||''; bkRun(()=>importStudy(v)); }
+  else if(act==='bkpgn'){
+    const v = ($('gmBkPgn')&&$('gmBkPgn').value)||'', nm = (($('gmBkName')&&$('gmBkName').value)||'').trim();
+    bkRun(()=>importPgnText(v, nm, 'pgn:'+(nm||Date.now())));
+  }
+  else if(act==='bksugall') bkAddAll();
+  else if(act==='bksug'){ const sid = b.getAttribute('data-id'); bkRun(()=>importStudy(sid)); }
+  else if(act==='bktog'){ const bk = G.books.find(x=>x.id===dec(b.getAttribute('data-id'))); if(bk){ bk.use = !bk.use; rebuildUbook(); kvSet('books', G.books); render(); } }
+  else if(act==='bkdel'){
+    const bk = G.books.find(x=>x.id===dec(b.getAttribute('data-id')));
+    if(bk && confirm('Xóa sách “'+bk.name+'”?')){ G.books = G.books.filter(x=>x!==bk); rebuildUbook(); kvSet('books', G.books); render(); }
+  }
+  else if(act==='bkopen'){
+    const bk = G.books.find(x=>x.id===dec(b.getAttribute('data-id'))), c = bk && bk.ch[+b.getAttribute('data-ch')];
+    if(c && c.pgn){ if(P.active) pEnd(); closeModal(); loadPgnFlow(c.pgn, 'gmMsg'); }
+  }
+  else if(act==='close') closeModal();
+});
+const btn = $('btnGm');
+if(btn) btn.addEventListener('click', ()=>{
+  try{ toggleModal('modalGm', true); }catch(e){}
+  render();
+  if(G.ready && (!G.meta.gt || Date.now()-G.meta.gt>12*36e5)) autoTick();
+});
+(function css(){
+  const s = document.createElement('style'); s.id = 'dkgmcss';
+  s.textContent = '.modal.gm-modal{max-width:640px;width:100%;max-height:88vh;overflow:auto}'
+    + '.gm-stat{font-size:12.5px;color:var(--text-dim,#aaa);line-height:1.6;margin-bottom:8px}.gm-stat .err{color:#ee6b55}'
+    + '.gm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.gm-chips .hbtn{padding:5px 10px;font-size:12.5px}'
+    + '#gmTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;border-bottom:1px solid var(--border-soft,#3a352a);padding-bottom:8px}'
+    + '.gm-h{margin:12px 0 4px;font-size:13px;color:var(--text-dim,#bbb)}'
+    + '.gm-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--border-soft,#3a352a)}'
+    + '.gm-main{min-width:0;flex:1;font-size:13.5px;overflow-wrap:anywhere}.gm-main .dim,.gm-row .dim{color:var(--text-dim,#999);font-size:12px}.gm-row .ok,.gm-stat .ok,.live-bar .ok{color:#7bbf6a}.live-bar .err{color:#ee6b55}'
+    + '.gm-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:5px;background:#333}.gm-bar i{display:block;height:100%}.gm-bar .w{background:#e6dfcf}.gm-bar .d{background:#8a8a8a}.gm-bar .b{background:#3b3b3b;box-shadow:inset 0 0 0 1px #777}'
+    + '#gmProg{font-size:12.5px;color:var(--text-dim,#bbb);margin-top:8px}.gm-pbtn{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px}.gm-pbtn .hbtn{padding:4px 9px;font-size:12px}'
+    + '.gm-bk{margin-top:6px}.gm-bk summary{cursor:pointer;font-size:12.5px;margin:4px 0}#gmBookForm{margin:8px 0;padding:8px 0;border-top:1px solid var(--border-soft,#3a352a)}#gmBookForm .text-input,#gmBookForm textarea{width:100%;box-sizing:border-box;margin-bottom:6px}#gmBookForm textarea{min-height:70px;resize:vertical}.gm-brow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}'
+    + '@media(max-width:480px){.gm-row{align-items:flex-start}}';
+  document.head.appendChild(s);
+})();
+
+/* ---------- Khởi động ---------- */
+(async function init(){
+  try{
+    G.db = await idbOpen();
+    const [meta, cat, pos, games, tac, books] = await Promise.all([kvGet('meta'), kvGet('cat'), kvGet('pos'), kvGet('games'), kvGet('tac'), kvGet('books')]);
+    if(meta && typeof meta==='object') G.meta = Object.assign({auto:true}, meta);
+    if(cat && cat.v===GMV && cat.list && cat.fin) applyCat(cat);
+    if(pos && typeof pos==='object') G.pos = pos;
+    if(Array.isArray(games)) G.games = games;
+    if(Array.isArray(tac)) G.tac = tac;
+    if(Array.isArray(books)){ G.books = books.filter(b=>b&&Array.isArray(b.pos)&&Array.isArray(b.ch)); rebuildUbook(); }
+    buildGmBook();
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  }catch(e){}
+  G.ready = true;
+  try{
+    const fi = $('gmBkFile');
+    if(fi) fi.addEventListener('change', ()=>{
+      const file = fi.files && fi.files[0]; if(!file) return;
+      const nm = (($('gmBkName')&&$('gmBkName').value)||'').trim() || file.name.replace(/\.\w+$/,'');
+      bkRun(async()=>{ const txt = await file.text(); return importPgnText(txt, nm, 'file:'+file.name); }).then(()=>{ try{ fi.value=''; }catch(e){} });
+    });
+  }catch(e){}
+  try{ window.refreshOpening(); }catch(e){}
+  renderStat();
+  setTimeout(autoTick, 4000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTimeout(autoTick, 1500); });
+  setInterval(autoTick, 30*60000);
+})();
+})();
+
 </script>
 </body>
 </html>
