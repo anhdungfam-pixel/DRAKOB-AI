@@ -1960,6 +1960,8 @@ body.bot-page-open{overflow:hidden;}
     <div id="gmBookForm" class="hidden">
       <div class="small-note">Thêm sách khai cuộc từ study Lichess công khai:</div>
       <div class="gm-brow"><input type="text" id="gmBkLink" class="text-input" style="flex:1;min-width:180px;" placeholder="Link study Lichess" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="hbtn primary" data-act="bkli">Thêm từ Lichess</button></div>
+      <div class="small-note">Hoặc thêm study công khai của một người dùng Lichess (tối đa 20 study đầu):</div>
+      <div class="gm-brow"><input type="text" id="gmBkUser" class="text-input" style="flex:1;min-width:150px;" placeholder="Tên người dùng Lichess" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="hbtn primary" data-act="bkuser">Thêm study của người này</button></div>
       <div class="small-note">Hoặc dán / chọn tệp PGN của bạn (hỗ trợ biến thể, nhiều chương):</div>
       <input type="text" id="gmBkName" class="text-input" placeholder="Tên sách (không bắt buộc)" autocomplete="off">
       <textarea id="gmBkPgn" class="text-input" placeholder="Dán nội dung PGN…"></textarea>
@@ -5074,7 +5076,7 @@ document.addEventListener('visibilitychange', ()=>{
 window.addEventListener('pageshow', ()=>{ setTimeout(()=>{ try{ engineSelfCheck('pageshow'); }catch(e){} }, 600); });
 function restartEngine(){
   Engine.restartCount=0;
-  try{ if(!reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GM&&GM.scanning)){ liveAnalysisEnabled = true; syncEngineToggleUi(); } }catch(e){}
+  try{ if(!reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GMD&&GMD.active) && !(window.GM&&GM.scanning)){ liveAnalysisEnabled = true; syncEngineToggleUi(); } }catch(e){}
   initEngine();
 }
 document.getElementById('btnEngineRestart').addEventListener('click', restartEngine);
@@ -5491,7 +5493,7 @@ function liveWanted(){
   if(liveAnalysisEnabled) return true;
   try{
     const chip = document.getElementById('engineToggle');
-    if(chip && chip.classList.contains('on') && !reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GM&&GM.scanning)){
+    if(chip && chip.classList.contains('on') && !reviewRunning && !(typeof BotGame!=='undefined' && BotGame.active) && !(window.GMP&&GMP.active) && !(window.GMD&&GMD.active) && !(window.GM&&GM.scanning)){
       liveAnalysisEnabled = true; return true;
     }
   }catch(e){}
@@ -10176,6 +10178,8 @@ const G = {db:null, mem:{}, meta:{auto:true}, cat:null, catBook:new Set(), gmBoo
 window.GM = G;
 const P = {active:false, p:null, i:0, fails:0, prevLive:true, busy:false, sans:[], solved:false};
 window.GMP = P;
+const D = {active:false, bk:null, side:'w', set:null, fails:0, pf:0, done:0, busy:false, over:false, prevLive:true, expect:''};
+window.GMD = D;
 
 /* ---------- Lưu trữ (IndexedDB, rơi về bộ nhớ tạm nếu không dùng được) ---------- */
 function idbOpen(){
@@ -10472,7 +10476,7 @@ async function refresh(o){
 }
 function autoTick(){
   try{
-    if(!G.ready || !G.meta.auto || document.hidden || !navigator.onLine || G.busy || G.scanning || P.active) return;
+    if(!G.ready || !G.meta.auto || document.hidden || !navigator.onLine || G.busy || G.scanning || P.active || D.active) return;
     if(typeof reviewRunning!=='undefined' && reviewRunning) return;
     if(typeof BotGame!=='undefined' && BotGame.active) return;
     const now = Date.now();
@@ -10548,6 +10552,7 @@ function pgnOfGame(g){
 function closeModal(){ try{ toggleModal('modalGm', false); }catch(e){} }
 function openGame(g, ply){
   if(P.active) pEnd();
+  if(D.active) drEnd();
   closeModal();
   if(!loadPgnFlow(pgnOfGame(g), 'gmMsg')){ toast('Không mở được ván này.'); return; }
   if(ply){
@@ -10562,6 +10567,7 @@ function openLine(name){
   let mt = '';
   c[2].split(' ').forEach((s,i)=>{ mt += (i%2===0 ? (i/2+1)+'. ' : '') + s + ' '; });
   if(P.active) pEnd();
+  if(D.active) drEnd();
   closeModal();
   loadPgnFlow('[Event "'+name.replace(/"/g,"'")+'"]\n\n'+mt+'*', 'gmMsg');
 }
@@ -10597,6 +10603,7 @@ async function findTactics(n){
   if(typeof reviewRunning!=='undefined' && reviewRunning){ toast('Game Review đang chạy.'); return; }
   if(typeof BotGame!=='undefined' && BotGame.active){ toast('Hãy kết thúc ván với Bot trước.'); return; }
   if(P.active) pEnd();
+  if(D.active) drEnd();
   const cand = G.games.filter(g=>!g.sc).slice(0, n||6);
   if(!cand.length){ setMsg('<div class="small-note">Chưa có ván mới để quét — bấm “Cập nhật ngay” để lấy thêm ván GM.</div>'); return; }
   G.scanning = true; G.ctl = {abort:false};
@@ -10707,6 +10714,7 @@ function pStart(p){
   if(typeof reviewRunning!=='undefined' && reviewRunning){ toast('Đang chạy Game Review.'); return; }
   if(typeof BotGame!=='undefined' && BotGame.active){ toast('Hãy kết thúc ván với Bot trước.'); return; }
   if(G.scanning){ toast('Đang quét tactic — hãy dừng trước.'); return; }
+  if(D.active) drEnd();
   if(!P.active) P.prevLive = liveAnalysisEnabled;
   P.active = true; P.p = p; P.i = 0; P.fails = 0; P.busy = false; P.solved = false; P.expect = ep(p.fen);
   try{ liveAnalysisEnabled = false; clearTimeout(liveDebounce); syncEngineToggleUi(); }catch(e){}
@@ -10780,6 +10788,7 @@ if(typeof _amt==='function'){
   window.addMoveToTree = function(moveRes, fen){
     const r = _amt.apply(this, arguments);
     try{ if(P.active) onMove(moveRes); }catch(e){}
+    try{ if(D.active) drOnMove(moveRes); }catch(e){}
     return r;
   };
 }
@@ -10802,7 +10811,7 @@ document.addEventListener('click', e=>{
 
 
 /* ---------- Sách khai cuộc riêng: study Lichess công khai hoặc PGN của người dùng ---------- */
-const BK_MAX_BOOKS = 20, BK_MAX_POS_BOOK = 40000, BK_MAX_POS_ALL = 250000, BK_MAX_PGN = 6e6, BK_MAX_CH_PGN = 60000, BK_MAX_PLY = 40;
+const BK_MAX_BOOKS = 40, BK_MAX_POS_BOOK = 40000, BK_MAX_POS_ALL = 250000, BK_MAX_PGN = 6e6, BK_MAX_CH_PGN = 60000, BK_MAX_PLY = 40;
 function splitAny(t){ return String(t).split(/\r?\n\s*\r?\n(?=\[\w+\s+")/).map(x=>x.trim()).filter(x=>x); }
 function plyOf(fen){ const f = fen.split(' '); return (+f[5]-1)*2 + (f[1]==='b'?1:0); }
 /* Đi hết các nước chính và mọi biến thể (kể cả biến thể lồng nhau); ghi các vị trí (epd) vào out */
@@ -10900,10 +10909,10 @@ const BK_SUG = [
   ['JkPnQ5g5','Queen\'s Gambit','LeninPerez'],['SNOYkgFo','King\'s Gambit','LeninPerez'],['4wIIAqhD','Sicilian Defense','heyucatchthis'],
   ['UAHxMLOe','42 openings that you need to know','YJP'],['Wr4mGemS','Scotch','Yonushke'],['ePMOV5k4','Vienna Repertoire','anomality'],['JRFGuWZi','Four Knights Game','LeninPerez']
 ];
-async function bkAddAll(){
+async function bkAddMany(items, note){
   if(G.bkBusy) return;
-  const todo = BK_SUG.filter(x=>!G.books.some(b=>b.src==='lichess:'+x[0]));
-  if(!todo.length){ setMsg('<div class="small-note">Đã thêm đủ các study gợi ý.</div>'); return; }
+  const todo = items.filter(x=>!G.books.some(b=>b.src==='lichess:'+x[0]));
+  if(!todo.length){ setMsg('<div class="small-note">Đã thêm đủ các study này rồi.</div>'); return; }
   G.bkBusy = true;
   const pe = $('gmProg'); if(pe) pe.classList.remove('hidden');
   let ok = 0; const fail = []; let stop = '';
@@ -10924,8 +10933,35 @@ async function bkAddAll(){
   G.tab = 'book';
   setMsg((ok?'<div class="ok-box">Đã thêm '+ok+'/'+todo.length+' study.</div>':'')
     + (fail.length?'<div class="err-box">Không thêm được: '+fail.map(esc).join(' · ')+'</div>':'')
-    + (stop?'<div class="small-note">'+esc(stop)+'</div>':''));
+    + (stop?'<div class="small-note">'+esc(stop)+'</div>':'')
+    + (note?'<div class="small-note">'+esc(note)+'</div>':''));
   render();
+}
+async function bkAddAll(){ return bkAddMany(BK_SUG); }
+/* Nhập các study công khai của một người dùng Lichess (liệt kê rồi nhập từng study thành một sách riêng) */
+async function bkUser(raw){
+  if(G.bkBusy) return;
+  const name = String(raw||'').trim().replace(/^.*lichess\.org\/@\//,'').replace(/^@/,'').replace(/[\/?#].*$/,'');
+  if(!/^[A-Za-z0-9_-]{2,30}$/.test(name)){ setMsg('<div class="err-box">Tên người dùng Lichess không đúng.</div>'); return; }
+  G.bkBusy = true;
+  const pe = $('gmProg'); if(pe){ pe.classList.remove('hidden'); pe.textContent = 'Đang lấy danh sách study của '+name+'…'; }
+  const items = [];
+  try{
+    const r = await gf('https://lichess.org/api/study/by/'+encodeURIComponent(name), 30000);
+    if(r.status===429) throw new Error('Lichess đang giới hạn tốc độ — thử lại sau ít phút');
+    if(r.status===404) throw new Error('Không tìm thấy người dùng này');
+    if(!r.ok) throw new Error('Lichess trả lỗi '+r.status);
+    (await r.text()).split('\n').forEach(l=>{
+      l = l.trim(); if(!l) return;
+      try{ const j = JSON.parse(l); if(j && j.id) items.push([String(j.id), String(j.name||j.id), name]); }catch(e){}
+    });
+  }catch(e){
+    G.bkBusy = false; if(pe) pe.classList.add('hidden');
+    setMsg('<div class="err-box">'+esc((e&&e.message)||'Không lấy được danh sách study')+'</div>'); return;
+  }
+  G.bkBusy = false; if(pe) pe.classList.add('hidden');
+  if(!items.length){ setMsg('<div class="small-note">Người này chưa có study công khai nào.</div>'); return; }
+  await bkAddMany(items.slice(0,20), items.length>20 ? 'Người này có '+items.length+' study, mình mới lấy 20 study đầu tiên.' : '');
 }
 function tabBook(){
   let h = '<div class="small-note">Nước đi nằm trong sách được gắn nhãn “Sách” khi phân tích (tối đa 40 nước nửa). Chỉ nên thêm sách bạn có quyền dùng: study Lichess công khai hoặc PGN của chính bạn. Chương bắt đầu từ thế cờ riêng bị bỏ qua.</div>';
@@ -10936,6 +10972,7 @@ function tabBook(){
       + '<div class="dim">'+b.ch.length+' chương · '+b.pos.length+' vị trí'+(b.src.indexOf('lichess:')===0?' · Lichess':' · PGN')+' · '+fmtAgo(b.t)+'</div></div>'
       + '<button class="hbtn'+(b.use?' primary':'')+'" data-act="bktog" data-id="'+id+'">Gắn nhãn Sách: '+(b.use?'Bật':'Tắt')+'</button>'
       + '<button class="hbtn" data-act="bkdel" data-id="'+id+'">Xóa</button></div>'
+      + '<div class="gm-chips"><button class="hbtn primary" data-act="drw" data-id="'+id+'">Luyện cầm Trắng</button><button class="hbtn primary" data-act="drb" data-id="'+id+'">Luyện cầm Đen</button></div>'
       + '<details><summary class="dim">Danh sách chương</summary>';
     b.ch.slice(0,120).forEach((c,i)=>{
       h += '<div class="gm-row"><div class="gm-main">'+esc(c.n)+'</div>'
@@ -10951,6 +10988,120 @@ function tabBook(){
   });
   return h;
 }
+
+
+/* ---------- Luyện sách: đi các dòng trong sách trên bàn cờ, đối thủ đáp trả ngẫu nhiên theo sách ---------- */
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+function drMoves(fen){
+  const out = [];
+  let lm; try{ lm = new Chess(fen).moves({verbose:true}); }catch(e){ return out; }
+  for(const m of lm){
+    const h = new Chess(fen);
+    const r = h.move({from:m.from, to:m.to, promotion:m.promotion||undefined});
+    if(r && D.set.has(ep(h.fen()))) out.push({from:m.from, to:m.to, promotion:m.promotion, san:r.san});
+  }
+  return out;
+}
+function drBar(msg, cls){
+  const bar = $('gmpBar'); if(!bar) return;
+  if(!D.active){ bar.classList.add('hidden'); return; }
+  let h = '<span class="live-dot"></span><b>Luyện sách</b> · '+esc(D.bk.name)+' · bạn cầm '+(D.side==='w'?'Trắng':'Đen')
+    + ' · hoàn thành <b>'+D.done+'</b> dòng · sai '+D.fails+' lần';
+  if(msg) h += ' · <span class="'+(cls||'')+'">'+msg+'</span>';
+  h += ' <span class="gm-pbtn">';
+  if(!D.over) h += '<button class="hbtn" data-da="hint">Gợi ý</button><button class="hbtn" data-da="ans">Đáp án</button>';
+  h += '<button class="hbtn'+(D.over?' primary':'')+'" data-da="new">Dòng mới</button><button class="hbtn" data-da="exit">Thoát</button></span>';
+  bar.innerHTML = h; bar.classList.remove('hidden');
+}
+function drStart(bid, side){
+  if(typeof reviewRunning!=='undefined' && reviewRunning){ toast('Đang chạy Game Review.'); return; }
+  if(typeof BotGame!=='undefined' && BotGame.active){ toast('Hãy kết thúc ván với Bot trước.'); return; }
+  if(G.scanning){ toast('Đang quét tactic — hãy dừng trước.'); return; }
+  const bk = G.books.find(b=>b.id===bid); if(!bk) return;
+  if(P.active) pEnd();
+  if(!D.active) D.prevLive = liveAnalysisEnabled;
+  D.active = true; D.bk = bk; D.side = side; D.set = new Set(bk.pos); D.fails = 0; D.pf = 0; D.done = 0;
+  try{ liveAnalysisEnabled = false; clearTimeout(liveDebounce); syncEngineToggleUi(); }catch(e){}
+  closeModal();
+  drNewLine();
+}
+function drNewLine(){
+  D.busy = false; D.over = false; D.pf = 0;
+  if(!loadFenFlow(START_FEN, 'gmMsg')){ drEnd(); return; }
+  D.expect = ep(START_FEN);
+  const want = D.side==='b';
+  if(!!Settings.flipped!==want){
+    Settings.flipped = want; buildBoardDOM(); renderPosition();
+    try{ if(typeof refreshBoardPlayersBar==='function') refreshBoardPlayersBar(); }catch(e){}
+  }
+  if(!drMoves(START_FEN).length){ D.over = true; drBar('Sách này không có nước nào từ thế ban đầu', 'err'); return; }
+  if(D.side==='b'){ D.busy = true; drBar('Đối thủ đi trước…', ''); setTimeout(drOpp, 450); }
+  else drBar('Đến lượt bạn');
+}
+function drEnd(){
+  if(!D.active) return;
+  D.active = false; D.busy = false;
+  const bar = $('gmpBar'); if(bar) bar.classList.add('hidden');
+  try{
+    liveAnalysisEnabled = (typeof BotGame!=='undefined' && BotGame.active) ? false : D.prevLive;
+    syncEngineToggleUi();
+    if(liveAnalysisEnabled) requestLiveAnalysis();
+  }catch(e){}
+}
+function drFinish(){
+  D.done++; D.over = true; D.busy = false;
+  drBar('✓ Hết dòng trong sách — bạn đã đi đúng toàn bộ!', 'ok');
+}
+function drOpp(){
+  if(!D.active) return;
+  const lst = drMoves(currentNode.fen);
+  if(!lst.length){ drFinish(); return; }
+  const m = lst[Math.floor(Math.random()*lst.length)];
+  try{
+    const g = new Chess(currentNode.fen);
+    const r = g.move({from:m.from, to:m.to, promotion:m.promotion||undefined});
+    addMoveToTree(r, g.fen());
+  }catch(e){}
+  D.expect = ep(currentNode.fen); D.busy = false;
+  if(!drMoves(currentNode.fen).length) drFinish(); else drBar('Đến lượt bạn');
+}
+function drOnMove(){
+  if(!D.active || D.busy || D.over) return;
+  const node = currentNode;
+  if(!node.parent || ep(node.parent.fen)!==D.expect){ drEnd(); return; }   // người dùng đã chuyển sang thế cờ khác
+  if(D.set.has(ep(node.fen))){
+    D.pf = 0;
+    if(!drMoves(node.fen).length){ drFinish(); return; }
+    D.busy = true; drBar('Đúng! Đối thủ đáp trả…', 'ok'); setTimeout(drOpp, 500);
+  }else{
+    D.fails++; D.pf++; D.busy = true;
+    const av = drMoves(node.parent.fen).map(m=>m.san);
+    drBar('Chưa đúng sách, thử lại'+(D.pf>=2&&av.length?'. Nước trong sách: <b>'+esc(av.join(', '))+'</b>':''), 'err');
+    setTimeout(()=>{
+      if(!D.active) return;
+      try{
+        const par = node.parent;
+        if(par){ par.children = par.children.filter(c=>c!==node); goToNode(par); refreshMoveList(); }
+      }catch(e){}
+      D.busy = false; drBar();
+    }, 900);
+  }
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('[data-da]');
+  if(!b || !D.active) return;
+  const a = b.getAttribute('data-da');
+  if(a==='exit') drEnd();
+  else if(a==='new') drNewLine();
+  else if(a==='hint' && !D.busy){
+    const av = drMoves(currentNode.fen);
+    drBar(av.length ? 'Gợi ý: có '+av.length+' nước trong sách, thử quân ở ô <b>'+esc(av[0].from)+'</b>' : 'Hết nước trong sách', '');
+  }else if(a==='ans' && !D.busy){
+    D.fails++; D.pf = 2;
+    const av = drMoves(currentNode.fen).map(m=>m.san);
+    drBar(av.length ? 'Nước trong sách: <b>'+esc(av.join(', '))+'</b>' : 'Hết nước trong sách', '');
+  }
+});
 
 /* ---------- Giao diện ---------- */
 function setMsg(h){ const m = $('gmMsg'); if(m) m.innerHTML = h; }
@@ -11067,6 +11218,8 @@ document.addEventListener('click', e=>{
     bkRun(()=>importPgnText(v, nm, 'pgn:'+(nm||Date.now())));
   }
   else if(act==='bksugall') bkAddAll();
+  else if(act==='bkuser') bkUser(($('gmBkUser')&&$('gmBkUser').value)||'');
+  else if(act==='drw' || act==='drb') drStart(dec(b.getAttribute('data-id')), act==='drw'?'w':'b');
   else if(act==='bksug'){ const sid = b.getAttribute('data-id'); bkRun(()=>importStudy(sid)); }
   else if(act==='bktog'){ const bk = G.books.find(x=>x.id===dec(b.getAttribute('data-id'))); if(bk){ bk.use = !bk.use; rebuildUbook(); kvSet('books', G.books); render(); } }
   else if(act==='bkdel'){
@@ -11075,7 +11228,7 @@ document.addEventListener('click', e=>{
   }
   else if(act==='bkopen'){
     const bk = G.books.find(x=>x.id===dec(b.getAttribute('data-id'))), c = bk && bk.ch[+b.getAttribute('data-ch')];
-    if(c && c.pgn){ if(P.active) pEnd(); closeModal(); loadPgnFlow(c.pgn, 'gmMsg'); }
+    if(c && c.pgn){ if(P.active) pEnd(); if(D.active) drEnd(); closeModal(); loadPgnFlow(c.pgn, 'gmMsg'); }
   }
   else if(act==='close') closeModal();
 });
@@ -11132,6 +11285,46 @@ if(btn) btn.addEventListener('click', ()=>{
 })();
 })();
 
+</script>
+<script id=dkui>/* ====== Thanh tab bên phải: vệt mờ báo còn tab, tự cuộn tab đang chọn vào giữa, hỗ trợ bàn phím ====== */
+(function(){
+  if(window.dkTabUi)return;
+  var t=document.getElementById('tabBar');if(!t)return;
+  t.setAttribute('role','tablist');
+  function roles(){
+    t.querySelectorAll('.tab').forEach(function(x){
+      x.setAttribute('role','tab');
+      if(!x.hasAttribute('tabindex'))x.setAttribute('tabindex','0');
+      x.setAttribute('aria-selected',x.classList.contains('active')?'true':'false');
+    });
+  }
+  function upd(){
+    var atStart=t.scrollLeft<=2,atEnd=t.scrollLeft+t.clientWidth>=t.scrollWidth-2;
+    t.classList.toggle('dk-fl',!atStart);t.classList.toggle('dk-fr',!atEnd);
+  }
+  function center(x){try{x.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(e){}}
+  t.addEventListener('scroll',upd,{passive:true});
+  window.addEventListener('resize',upd);
+  t.addEventListener('click',function(e){var x=e.target.closest('.tab');if(x)center(x);setTimeout(function(){roles();upd()},60)});
+  t.addEventListener('keydown',function(e){
+    var x=e.target.closest&&e.target.closest('.tab');if(!x)return;
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();x.click();return}
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      var a=[].slice.call(t.querySelectorAll('.tab')),i=a.indexOf(x),n=a[(i+(e.key==='ArrowRight'?1:a.length-1))%a.length];
+      if(n){e.preventDefault();n.focus();center(n)}
+    }
+  });
+  try{new MutationObserver(function(){roles();upd()}).observe(t,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
+  var st=document.createElement('style');st.id='dktabcss';
+  st.textContent='#tabBar{scroll-snap-type:x proximity}#tabBar .tab{scroll-snap-align:center}'
+   +'#tabBar.dk-fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 38px),transparent)}'
+   +'#tabBar.dk-fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38px);mask-image:linear-gradient(90deg,transparent,#000 38px)}'
+   +'#tabBar.dk-fl.dk-fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38px,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(90deg,transparent,#000 38px,#000 calc(100% - 38px),transparent)}'
+   +'#tabBar .tab:focus-visible{outline:2px solid var(--gold,#dcae48);outline-offset:-2px}';
+  document.head.appendChild(st);
+  roles();upd();setTimeout(upd,400);setTimeout(upd,1500);
+  window.dkTabUi={upd:upd};
+})();
 </script>
 </body>
 </html>

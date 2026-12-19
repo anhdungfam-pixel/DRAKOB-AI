@@ -230,10 +230,10 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 const $=s=>document.querySelector(s),L=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};window.A9={admin:false,ready:false,srv:new Set(),user:null,st:null,uid:null};const ADM=()=>A9.admin;
 const P={
 gemini:{n:'Google Gemini',q:'Rất nhiều token',u:'https://generativelanguage.googleapis.com/v1beta/openai',k:'https://aistudio.google.com/apikey',t:'Ngữ cảnh rất dài (khoảng 1 triệu token), đọc được ảnh. Gói free giới hạn lượt mỗi phút/ngày.',m:['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemma-4-31b-it','gemma-4-26b-a4b-it','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro','gemma-3-27b-it']},
-openrouter:{n:'OpenRouter',q:'Nhiều model free',u:'https://openrouter.ai/api/v1',k:'https://openrouter.ai/keys',t:'Nhiều model lớn miễn phí (đuôi :free) như DeepSeek, Llama, Qwen. Có hạn mức lượt mỗi ngày. Bấm "Tải model" để lấy danh sách free mới nhất.',m:['openrouter/free','google/gemma-4-31b-it:free','google/gemma-4-26b-a4b-it:free','nvidia/nemotron-3-ultra-550b-a55b:free','nvidia/nemotron-3.5-super-vl:free','nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free','deepseek/deepseek-r1:free','deepseek/deepseek-chat-v3-0324:free','meta-llama/llama-3.3-70b-instruct:free','qwen/qwen-2.5-72b-instruct:free','mistralai/mistral-small-3.1-24b-instruct:free','google/gemma-3-27b-it:free']},
-groq:{n:'Groq',q:'Rất nhanh',u:'https://api.groq.com/openai/v1',k:'https://console.groq.com/keys',t:'Tốc độ cực nhanh. Free nhưng giới hạn token mỗi phút/ngày. Cũng dùng được Whisper để nhận diện giọng.',m:['qwen/qwen3.8-27b','llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','moonshotai/kimi-k2-instruct','qwen/qwen3-32b','meta-llama/llama-4-scout-17b-16e-instruct','llama-3.1-8b-instant']},
-cerebras:{n:'Cerebras',q:'Nhiều token',u:'https://api.cerebras.ai/v1',k:'https://cloud.cerebras.ai',t:'Rất nhanh, hạn mức free khoảng hàng triệu token mỗi ngày.',m:['llama-3.3-70b','gpt-oss-120b','qwen-3-32b','qwen-3-235b-a22b-instruct-2507']},
-mistral:{n:'Mistral',q:'Nhiều token',u:'https://api.mistral.ai/v1',k:'https://console.mistral.ai/api-keys',t:'Gói Experiment miễn phí, hạn mức token mỗi tháng lớn, có model đọc ảnh và model code.',m:['mistral-small-latest','mistral-large-latest','codestral-latest','magistral-small-latest','open-mistral-nemo','pixtral-12b-2409']},
+openrouter:{n:'OpenRouter',q:'Nhiều model free',u:'https://openrouter.ai/api/v1',k:'https://openrouter.ai/keys',t:'Nhiều model lớn miễn phí (đuôi :free) như DeepSeek, Llama, Qwen. Có hạn mức lượt mỗi ngày. Bấm "Tải model" để lấy danh sách free mới nhất.',m:['openrouter/free','meta/muse-ember-1.1:free','nvidia/nemotron-3-ultra-550b-a55b:free','nvidia/nemotron-3.5-super-vl:free','nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free','google/gemma-4-31b-it:free','google/gemma-4-26b-a4b-it:free','recursive/flint-v1.1:free','liquid/lfm-3-1.7b:free']},
+groq:{n:'Groq',q:'Rất nhanh',u:'https://api.groq.com/openai/v1',k:'https://console.groq.com/keys',t:'Tốc độ cực nhanh. Free nhưng giới hạn token mỗi phút/ngày. Cũng dùng được Whisper để nhận diện giọng.',m:['qwen/qwen3.8-27b','minimaxai/minimax-m2.7','meta-models/muse-spark-open','openai/gpt-oss-120b','llama-3.3-70b-versatile','openai/gpt-oss-20b','llama-3.1-8b-instant']},
+cerebras:{n:'Cerebras',q:'Nhiều token',u:'https://api.cerebras.ai/v1',k:'https://cloud.cerebras.ai',t:'Rất nhanh, hạn mức free khoảng hàng triệu token mỗi ngày.',m:['gpt-oss-120b','qwen-3.8-27b','inkling-2-small']},
+mistral:{n:'Mistral',q:'Nhiều token',u:'https://api.mistral.ai/v1',k:'https://console.mistral.ai/api-keys',t:'Gói Experiment miễn phí, hạn mức token mỗi tháng lớn, có model đọc ảnh và model code.',m:['mistral-small-latest','mistral-large-latest','open-mistral-nemo']},
 github:{n:'GitHub Models',q:'Ít token, model mạnh',u:'https://models.github.ai/inference',k:'https://github.com/settings/personal-access-tokens',t:'Dùng GPT-4.1, DeepSeek R1, Llama bằng token GitHub (cấp quyền models:read). Free cho thử nghiệm, giới hạn lượt khá chặt. Có thể bị chặn gọi từ trình duyệt.',m:['openai/gpt-4.1','openai/gpt-4o','openai/gpt-4.1-mini','deepseek/DeepSeek-R1','meta/Llama-3.3-70B-Instruct','microsoft/Phi-4','mistral-ai/Mistral-Small-3.1']},
 huggingface:{n:'Hugging Face',q:'Ít token (credit tháng)',u:'https://router.huggingface.co/v1',k:'https://huggingface.co/settings/tokens',t:'Hàng trăm model mã nguồn mở qua một key, có credit miễn phí mỗi tháng.',m:['meta-llama/Llama-3.3-70B-Instruct','Qwen/Qwen2.5-72B-Instruct','deepseek-ai/DeepSeek-V3','google/gemma-3-27b-it']},
 together:{n:'Together AI',q:'Vừa',u:'https://api.together.xyz/v1',k:'https://api.together.ai/settings/api-keys',t:'Có model free (Llama, DeepSeek bản distill). Bấm "Tải model" để chỉ lấy các model miễn phí.',m:['meta-llama/Llama-3.3-70B-Instruct-Turbo-Free','deepseek-ai/DeepSeek-R1-Distill-Llama-70B-free']},
@@ -8339,5 +8339,215 @@ sync();setInterval(sync,1500);
 window.dkTools={sync,open,close,toggle,set(v){v?close():open()},get open(){return isOpen},get collapsed(){return !isOpen}};
 })();
 
+</script>
+<script id=dkver>/* ====== Lịch sử bản trả lời (‹ 1/3 ›), thử lại bằng model khác, so sánh hai bản ====== */
+(function(){
+  if(window.dkVer)return;
+  var PEND=null, MAXV=6;
+  function $$(s,r){return (r||document).querySelector(s)}
+  function snap(m){var o={};for(var k in m){if(k==='vs'||k==='vi'||k==='run')continue;o[k]=m[k]}return o}
+  function lastOf(c){return c.msgs[c.msgs.length-1]}
+  function label(v,i){
+    var md=v&&v.model?String(v.model).split('|')[1]:'';
+    var nm='';try{nm=md?sh(md):''}catch(e){nm=md}
+    return 'Bản '+(i+1)+(nm?' · '+nm:'');
+  }
+
+  /* 1. Ghi nhớ bản cũ khi "Thử lại" */
+  var _rt=retryMenu;
+  retryMenu=function(r,c){
+    _rt(r,c);
+    var pp=document.getElementById('pop');if(!pp)return;
+    var bs=pp.querySelectorAll('button.pi');
+    for(var i=0;i<2;i++){(function(b){
+      if(!b)return;var f=b.onclick;
+      b.onclick=function(e){var l=lastOf(c);if(!busy&&l&&l.role==='assistant')PEND={c:c,m:l};try{return f.call(this,e)}finally{PEND=null}};
+    })(bs[i])}
+    /* thêm mục: thử lại bằng model khác */
+    var o=document.createElement('button');o.className='pi';o.innerHTML='<span>Thử lại bằng model khác…</span>';
+    o.onclick=function(e){e.stopPropagation();modelMenu(r,c)};
+    if(bs[2])pp.insertBefore(o,bs[2]);else pp.appendChild(o);
+    /* menu có thể cao hơn: đặt lại vị trí */
+    try{var h=pp.offsetHeight,b2=r.getBoundingClientRect();var top=b2.top-h-8;pp.style.top=(top>8?top:b2.bottom+8)+'px'}catch(e){}
+  };
+
+  function listModels(){
+    var out=[];
+    Object.keys(P).forEach(function(p){
+      if(!ADM()&&(P[p].lc||p==='custom'||!(S.keys[p]||P[p].nk)))return;
+      if(ADM()&&!(S.keys[p]||P[p].nk||(p==='custom'&&S.cu)))return;
+      var ms=[];try{ms=mods(p).slice(0,8)}catch(e){}
+      if(!ms.length)return;
+      out.push({p:p,n:((ADM()&&!(window.dkHide&&dkHide.hid()))?P[p].n:'DRAKOB 1.2'),ms:ms});
+    });
+    return out;
+  }
+  function modelMenu(r,c){
+    var pp=document.getElementById('pop');pp.innerHTML='';pp.dataset.m='rt';pp.style.width='260px';
+    var g=listModels();
+    if(!g.length){var e=document.createElement('div');e.className='pg';e.textContent='Chưa có model nào sẵn sàng';pp.appendChild(e)}
+    g.forEach(function(x){
+      var h=document.createElement('div');h.className='pg';h.innerHTML='<span>'+esc(x.n)+'</span><span></span>';pp.appendChild(h);
+      x.ms.forEach(function(m){
+        var b=document.createElement('button');b.className='pi';b.innerHTML='<span>'+esc(sh(m))+'</span>';
+        b.onclick=function(ev){ev.stopPropagation();pp.style.display='none';if(busy)return;
+          var l=lastOf(c);if(l&&l.role==='assistant')PEND={c:c,m:l};try{c.msgs.pop();reply(c,x.p+'|'+m)}finally{PEND=null}};
+        pp.appendChild(b);
+      });
+    });
+    pp.style.display='block';pp.style.maxHeight='60vh';pp.style.overflowY='auto';
+    try{var h2=pp.offsetHeight,b2=r.getBoundingClientRect();var top=b2.top-h2-8;pp.style.top=(top>8?top:Math.min(b2.bottom+8,innerHeight-h2-8))+'px'}catch(e){}
+  }
+
+  /* 2. Gắn danh sách bản vào tin nhắn mới */
+  var _rp=reply;
+  reply=function(c,ov){
+    var pv=PEND&&PEND.c===c?PEND:null;PEND=null;
+    var r=_rp.apply(this,arguments);
+    if(!pv)return r;
+    try{
+      var nm=lastOf(c),old=pv.m;
+      if(nm&&nm.role==='assistant'&&nm!==old){
+        var vs=(old.vs&&old.vs.slice())||[];
+        if(!vs.length)vs=[snap(old)];else vs[old.vi]=snap(old);
+        while(vs.length>=MAXV){vs.shift()}
+        vs.push(null);
+        nm.vs=vs;nm.vi=vs.length-1;
+      }
+    }catch(e){}
+    return r;
+  };
+
+  /* 3. Chuyển bản */
+  function setCur(m,n){
+    m.vs[m.vi]=snap(m);
+    var t=m.vs[n];if(!t)return false;
+    Object.keys(m).forEach(function(k){if(k!=='role'&&k!=='vs'&&k!=='vi')delete m[k]});
+    for(var k in t)m[k]=t[k];
+    m.vi=n;return true;
+  }
+  function go(c,i,d){
+    var m=c.msgs[i];if(!m||!m.vs||busy)return;
+    var n=m.vi+d;if(n<0||n>=m.vs.length)return;
+    if(setCur(m,n)){try{pc()}catch(e){}rm()}
+  }
+  function keep(c,i){
+    var m=c.msgs[i];if(!m||!m.vs)return;
+    delete m.vs;delete m.vi;try{pc()}catch(e){}rm();toast('Đã giữ lại bản này');
+  }
+
+  /* 4. So sánh */
+  function compare(c,i){
+    var m=c.msgs[i];if(!m||!m.vs||m.vs.length<2)return;
+    m.vs[m.vi]=snap(m);
+    var a=Math.max(0,m.vi-1),b=m.vi;
+    var ov=document.createElement('div');ov.className='dkvo';
+    ov.innerHTML='<div class=dkvb role=dialog aria-modal=true aria-label="So sánh các bản trả lời"><div class=dkvh><b>So sánh các bản trả lời</b><button type=button class=dkvx aria-label="Đóng">✕</button></div><div class=dkvc><div class=dkvk><select data-s=0></select><div class="ab dkvt" data-t=0></div></div><div class=dkvk><select data-s=1></select><div class="ab dkvt" data-t=1></div></div></div></div>';
+    var sel=ov.querySelectorAll('select'),tx=ov.querySelectorAll('.dkvt');
+    sel.forEach(function(s){m.vs.forEach(function(v,j){var o=document.createElement('option');o.value=j;o.textContent=label(v,j)+(j===m.vi?' (đang dùng)':'');s.appendChild(o)})});
+    function draw(){
+      [a,b].forEach(function(j,k){sel[k].value=j;var v=m.vs[j];var h='';try{h=body(v,true)}catch(e){h=esc(v&&v.content||'')}tx[k].innerHTML=h});
+    }
+    sel[0].onchange=function(){a=+sel[0].value;draw()};sel[1].onchange=function(){b=+sel[1].value;draw()};
+    function close(){ov.remove();document.removeEventListener('keydown',kd,true)}
+    function kd(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+    document.addEventListener('keydown',kd,true);
+    ov.onclick=function(e){if(e.target===ov)close()};
+    ov.querySelector('.dkvx').onclick=close;
+    document.body.appendChild(ov);draw();
+  }
+
+  /* 5. Vẽ bộ chuyển bản sau mỗi lần vẽ lại danh sách tin nhắn */
+  var _rm=rm;
+  rm=function(){
+    var r=_rm.apply(this,arguments);
+    try{ui()}catch(e){}
+    return r;
+  };
+  function ui(){
+    var c=cur();if(!c)return;
+    c.msgs.forEach(function(m,i){if(m.vs&&i!==c.msgs.length-1&&!busy){delete m.vs;delete m.vi}});
+    if(busy)return;
+    var M=document.getElementById('msgs');if(!M||M.children.length!==c.msgs.length)return;
+    var i=c.msgs.length-1,m=c.msgs[i];
+    if(!m||m.role!=='assistant'||!m.vs||m.vs.length<2)return;
+    var a=M.children[i].querySelector('.act');if(!a||(a.parentNode&&a.parentNode.querySelector('.dkv')))return;
+    var s=document.createElement('span');s.className='dkv';
+    s.innerHTML='<button type=button data-v=-1 aria-label="Bản trước"'+(m.vi<=0?' disabled':'')+'>‹</button><span aria-live=polite>'+(m.vi+1)+'/'+m.vs.length+'</span><button type=button data-v=1 aria-label="Bản sau"'+(m.vi>=m.vs.length-1?' disabled':'')+'>›</button><button type=button data-v=cmp title="So sánh các bản">So sánh</button><button type=button data-v=keep title="Chỉ giữ bản này">Giữ bản này</button>';
+    s.onclick=function(e){
+      var b=e.target.closest('button');if(!b||b.disabled)return;e.stopPropagation();
+      var v=b.dataset.v;
+      if(v==='cmp')compare(c,i);else if(v==='keep')keep(c,i);else go(c,i,+v);
+    };
+    a.parentNode.insertBefore(s,a);
+  }
+
+  var st=document.createElement('style');st.id='dkvercss';
+  st.textContent='.dkv{display:flex;align-items:center;gap:2px;margin:4px 0 0 -7px;font-size:12px;color:var(--mu);flex-wrap:nowrap;white-space:nowrap}'
+   +'.dkv button{white-space:nowrap;padding:2px 7px;border-radius:7px;color:var(--mu);min-height:26px}.dkv button:hover:not(:disabled){background:var(--hv);color:var(--tx,inherit)}.dkv button:disabled{opacity:.35;cursor:default}'
+   +'.dkv>span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}'
+   +'.dkvo{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}'
+   +'.dkvb{background:var(--bg);color:inherit;border:1px solid var(--bd);border-radius:14px;width:min(1120px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}'
+   +'.dkvh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd)}'
+   +'.dkvx{padding:4px 9px;border-radius:8px}.dkvx:hover{background:var(--hv)}'
+   +'.dkvc{display:grid;grid-template-columns:1fr 1fr;overflow:auto;min-height:0}'
+   +'.dkvk{padding:12px 16px;min-width:0;overflow:auto}.dkvk+.dkvk{border-left:1px solid var(--bd)}'
+   +'.dkvk select{width:100%;margin-bottom:10px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:inherit}'
+   +'@media(max-width:760px){.dkvc{grid-template-columns:1fr}.dkvk+.dkvk{border-left:0;border-top:1px solid var(--bd)}}';
+  document.head.appendChild(st);
+
+  window.dkVer={snap:snap,go:go,compare:compare,keep:keep,models:listModels};
+  try{rm()}catch(e){}
+})();
+</script>
+<script id=dkhdr>/* ====== Thanh trên cùng gọn trên điện thoại: nút phụ gom vào menu ⋯ ====== */
+(function(){
+  if(window.dkHdr)return;
+  var SEC={tb:'Bật/tắt công cụ AI',fsb:'Toàn màn hình',qs:'Chia sẻ bằng mã QR',std:'Học tập & Nghiên cứu',bbl:'Bong bóng chat nổi',ex:'Xuất cuộc trò chuyện (.md)'};
+  var H=document.querySelector('main > header');if(!H)return;
+  var more=document.createElement('button');more.type='button';more.id='dkmore';more.className='ib';more.title='Thêm';
+  more.setAttribute('aria-label','Thêm tùy chọn');more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');
+  more.innerHTML='<svg viewBox="0 0 24 24" width=18 height=18 fill=currentColor aria-hidden=true><circle cx=5 cy=12 r=1.7 /><circle cx=12 cy=12 r=1.7 /><circle cx=19 cy=12 r=1.7 /></svg>';
+  var menu=null;
+  function mark(){
+    Object.keys(SEC).forEach(function(id){var b=document.getElementById(id);if(b&&b.parentNode===H)b.classList.add('dkho')});
+    if(more.parentNode!==H){var th=document.getElementById('th');if(th&&th.parentNode===H)H.insertBefore(more,th.nextSibling);else H.appendChild(more)}
+  }
+  function close(){if(menu){menu.remove();menu=null}more.setAttribute('aria-expanded','false');document.removeEventListener('click',out,true);document.removeEventListener('keydown',key,true)}
+  function out(e){if(menu&&!menu.contains(e.target)&&e.target!==more&&!more.contains(e.target))close()}
+  function key(e){if(e.key==='Escape'){e.stopPropagation();close();more.focus()}}
+  function open(){
+    close();
+    menu=document.createElement('div');menu.className='dkmm';menu.setAttribute('role','menu');
+    Object.keys(SEC).forEach(function(id){
+      var b=document.getElementById(id);if(!b)return;
+      var it=document.createElement('button');it.type='button';it.className='dkmi';it.setAttribute('role','menuitem');
+      var sv=b.querySelector('svg');
+      it.innerHTML='<span class=dkmic>'+(sv?sv.outerHTML:(b.textContent||'').trim())+'</span><span>'+SEC[id]+'</span>';
+      it.onclick=function(){close();b.click()};
+      menu.appendChild(it);
+    });
+    document.body.appendChild(menu);
+    var r=more.getBoundingClientRect();
+    menu.style.top=(r.bottom+6)+'px';menu.style.right=Math.max(8,innerWidth-r.right)+'px';
+    more.setAttribute('aria-expanded','true');
+    document.addEventListener('click',out,true);document.addEventListener('keydown',key,true);
+    var f=menu.querySelector('button');if(f)f.focus();
+  }
+  more.onclick=function(e){e.stopPropagation();menu?close():open()};
+  window.addEventListener('resize',function(){if(menu&&innerWidth>600)close()});
+  mark();
+  try{new MutationObserver(mark).observe(H,{childList:true})}catch(e){}
+  var st=document.createElement('style');st.id='dkhdrcss';
+  st.textContent='#dkmore{display:none}'
+   +'@media(max-width:600px){#dkmore{display:inline-flex;align-items:center;justify-content:center}header .dkho{display:none!important}}'
+   +'.dkmm{position:fixed;z-index:80;min-width:230px;max-width:calc(100vw - 16px);padding:6px;background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.22)}'
+   +'.dkmi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:8px;min-height:44px;color:inherit}'
+   +'.dkmi:hover,.dkmi:focus-visible{background:var(--hv);outline:0}'
+   +'.dkmic{display:inline-flex;width:20px;justify-content:center;color:var(--mu)}'
+   +'@media(pointer:coarse){.m .act button{min-width:36px;min-height:36px}}';
+  document.head.appendChild(st);
+  window.dkHdr={mark:mark};
+})();
 </script>
 </body></html>
