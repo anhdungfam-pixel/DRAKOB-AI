@@ -43,13 +43,15 @@ button{cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .chip b{color:var(--acc)}
 .menu{position:relative}
-.menu>.dd{position:absolute;right:0;top:calc(100% + 6px);min-width:220px;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;z-index:50;display:none}
+.menu>.dd{position:absolute;right:0;top:calc(100% + 6px);min-width:220px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;z-index:50;display:none}
 .menu.open>.dd{display:block}
 .dd button{display:flex;width:100%;text-align:left;gap:8px;padding:8px 10px;border:0;background:transparent;border-radius:7px;font-size:13px}
 .dd button:hover{background:var(--pan2)}
 .dd hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.dd .ddsec{padding:6px 10px 2px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .dd .li{display:flex;align-items:center;gap:6px;padding:2px}
-.dd .li button.nm{flex:1}
+.dd .li button.nm{flex:1;min-width:0}
+.dd .li button.btn{width:auto;flex:none}
 /* khung chính */
 #main{display:grid;grid-template-columns:64px 1fr auto;min-height:0}
 #rail{display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--bg2);border-right:1px solid var(--line);overflow:auto}
@@ -286,6 +288,13 @@ input[type=checkbox]{accent-color:var(--acc)}
 .apkst{display:flex;gap:10px;font-size:12.5px;line-height:1.5;color:var(--mut)}.dz{border:1px dashed var(--line);border-radius:6px;padding:26px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:var(--bg2)}.dz:hover,.dz.over,.dz:focus-visible{border-color:var(--acc);outline:0}.dz b{font-family:var(--serif);font-size:15px}
 .aprog{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mut)}.aprog .apkbar{height:6px}.aprog i{transition:width .15s linear}
 .apkbar{height:4px;background:var(--bg);border-radius:3px;overflow:hidden}.apkbar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.apkfold>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--txt);min-height:28px}
+.apkfold>summary::-webkit-details-marker{display:none}
+.apkfold>summary::after{content:'';margin-left:auto;flex:none;width:7px;height:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg);transition:transform .15s}
+.apkfold[open]>summary::after{transform:rotate(-135deg)}
+.apkfold>summary>span:first-child{flex:none;white-space:nowrap}
+.apkfold .fsum{font-weight:400;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;text-align:right}
+@media(prefers-reduced-motion:reduce){.apkfold>summary::after{transition:none}}
 .apkalt summary{cursor:pointer;font-size:12.5px;color:var(--mut)}.apkalt[open] summary{color:var(--txt)}
 .apkst b{flex:none;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:11px;color:var(--acc);font-weight:600}
 @media(max-width:860px){.apkw{grid-template-columns:1fr;padding:12px}.fgrid{grid-template-columns:1fr}}
@@ -1717,15 +1726,19 @@ const TPL={
  blank:()=>{const p=newPrj('Game mới');p.html='<canvas id="game"></canvas>';p.css='html,body{margin:0;height:100%;overflow:hidden;background:#101028}\n#game{display:block;width:100vw;height:100vh}';p.js="const cv = document.getElementById('game');\nconst ctx = cv.getContext('2d');\nfunction resize(){ cv.width = innerWidth; cv.height = innerHeight; }\naddEventListener('resize', resize); resize();\n\nlet last = 0;\nfunction frame(t){\n  const dt = Math.min(0.05, (t - last) / 1000); last = t;\n  ctx.fillStyle = '#101028'; ctx.fillRect(0, 0, cv.width, cv.height);\n  // TODO: cập nhật và vẽ game ở đây\n  ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif';\n  ctx.fillText('Xin chào! Hãy bắt đầu làm game.', 30, 50);\n  requestAnimationFrame(frame);\n}\nrequestAnimationFrame(frame);\n";return p}};
 async function newProject(kind){await saveNow();const p=kind==='d3'?TPL.blank():TPL[kind]();if(kind==='d3'){p.name='Game 3D mới'}await DB.put(p);await openPrj(p);if(kind==='d3'){openTab('d3');G.d3&&G.d3.template('parkour',true)}else openTab('code')}
 async function projMenu(){const dd=$('#ddproj');dd.innerHTML='';const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);
+ const sec=(t,first)=>{if(!first)dd.append(h('hr'));dd.append(h('div',{class:'lbl ddsec'},t))};
+ sec('Tạo và nhập',true);
  dd.append(h('button',{onclick:async()=>{tg(false);const r=await dlg({title:'Dự án mới',body:h('div',{class:'col'},h('p',{class:'hint',style:'margin:0'},'Chọn điểm xuất phát:'),...(G.tplList||[['star','Bắt sao (game 2D mẫu)'],['blank','Trống (canvas cơ bản)'],['d3','Game 3D (cảnh mẫu parkour)']]).map(([k,t])=>h('button',{class:'btn',style:'justify-content:flex-start',onclick:()=>{$('#dlgw').querySelector('.x').click();setTimeout(()=>newProject(k),50)}},t))),buttons:[]})}},'＋ Dự án mới…'));
  dd.append(h('button',{onclick:()=>{tg(false);const i=h('input',{type:'file',multiple:true,accept:'.json,.html,.htm,.zip,.css,.js,.mjs,image/*,audio/*,video/*,.ttf,.otf,.woff,.woff2,.txt,.csv',onchange:e=>{importFiles(e.target.files)}});i.click()}},'Nhập dự án (.json, .html, .zip, nhiều tệp)'));
  dd.append(h('button',{onclick:()=>{tg(false);const i=h('input',{type:'file',onchange:e=>{importFiles(e.target.files)}});i.multiple=true;i.webkitdirectory=true;i.click()}},'Nhập cả thư mục game…'));
+ sec('Dự án này');
  dd.append(h('button',{onclick:()=>{tg(false);G.histDlg()}},'Lịch sử phiên bản…'));
  dd.append(h('button',{onclick:async()=>{tg(false);await saveNow();const c=JSON.parse(JSON.stringify(PRJ));c.id=uid();c.name=(c.name+' (bản sao)').slice(0,60);await DB.put(c);await openPrj(c);toast('Đã nhân bản','ok')}},'⧉ Nhân bản dự án này'));
  dd.append(h('button',{onclick:async()=>{tg(false);if(!await confirmD('Xóa dự án','Xóa dự án “'+esc(PRJ.name)+'” khỏi trình duyệt này? Không thể khôi phục.','Xóa'))return;await DB.del(PRJ.id);const rest=(await DB.all()).sort((a,b)=>b.updated-a.updated);await openPrj(rest[0]||newPrj())}},'Xóa dự án này'));
+ sec('Quản lý');
  dd.append(h('button',{onclick:()=>{tg(false);G.backupAll()}},'Sao lưu tất cả dự án (.json)'));
  dd.append(h('button',{onclick:()=>{tg(false);G.projMgr()}},'Quản lý dự án… (tìm, xóa nhiều)'));
- if(typeof NET!=='undefined'&&NET.admin)dd.append(h('button',{onclick:()=>{tg(false);G.drakobApk()}},'🔒 DRAKOB App → APK (chỉ admin)'));
+ if(typeof NET!=='undefined'&&NET.admin)dd.append(h('button',{onclick:()=>{tg(false);G.drakobApk()}},'DRAKOB App → APK (chỉ admin)'));
  dd.append(h('hr'));dd.append(h('div',{class:'lbl',style:'padding:4px 8px'},'Dự án gần đây'));
  all.slice(0,12).forEach(p=>dd.append(h('div',{class:'li'},h('button',{class:'nm',onclick:async()=>{tg(false);if(p.id===PRJ.id)return;await saveNow();await openPrj(p)}},(p.id===PRJ.id?'● ':'')+p.name),h('button',{class:'btn sm ic',title:'Xóa dự án này',style:'flex:none',onclick:async e=>{e.stopPropagation();tg(false);await delProjects([p.id])}},'✕'))));
  const si=h('div',{class:'hint',style:'padding:4px 8px'});dd.append(si);G.storageInfo().then(t=>{if(t)si.textContent='Bộ nhớ trình duyệt đã dùng: '+t});
@@ -2954,6 +2967,13 @@ function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
  const chk=(k,t,sub)=>{const a=A0();const c=h('input',{type:'checkbox'});c.checked=!!a[k];c.addEventListener('change',()=>{a[k]=c.checked;touch();drawSide()});return h('label',{class:'row',style:'gap:8px;align-items:flex-start;flex-wrap:nowrap'},c,h('span',{style:'flex:1;min-width:0'},h('b',{style:'font-weight:600'},t),sub?h('span',{class:'hint',style:'display:block'},sub):null))};
  const form=h('div',{class:'col',style:'gap:14px'});
  const side=h('div',{class:'col',style:'gap:12px'});
+ const OPEN=window.__apkopen||(window.__apkopen={disp:true,beh:false,perm:false,icon:true});
+ const SUB={disp:a=>({auto:'Tự xoay',portrait:'Dọc',sensorportrait:'Dọc, xoay ngược được',landscape:'Ngang'}[a.orient]||'')+(a.full?' · toàn màn hình':'')+(a.net?' · mạng':''),
+  beh:a=>'Back: '+({confirm:'bấm hai lần',exit:'thoát ngay',game:'game tự xử lý'}[a.back]||'')+(a.splash?' · màn hình chờ':''),
+  perm:a=>[a.cam&&'Camera',a.mic&&'Micro',a.loc&&'Vị trí'].filter(Boolean).join(' · ')||'Không có quyền nào',
+  icon:a=>a.icon==='auto'?'Tự tạo':a.icon==='upload'?'Ảnh tải lên':'Từ tài nguyên'};
+ const fold=(key,title,...kids)=>{const sub=h('span',{class:'fsum'},SUB[key](A0()));const d=h('details',{class:'card apkalt apkfold'},h('summary',null,h('span',null,title),sub),h('div',{class:'col',style:'gap:12px;margin-top:12px'},...kids));
+  if(OPEN[key])d.open=true;d.addEventListener('toggle',()=>{OPEN[key]=d.open});d.addEventListener('change',()=>{try{sub.textContent=SUB[key](A0())}catch(e){}});return d};
  const wrap=h('div',{class:'apkw'},form,side);P.append(wrap);
  const iconSel=()=>{const a=A0();const s=h('select',null,h('option',{value:'auto'},'Tự tạo (chữ cái đầu)'),...Object.keys(PRJ.assets||{}).filter(k=>PRJ.assets[k].type==='image').map(k=>h('option',{value:k},'Tài nguyên: '+k)),a.iconData?h('option',{value:'upload'},'Ảnh đã tải lên'):null);s.value=[...s.options].some(o=>o.value===a.icon)?a.icon:'auto';s.addEventListener('change',()=>{a.icon=s.value;touch();drawSide()});return s};
  function draw(){form.innerHTML='';const a=A0();if(!a.pkg)a.pkg='vn.drakob.'+apkSlug();
@@ -2963,22 +2983,22 @@ function buildApk(){const P=$('#p-apk');const A0=()=>apkCfg();
    h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Thông tin ứng dụng'),
     h('div',{class:'fgrid'},fld('Tên hiển thị',txt('name',{max:40,ph:'Tên game'})),fld('Mã gói',txt('pkg',{max:80,lower:true,ph:'vn.drakob.tengame'}),'Định danh duy nhất, không đổi sau khi phát hành.')),
     h('div',{class:'fgrid'},fld('Phiên bản',txt('ver',{max:20,ph:'1.0'})),fld('Mã bản dựng',(()=>{const i=h('input',{type:'number',min:1,max:2000000000,value:a.code});i.addEventListener('input',()=>{a.code=Math.max(1,Math.floor(+i.value||1));touch();drawSide()});return i})(),'Tăng lên mỗi lần cập nhật.'))),
-   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Hiển thị'),
+   fold('disp','Hiển thị',
     h('div',{class:'fgrid'},fld('Hướng màn hình',sel('orient',[['auto','Tự xoay'],['portrait','Luôn dọc'],['sensorportrait','Dọc (xoay ngược được)'],['landscape','Luôn ngang']])),
      fld('Màu nền / thanh hệ thống',(()=>{const c=h('input',{type:'color',value:hexOk(a.theme)?a.theme:'#171512'});c.addEventListener('input',()=>{a.theme=c.value;touch();drawSide()});return h('div',{class:'row'},c,h('span',{class:'hint'},'Hiện lúc mở ứng dụng và quanh game.'))})())),
     chk('full','Toàn màn hình','Ẩn thanh trạng thái và nút điều hướng (vuốt cạnh để hiện).'),chk('keep','Giữ màn hình sáng','Không tự tắt màn hình khi đang chơi.'),
     chk('vib','Cho phép rung','Để navigator.vibrate() hoạt động.'),chk('net','Cho phép dùng mạng','Chỉ bật nếu game cần tải dữ liệu từ internet. Mặc định tắt: game chạy ngoại tuyến, an toàn hơn. Khi dựng trên máy chủ, tùy chọn này chỉ dành cho quản trị viên.')),
-   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Hành vi ứng dụng'),
+   fold('beh','Hành vi ứng dụng',
     fld('Nút Back của điện thoại',sel('back',[['confirm','Bấm hai lần để thoát (khuyên dùng)'],['exit','Thoát ngay'],['game','Để game tự xử lý (sự kiện dkback)']]),'Chế độ “để game tự xử lý”: game nhận sự kiện window “dkback” (xem mã mẫu bên dưới); nếu game không chặn, ứng dụng hỏi bấm hai lần để thoát.'),
     chk('splash','Màn hình chờ','Hiện biểu tượng ứng dụng trên nền màu lúc game đang nạp, rồi mờ dần.'),
     chk('touch','Chặn chọn chữ, phóng to và menu giữ lâu','Thích hợp cho game; ô nhập chữ vẫn chọn được.'),
     chk('bridge','Cầu nối ứng dụng (window.DK)','Cho game lưu tệp vào mục Tải xuống, chia sẻ, rung theo nhịp, khóa hướng màn hình, giữ sáng… Bản chạy thử trong trình duyệt có cách dự phòng tương ứng.'),
     chk('errs','Hiện lỗi JavaScript trên màn hình','Chỉ để thử: lỗi hiện dạng thông báo nhỏ. Tắt khi phát hành.')),
-   h('div',{class:'card col',style:'gap:12px'},h('div',{class:'lbl'},'Quyền truy cập'),
+   fold('perm','Quyền truy cập',
     chk('cam','Camera','Cho getUserMedia({video}). Android sẽ hỏi người dùng lần đầu.'),chk('mic','Micro','Cho getUserMedia({audio}) và ghi âm.'),chk('loc','Vị trí','Cho navigator.geolocation.'),
     h('div',{class:'hint'},'Chỉ bật quyền game thật sự dùng. Game vẫn không gửi dữ liệu ra ngoài khi tắt “Cho phép dùng mạng”.')),
    h('details',{class:'card apkalt'},h('summary',null,'Mã mẫu dùng cầu nối DK'),h('pre',{style:'white-space:pre-wrap;font:12px/1.5 var(--mono,monospace);margin:10px 0 0;user-select:text'},APK_SNIP)),
-   h('div',{class:'card col',style:'gap:10px'},h('div',{class:'lbl'},'Biểu tượng'),
+   fold('icon','Biểu tượng',
     h('div',{class:'row'},iconSel(),h('button',{class:'btn',onclick:()=>up.click()},'Tải ảnh lên'),up),
     chk('adaptive','Biểu tượng thích ứng (Android 8+)','Hệ thống tự bo tròn/vuông theo giao diện điện thoại; nền là màu đã chọn.'),
     h('div',{class:'hint'},'Ảnh vuông, tối thiểu 192×192 là đẹp nhất. Ảnh không vuông sẽ được cắt vừa khung.')));
