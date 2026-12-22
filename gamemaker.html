@@ -1785,15 +1785,16 @@ async function drakobSet(html,isNew){const same=!isNew&&html===PRJ.raw;PRJ.raw=h
 G.drakobApk=async function(){if(typeof NET==='undefined'||!NET.admin){toast('Chỉ tài khoản quản trị viên dùng được mục này.','bad');return}
  await saveNow();const ex=(await DB.all()).find(p=>p.rawSrc==='drakob');
  if(ex){await openPrj(ex);openTab('apk');toast('Đã mở dự án DRAKOB App. Bấm “Lấy index.html mới nhất” để cập nhật.','ok');return}
- let html=null;try{html=await drakobFetchIndex()}catch(e){toast('Không lấy được index.html từ web ('+(e.message||e)+'). Hãy chọn tệp index.html từ máy.','bad');html=await drakobPick()}
+ let html=null,fromFile=false;try{html=await drakobFetchIndex()}catch(e){toast('Không lấy được index.html từ web ('+(e.message||e)+'). Hãy chọn tệp index.html từ máy.','bad');fromFile=true;html=await drakobPick()}
  if(!html)return;
- const p=newPrj('DRAKOB App');p.html='';p.css='';p.js='';p.raw=html;p.rawSrc='drakob';p.rawAt=Date.now();p.apk=Object.assign({},DK_PRESET);
+ const p=newPrj('DRAKOB App');p.html='';p.css='';p.js='';p.raw=html;p.rawSrc='drakob';p.rawFile=fromFile;p.rawAt=Date.now();p.apk=Object.assign({},DK_PRESET);
  await DB.put(p);await openPrj(p);openTab('apk');toast('Đã tạo dự án DRAKOB App ('+fmtSize(html.length)+'). Bấm “Tạo APK ngay” ở tab APK.','ok')};
-G.drakobRefresh=async function(){if(!NET.admin||!PRJ.raw)return;try{await drakobSet(await drakobFetchIndex(),false)}catch(e){toast('Không lấy được index.html từ web ('+(e.message||e)+'). Dùng “Chọn tệp index.html…”.','bad')}};
-G.drakobFromFile=async function(){if(!NET.admin||!PRJ.raw)return;const t=await drakobPick();if(t)await drakobSet(t,false)};
+G.drakobRefresh=async function(){if(!NET.admin||!PRJ.raw)return;try{const t=await drakobFetchIndex();PRJ.rawFile=false;await drakobSet(t,false)}catch(e){toast('Không lấy được index.html từ web ('+(e.message||e)+'). Dùng “Chọn tệp index.html…”.','bad')}};
+G.drakobFromFile=async function(){if(!NET.admin||!PRJ.raw)return;const t=await drakobPick();if(t){PRJ.rawFile=true;await drakobSet(t,false)}};
 G.drakobCard=function(){return h('div',{class:'card col',style:'gap:10px;border:1px solid var(--acc,#c9a24a)'},
  h('div',{class:'lbl'},'🔒 DRAKOB App · chỉ quản trị viên'),
  h('div',null,'Nguồn: index.html của web DRAKOB · '+fmtSize(PRJ.raw.length)+(PRJ.rawAt?' · lấy lúc '+new Date(PRJ.rawAt).toLocaleString('vi-VN'):'')),
+ h('div',{class:'hint'},PRJ.rawFile?'Đang dùng tệp bạn chọn từ máy: “Tạo APK ngay” giữ nguyên tệp này. Bấm “Lấy index.html mới nhất từ web” để quay lại bản web.':'Bấm “Tạo APK ngay” là trang tự lấy index.html mới nhất từ web rồi mới dựng.'),
  h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>G.drakobRefresh()},'Lấy index.html mới nhất từ web'),h('button',{class:'btn',onclick:()=>G.drakobFromFile()},'Chọn tệp index.html…'),h('button',{class:'btn',onclick:()=>dl('drakob-app.html',PRJ.raw,'text/html')},'Tải về (drakob-app.html)')),
  h('div',{class:'hint'},'Mỗi lần cập nhật web DRAKOB: bấm “Lấy index.html mới nhất” (mã bản dựng tự tăng 1), rồi “Tạo APK ngay”. Ứng dụng đóng gói sẵn bản index.html này, nên web đổi thì cần dựng lại APK.'),
  h('div',{class:'apkck ok'},h('span',{class:'dot'}),h('span',null,'Đăng nhập Google: app mở tab Chrome ngay trong app để chọn tài khoản rồi tự quay về app. Cần web DRAKOB đã cập nhật index.html mới và APK được dựng bằng build.yml mới.')))};
@@ -2888,7 +2889,9 @@ function cloudWatch(){cloudStop();CL.tick=0;CL.timer=setInterval(()=>{if(!$('#ap
 async function cloudStart(){const a=apkCfg();if(!pkgOk(a.pkg)){toast('Mã gói chưa hợp lệ','bad');return}
  if(!await needLogin('Hãy đăng nhập bằng tài khoản Google (cùng tài khoản DRAKOB) để tạo APK.'))return;
  CL.st='sending';cloudRender();
- try{await saveNow();const A=apkNorm(),html=apkHtml(A);
+ try{if(PRJ.rawSrc==='drakob'&&!PRJ.rawFile){try{const t=await drakobFetchIndex();if(t!==PRJ.raw){PRJ.raw=t;a.code=Math.min(2e9,(+a.code||1)+1)}PRJ.rawAt=Date.now();toast('Đã lấy index.html mới nhất từ web ('+fmtSize(t.length)+').','ok')}
+   catch(e){toast('Không lấy được index.html mới ('+(e.message||e)+'). Dựng bằng bản đã lưu.','bad')}}
+  await saveNow();const A=apkNorm(),html=apkHtml(A);
   if(html.length>12e6)throw new Error('Game nặng '+fmtSize(html.length)+' — dựng đám mây tối đa 12 MB. Hãy thu nhỏ tài nguyên, hoặc mở “Cách khác” để tải ZIP dự án và dựng APK trên máy.');
   const icons=await apkIcons(A),fgb=A.adaptive?await apkFg(A):null;let fg;if(fgb){let bin='';for(let i=0;i<fgb.length;i+=8192)bin+=String.fromCharCode.apply(null,fgb.subarray(i,i+8192));fg=btoa(bin)}
   const j=await cloudCall({action:'start',cfg:{name:A.name,pkg:A.pkg,ver:A.ver,code:A.code,orient:A.orient,full:A.full,keep:A.keep,net:A.net,vib:A.vib,theme:A.theme,icons,fg,splash:A.splash,bridge:A.bridge,back:A.back,cam:A.cam,mic:A.mic,loc:A.loc},html});

@@ -12,6 +12,13 @@
   }catch(e){}
   return false;
  };
+ /* Mọi window.open có đường dẫn tương đối (hoặc appassets.local/...) trong app đều đi qua dkOpenTool, tránh trang lỗi 404 nội bộ */
+ if(app){var _wo=window.open;window.open=function(u){
+  try{var s=String(u==null?'':u),fake={closed:false,close:function(){},focus:function(){},postMessage:function(){}};
+   if(s&&!/^[a-z][a-z0-9+.-]*:/i.test(s)){s=s.replace(/^\.\//,'');return window.dkOpenTool((s.charAt(0)==='/'?'':'/')+s)?fake:null}
+   var m=/^https:\/\/appassets\.local(\/[^#]*)/i.exec(s);if(m&&m[1]!=='/index.html'&&m[1]!=='/')return window.dkOpenTool(m[1])?fake:null;
+  }catch(e){}
+  return _wo.apply(window,arguments)}}
  /* ===== TRONG ỨNG DỤNG: bấm Google -> mở tab Chrome trong app, xong quay lại app ===== */
  if(app){
   function msg(t){try{var d=document.createElement('div');d.textContent=t;d.setAttribute('style','position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:88vw;background:#1f1d1a;color:#fff;padding:10px 16px;border-radius:12px;font:14px/1.4 system-ui,sans-serif;z-index:2147483647;box-shadow:0 6px 24px rgba(0,0,0,.35)');(document.body||document.documentElement).appendChild(d);setTimeout(function(){try{d.remove()}catch(e){}},5000)}catch(e){}}
@@ -7066,7 +7073,7 @@ const oH=window.cnHeaders;window.cnHeaders=function(c){const h=oH.apply(this,arg
 const oQ=window.mcpReq;window.mcpReq=async function(c){if(c&&c.oa)await refresh(c,false);try{return await oQ.apply(this,arguments)}catch(e){if(c&&c.oa&&e&&e.status===401&&await refresh(c,true)){mcpClose(c);return await oQ.apply(this,arguments)}throw e}};
 const oD=window.cnDo;window.cnDo=async function(c){await oD.apply(this,arguments);if(/từ chối \(HTTP (401|403)\)/.test(c.err||'')){c.err=c.oa?'Đăng nhập không còn hiệu lực: bấm “Đăng nhập lại”.':'Cần đăng nhập: bấm “Đăng nhập (OAuth)” bên dưới, hoặc Sửa để nhập token.';sv();cnRender()}};
 function popup(){let w=null;try{w=window.open('about:blank','dkoauth','width=520,height=720')}catch(e){}return w}
-async function doLogin(c,btn){const w=popup();if(btn){btn.disabled=true;btn.textContent='Đang đăng nhập…'}try{await login(c,w);toast('Đã đăng nhập '+c.name);await cnDo(c)}catch(e){mcpClose(c);c.err=e.message;c.ts=0;sv();toast(e.message.slice(0,140))}cnRender()}
+async function doLogin(c,btn){if(window.DKApp||(window.DK&&window.DK.isApp)){toast('Đăng nhập dịch vụ ngoài chưa dùng được trong app. Hãy kết nối trên web drakob-ai.vercel.app, hoặc bấm Sửa để nhập token.');return}const w=popup();if(btn){btn.disabled=true;btn.textContent='Đang đăng nhập…'}try{await login(c,w);toast('Đã đăng nhập '+c.name);await cnDo(c)}catch(e){mcpClose(c);c.err=e.message;c.ts=0;sv();toast(e.message.slice(0,140))}cnRender()}
 /* --- thư viện --- */
 const CAT=['Tất cả','Mã nguồn & tài liệu','Tìm kiếm','Năng suất','Phát triển & hạ tầng','Thiết kế','Kinh doanh','Họp & ghi chú'];
 const LIB=[
@@ -8480,7 +8487,7 @@ window.dkTools={sync,open,close,toggle,set(v){v?close():open()},get open(){retur
     close();
     menu=document.createElement('div');menu.className='dkmm';menu.setAttribute('role','menu');
     Object.keys(SEC).forEach(function(id){
-      var b=document.getElementById(id);if(!b)return;if(id==='tb'&&innerWidth>600)return;
+      var b=document.getElementById(id);if(!b)return;if(id==='tb'&&innerWidth>600)return;if(id==='fsb'&&window.dkAppCam)return;
       var it=document.createElement('button');it.type='button';it.className='dkmi';it.setAttribute('role','menuitem');
       var sv=b.querySelector('svg');
       it.innerHTML='<span class=dkmic>'+(sv?sv.outerHTML:(b.textContent||'').trim())+'</span><span>'+SEC[id]+'</span>';
@@ -8508,6 +8515,88 @@ window.dkTools={sync,open,close,toggle,set(v){v?close():open()},get open(){retur
    +'@media(pointer:coarse){.m .act button{min-width:36px;min-height:36px}}';
   document.head.appendChild(st);
   window.dkHdr={mark:mark};
+})();
+</script>
+<script id=dkappcam>/* ====== Trong ứng dụng Android: nút "Chụp ảnh" mở máy ảnh thật (WebView bỏ qua thuộc tính capture nên trước đây mở thư viện ảnh) ====== */
+(function(){
+ if(window.dkAppCam)return;
+ var app=!!(window.DKApp||(window.DK&&window.DK.isApp));if(!app)return;
+ window.dkAppCam=1;
+ /* toàn màn hình thật không có trong WebView: chỉnh trong tab APK */
+ var st=document.createElement('style');st.id='dkcamcss';st.textContent=
+  '#dkcam{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;color:#fff;font:15px/1.4 system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px)}'
+ +'#fsb,#fsbtn{display:none!important}'
+ +'#dkcam video,#dkcam img{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}'
+ +'#dkcam .bar{display:flex;align-items:center;justify-content:space-around;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.88)}'
+ +'#dkcam button{min-width:48px;min-height:48px;border-radius:24px;border:0;background:rgba(255,255,255,.16);color:#fff;font:600 14px system-ui,sans-serif;padding:0 16px;cursor:pointer}'
+ +'#dkcam button:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+ +'#dkcam .shot{width:68px;height:68px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.5);padding:0}'
+ +'#dkcam .msg{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 12px);text-align:center;padding:0 16px;text-shadow:0 1px 3px #000;pointer-events:none}';
+ document.head.appendChild(st);
+ var cur=null;
+ function say(m){try{if(typeof toast==='function')toast(m);else alert(m)}catch(e){}}
+ function stopS(s){try{if(s)s.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+ function open(input){
+  var face=/^(user|face)/i.test(input.getAttribute('capture')||'')?'user':'environment';
+  var o=el('div');o.id='dkcam';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Chụp ảnh');
+  var vid=el('video');vid.setAttribute('playsinline','');vid.muted=true;vid.autoplay=true;
+  var msg=el('div','msg','Đang mở máy ảnh…');
+  var bar=el('div','bar');var bX=el('button',null,'Đóng'),bS=el('button','shot'),bF=el('button',null,'Đổi camera');
+  bS.setAttribute('aria-label','Chụp');bX.type=bS.type=bF.type='button';
+  bar.append(bX,bS,bF);o.append(vid,msg,bar);document.body.appendChild(o);
+  var stream=null,gone=false,shotBlob=null,prev=null;
+  cur={close:close};
+  function close(){if(gone)return;gone=true;stopS(stream);stream=null;try{o.remove()}catch(e){}document.removeEventListener('keydown',key,true);window.removeEventListener('dkback',bk);cur=null;try{input.focus&&input.focus()}catch(e){}}
+  function key(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  function bk(e){try{e.preventDefault()}catch(x){}close()}
+  document.addEventListener('keydown',key,true);window.addEventListener('dkback',bk);
+  function fallback(why){close();say(why);try{input.__dkskip=1;input.click()}catch(e){}}
+  async function start(f){
+   stopS(stream);stream=null;
+   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:f},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+   catch(e){
+    var den=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+    fallback(den?'Chưa cho phép dùng camera. Vào Cài đặt → Ứng dụng → quyền Camera để bật. Tạm thời chọn ảnh từ máy.':'Không mở được máy ảnh. Chọn ảnh từ máy.');return}
+   if(gone){stopS(stream);return}
+   vid.srcObject=stream;try{await vid.play()}catch(e){}
+   msg.textContent='';face=f;
+  }
+  bX.onclick=close;
+  bF.onclick=function(){start(face==='user'?'environment':'user')};
+  bS.onclick=function(){
+   if(!stream||!vid.videoWidth)return;
+   var w=vid.videoWidth,h=vid.videoHeight,k=Math.min(1,2048/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+   c.getContext('2d').drawImage(vid,0,0,c.width,c.height);
+   c.toBlob(function(b){
+    if(!b||gone){say('Không chụp được ảnh.');return}
+    shotBlob=b;vid.style.display='none';bF.style.display='none';
+    prev=el('img');prev.alt='Ảnh vừa chụp';prev.src=URL.createObjectURL(b);o.insertBefore(prev,msg);
+    bS.style.display='none';bX.textContent='Chụp lại';
+    var ok=el('button',null,'Dùng ảnh');ok.type='button';bar.appendChild(ok);
+    bX.onclick=function(){try{URL.revokeObjectURL(prev.src)}catch(e){}prev.remove();ok.remove();vid.style.display='';bF.style.display='';bS.style.display='';bX.textContent='Đóng';bX.onclick=close;shotBlob=null};
+    ok.onclick=function(){
+     var f=new File([shotBlob],'camera-'+Date.now()+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+     try{var dt=new DataTransfer();dt.items.add(f);input.files=dt.files}catch(e){close();say('Không đính kèm được ảnh.');return}
+     try{URL.revokeObjectURL(prev.src)}catch(e){}
+     close();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    ok.focus();
+   },'image/jpeg',0.9);
+  };
+  start(face);
+  setTimeout(function(){try{bS.focus()}catch(e){}},50);
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||t.tagName!=='INPUT'||t.type!=='file'||!t.hasAttribute('capture'))return;
+  if(t.__dkskip){t.__dkskip=0;return}
+  var acc=t.getAttribute('accept')||'';if(acc&&!/image/i.test(acc))return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  e.preventDefault();e.stopPropagation();
+  if(!cur)open(t);
+ },true);
+ window.dkAppCam={open:open,get active(){return !!cur}};
 })();
 </script>
 </body></html>
