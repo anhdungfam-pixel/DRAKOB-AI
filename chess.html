@@ -885,6 +885,14 @@ html.light .lml-row:nth-child(even){background:rgba(0,0,0,.02);}
 .online-item .oi-body{flex:1;min-width:0;}
 .tab{position:relative;}
 .tab-badge{position:absolute;top:2px;right:4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;}
+/* Thanh tab: lưới 3 cột, thấy đủ mọi mục, không phải cuộn ngang */
+#tabBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px 6px;overflow:visible;}
+#tabBar .tab{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:36px;padding:5px 2px;border-radius:10px;white-space:normal;text-align:center;line-height:1.2;font-size:11.5px;letter-spacing:0;}
+#tabBar .tab svg{width:14px;height:14px;flex:none;opacity:.8;}
+#tabBar .tab.active svg{opacity:1;}
+#tabBar .tab:focus-visible{outline:2px solid var(--gold,#dcae48);outline-offset:1px;}
+.colorfun-mode #tabBar .tab{border-radius:10px;}
+@media (max-width:350px){#tabBar .tab{flex-direction:column;gap:3px;}}
 .follow-acc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:6px;border-radius:8px;border:1px solid var(--border-soft);background:var(--panel-2);}
 .follow-acc-label{font-size:13px;}
 .follow-acc-block{margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
@@ -1389,15 +1397,15 @@ body.bot-page-open{overflow:hidden;}
     </div>
     <div class="panel-card">
       <div class="tabs" id="tabBar">
-        <div class="tab active" data-tab="engine">Engine</div>
-        <div class="tab" data-tab="review">Game Review</div>
-        <div class="tab" data-tab="opening">Thông tin ván</div>
-        <div class="tab" data-tab="study">Khai cuộc</div>
-        <div class="tab" data-tab="fenpgn">FEN/PGN</div>
-        <div class="tab" data-tab="setup">Thiết lập</div>
-        <div class="tab" data-tab="puzzle">Puzzle</div>
-        <div class="tab" data-tab="bot">Chơi với Bot</div>
-        <div class="tab" data-tab="follow">Theo dõi<span class="tab-badge hidden" id="followTabBadge">0</span></div>
+        <div class="tab active" data-tab="engine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg><span>Engine</span></div>
+        <div class="tab" data-tab="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg><span>Game Review</span></div>
+        <div class="tab" data-tab="opening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Thông tin ván</span></div>
+        <div class="tab" data-tab="study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.500 5-2 9-1.500v-14c-4-.5-7 0-9 1.500z"/><path d="M12 6v14"/></svg><span>Khai cuộc</span></div>
+        <div class="tab" data-tab="fenpgn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>FEN/PGN</span></div>
+        <div class="tab" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg><span>Thiết lập</span></div>
+        <div class="tab" data-tab="puzzle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5a2 2 0 1 1 4 0h4a1 1 0 0 1 1 1v4a2 2 0 1 1 0 4v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span>Puzzle</span></div>
+        <div class="tab" data-tab="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v.01M15 13v.01M9 17h6"/></svg><span>Chơi với Bot</span></div>
+        <div class="tab" data-tab="follow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.500-6 10-6 10 6 10 6-3.500 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/></svg><span>Theo dõi</span><span class="tab-badge hidden" id="followTabBadge">0</span></div>
       </div>
       <div class="panel-body">
 
@@ -11286,7 +11294,7 @@ if(btn) btn.addEventListener('click', ()=>{
 })();
 
 </script>
-<script id=dkui>/* ====== Thanh tab bên phải: vệt mờ báo còn tab, tự cuộn tab đang chọn vào giữa, hỗ trợ bàn phím ====== */
+<script id=dkui>/* ====== Thanh tab bên phải: hỗ trợ bàn phím và trình đọc màn hình ====== */
 (function(){
   if(window.dkTabUi)return;
   var t=document.getElementById('tabBar');if(!t)return;
@@ -11298,32 +11306,17 @@ if(btn) btn.addEventListener('click', ()=>{
       x.setAttribute('aria-selected',x.classList.contains('active')?'true':'false');
     });
   }
-  function upd(){
-    var atStart=t.scrollLeft<=2,atEnd=t.scrollLeft+t.clientWidth>=t.scrollWidth-2;
-    t.classList.toggle('dk-fl',!atStart);t.classList.toggle('dk-fr',!atEnd);
-  }
-  function center(x){try{x.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(e){}}
-  t.addEventListener('scroll',upd,{passive:true});
-  window.addEventListener('resize',upd);
-  t.addEventListener('click',function(e){var x=e.target.closest('.tab');if(x)center(x);setTimeout(function(){roles();upd()},60)});
   t.addEventListener('keydown',function(e){
     var x=e.target.closest&&e.target.closest('.tab');if(!x)return;
     if(e.key==='Enter'||e.key===' '){e.preventDefault();x.click();return}
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-      var a=[].slice.call(t.querySelectorAll('.tab')),i=a.indexOf(x),n=a[(i+(e.key==='ArrowRight'?1:a.length-1))%a.length];
-      if(n){e.preventDefault();n.focus();center(n)}
-    }
+    var cols=(getComputedStyle(t).gridTemplateColumns||'').split(' ').length||3;
+    var step={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key];if(!step)return;
+    var a=[].slice.call(t.querySelectorAll('.tab')),n=a[a.indexOf(x)+step];
+    if(n){e.preventDefault();n.focus()}
   });
-  try{new MutationObserver(function(){roles();upd()}).observe(t,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
-  var st=document.createElement('style');st.id='dktabcss';
-  st.textContent='#tabBar{scroll-snap-type:x proximity}#tabBar .tab{scroll-snap-align:center}'
-   +'#tabBar.dk-fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 38px),transparent)}'
-   +'#tabBar.dk-fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38px);mask-image:linear-gradient(90deg,transparent,#000 38px)}'
-   +'#tabBar.dk-fl.dk-fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38px,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(90deg,transparent,#000 38px,#000 calc(100% - 38px),transparent)}'
-   +'#tabBar .tab:focus-visible{outline:2px solid var(--gold,#dcae48);outline-offset:-2px}';
-  document.head.appendChild(st);
-  roles();upd();setTimeout(upd,400);setTimeout(upd,1500);
-  window.dkTabUi={upd:upd};
+  try{new MutationObserver(roles).observe(t,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
+  roles();
+  window.dkTabUi={upd:roles};
 })();
 </script>
 </body>
