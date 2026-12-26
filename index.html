@@ -2229,7 +2229,7 @@ window.fetch=async function(u,o){
 
 /* ---------- hạn mức ---------- */
 A.verify=async pw=>{if(!sb)return{ok:false,error:'net'};try{const{data,error}=await sb.rpc('verify_gate',{p_pw:String(pw||'')});if(error)throw error;return data||{ok:false,error:'net'}}catch(e){return{ok:false,error:'net'}}};
-A.keep=async(op,id)=>{const t=await tok();if(!t)return null;const r=await _f(SB_URL+'/functions/v1/chat-keep',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({op,id}),signal:AbortSignal.timeout(15000)});return await r.json()};
+A.study=async(body,ms)=>{const t=await tok();if(!t)return{ok:false,error:'auth'};try{const r=await _f(SB_URL+'/functions/v1/study',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(ms||20000)});return await r.json()}catch(e){return{ok:false,error:'net'}}}; A.keep=async(op,id)=>{const t=await tok();if(!t)return null;const r=await _f(SB_URL+'/functions/v1/chat-keep',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({op,id}),signal:AbortSignal.timeout(15000)});return await r.json()};
 A.rpc=(f,a)=>sb?sb.rpc(f,a):Promise.resolve({data:null,error:{message:'Chưa kết nối máy chủ'}});
 A.mUp=async(path,blob,ct)=>{if(!sb)return{error:{message:'Chưa kết nối máy chủ'}};try{return await sb.storage.from('music-pub').upload(path,blob,{contentType:ct,upsert:false,cacheControl:'31536000'})}catch(e){return{error:{message:String(e&&e.message||e)}}}};
 A.mRm=async ps=>{if(!sb)return;try{await sb.storage.from('music-pub').remove(ps)}catch(e){}};
@@ -5423,6 +5423,7 @@ async function ask(){if(!sup()){try{toast('Trình duyệt này không hỗ trợ
  let r=Notification.permission;if(r==='default'){try{r=await Notification.requestPermission()}catch(e){}}upd();return r}
 function upd(){const e=document.getElementById('ntst');if(e)e.textContent=stat()}
 function stat(){const p=perm();return p==='granted'?'Đã cho phép thông báo hệ thống.':p==='denied'?'Đang bị chặn: bấm biểu tượng ổ khóa cạnh địa chỉ trang rồi bật lại “Thông báo”.':p==='default'?'Chưa cho phép thông báo hệ thống (bấm “Cho phép”).':'Trình duyệt này không hỗ trợ thông báo hệ thống; DRAKOB vẫn đổi tiêu đề tab khi xong.'}
+if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.dkConv)openConv(e.data.dkConv)});
 function ui(){return '<h3>Thông báo</h3><label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type=checkbox style="width:auto;margin-top:4px" data-c=nt '+(on()?'checked':'')+'> Báo khi AI trả lời xong lúc bạn rời khỏi tab hoặc app khác (thông báo hệ thống + dấu ✓ trên tiêu đề tab)</label><div style="font-size:12.5px;color:var(--mu);margin:6px 0 0" id=ntst>'+esc(stat())+'</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type=button data-nt=perm style="border:1px solid var(--bd);border-radius:8px;padding:6px 12px">Cho phép</button><button type=button data-nt=test style="border:1px solid var(--bd);border-radius:8px;padding:6px 12px">Gửi thử sau 4 giây</button></div><p style="font-size:12px;color:var(--mu);margin:6px 0 0">Điện thoại có thể tạm dừng tab khi bạn rời đi, nên thông báo có thể đến muộn hoặc không hiện.</p>'}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-nt]');if(!b)return;e.preventDefault();
  if(b.dataset.nt==='perm'){const r=await ask();if(r==='denied')try{toast('Trình duyệt đang chặn thông báo')}catch(x){}}
@@ -8359,9 +8360,9 @@ const S2=dkStudio.make(cfg);window.dkSong=Object.assign(S2,{parse,normalize,chec
 if(window.dkTools)return;
 const G=id=>document.getElementById(id);let isOpen=false,lastF=null;
 const KEEP=new Set(['inst','stu','st','nc','a9o']);
-const ORD=['qr','kmbtn','cpbtn','btbtn','mzbtn','lybtn','vobtn','vdbtn','svbtn','d3btn','gsbtn','gmbtn','bbbtn','chbtn','qa','qg','bgb9','upbtn'];
-const GN=['Trò chuyện','Sáng tạo','Game & phân tích','Khác'];
-const GRP={qr:0,kmbtn:0,cpbtn:0,btbtn:0,mzbtn:1,lybtn:1,vobtn:1,vdbtn:1,svbtn:1,d3btn:1,gsbtn:2,gmbtn:2,bbbtn:2,chbtn:2};
+const ORD=['qr','kmbtn','cpbtn','btbtn','mzbtn','lybtn','vobtn','vdbtn','svbtn','d3btn','gsbtn','gmbtn','bbbtn','chbtn','hocbtn','qa','qg','bgb9','upbtn'];
+const GN=['Trò chuyện','Sáng tạo','Game & phân tích','Khác','Học tập'];
+const GRP={qr:0,kmbtn:0,cpbtn:0,btbtn:0,mzbtn:1,lybtn:1,vobtn:1,vdbtn:1,svbtn:1,d3btn:1,gsbtn:2,gmbtn:2,bbbtn:2,chbtn:2,hocbtn:4};
 const GH=[];function gh(k){if(!GH[k]){const e=document.createElement('div');e.className='dkgh';e.setAttribute('role','presentation');e.textContent=GN[k];GH[k]=e}return GH[k]}
 const ICON='<svg viewBox="0 0 24 24" width=18 height=18 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=3 y=8 width=18 height=12 rx=2 /><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13.5h18M10.5 13.5v1.5h3v-1.5"/></svg>';
 function css(){if(G('dktcss'))return;const s=document.createElement('style');s.id='dktcss';s.textContent=
@@ -9314,6 +9315,436 @@ addEventListener('dkmedia',e=>{
  setTimeout(push,150);
 });
 window.dkAppBg={check,push};
+})();
+</script>
+<script id=dkhocjs>
+/* ====== Học theo lớp 1–12: lý thuyết, bài tập từ mất gốc đến giỏi, chuỗi ngày, nhắc học ====== */
+(function(){
+'use strict';
+if(window.dkHoc)return;
+/* Chủ đề theo lớp và môn (mạch nội dung Chương trình GDPT 2018, bộ Kết nối tri thức) */
+var C={};
+function put(g,s,t){(C[g]=C[g]||{})[s]=t.split('|')}
+put(1,'Toán','Các số 0 đến 10|Hình vuông, tròn, tam giác, chữ nhật|Cộng, trừ trong phạm vi 10|Hình khối quen thuộc|Các số đến 100|Đo độ dài|Cộng, trừ không nhớ trong phạm vi 100|Xem giờ và lịch');
+put(1,'Tiếng Việt','Âm và chữ cái|Dấu thanh|Ghép vần đơn giản|Vần khó|Đọc hiểu đoạn ngắn|Quy tắc chính tả c/k, g/gh, ng/ngh|Viết câu ngắn');
+put(1,'Tiếng Anh','Greetings|My family|My school things|Colours|Numbers 1–10|Animals|My body');
+put(1,'Tự nhiên và Xã hội','Gia đình|Trường học|Cộng đồng địa phương|Thực vật và động vật|Con người và sức khỏe|Trái Đất và bầu trời');
+put(2,'Toán','Ôn tập số đến 100|Cộng, trừ có nhớ trong phạm vi 20|Cộng, trừ có nhớ trong phạm vi 100|Hình phẳng, đường thẳng, đường gấp khúc|Ngày, giờ, lít, ki-lô-gam|Phép nhân và bảng nhân 2, 5|Phép chia và bảng chia 2, 5|Các số đến 1000|Cộng, trừ trong phạm vi 1000|Làm quen xác suất, thống kê');
+put(2,'Tiếng Việt','Từ chỉ sự vật|Từ chỉ hoạt động, đặc điểm|Câu giới thiệu, câu nêu hoạt động|Dấu chấm, chấm hỏi, chấm than, dấu phẩy|Đọc hiểu truyện và thơ|Chính tả hay nhầm|Viết đoạn văn ngắn');
+put(2,'Tiếng Anh','My classroom|Family members|Food and drinks|Toys|Daily activities|Weather|Numbers 11–20');
+put(2,'Tự nhiên và Xã hội','Gia đình và an toàn ở nhà|Trường học|Giao thông và cộng đồng|Môi trường sống của cây và con vật|Cơ quan vận động, hô hấp, bài tiết|Các mùa và thiên tai');
+put(3,'Toán','Ôn tập và bổ sung|Bảng nhân, bảng chia 3, 4, 6, 7, 8, 9|Góc vuông, tam giác, tứ giác, hình tròn|Nhân, chia số có hai, ba chữ số với số có một chữ số|Đơn vị đo mi-li-mét, gam, mi-li-lít, nhiệt độ|Các số đến 100 000|Chu vi và diện tích hình chữ nhật, hình vuông|Cộng, trừ, nhân, chia trong phạm vi 100 000|Tiền Việt Nam, xem đồng hồ|Thống kê và xác suất');
+put(3,'Tiếng Việt','Từ ngữ theo chủ điểm|So sánh|Câu kể, câu hỏi, câu cảm, câu khiến|Dấu câu|Từ có nghĩa giống và trái ngược|Đọc hiểu|Viết đoạn văn kể, tả, nêu cảm xúc');
+put(3,'Tiếng Anh','Introducing yourself|School and classroom|My house|Family and jobs|Hobbies|Animals and pets|Present simple cơ bản');
+put(3,'Tự nhiên và Xã hội','Gia đình|Trường học|Cộng đồng địa phương|Thực vật và động vật|Con người và sức khỏe|Trái Đất và bầu trời');
+put(3,'Đạo đức','Yêu Tổ quốc|Quan tâm hàng xóm|Ham học hỏi|Giữ lời hứa|Trách nhiệm với bản thân|An toàn giao thông');
+put(3,'Tin học','Máy tính và em|Mạng máy tính và Internet|Tổ chức, tìm kiếm thông tin|Đạo đức và pháp luật trong môi trường số|Ứng dụng tin học|Giải quyết vấn đề với máy tính');
+put(3,'Công nghệ','Tự nhiên và công nghệ|Sử dụng đèn học, quạt điện, máy thu thanh, ti vi|An toàn với công nghệ trong nhà|Làm đồ dùng học tập|Làm biển báo giao thông|Làm đồ chơi');
+put(4,'Toán','Ôn tập và bổ sung|Góc và đơn vị đo góc|Số có nhiều chữ số|Đơn vị đo khối lượng, diện tích, thời gian|Cộng, trừ số nhiều chữ số|Đường thẳng vuông góc, song song|Nhân, chia với số có hai chữ số|Trung bình cộng|Phân số|Cộng, trừ, nhân, chia phân số|Hình bình hành, hình thoi|Biểu đồ và xác suất');
+put(4,'Tiếng Việt','Danh từ|Động từ|Tính từ|Câu chủ ngữ, vị ngữ, trạng ngữ|Dấu gạch ngang, ngoặc kép, ngoặc đơn|Nhân hóa|Viết bài văn kể chuyện, miêu tả');
+put(4,'Tiếng Anh','Daily routines|Time and dates|School subjects|Sports and hobbies|Food and drinks|Present continuous|Jobs and places');
+put(4,'Khoa học','Chất: nước, không khí|Năng lượng: ánh sáng, âm thanh, nhiệt|Thực vật và động vật|Nấm|Con người và sức khỏe|Sinh vật và môi trường');
+put(4,'Lịch sử và Địa lí','Địa phương em|Trung du và miền núi Bắc Bộ|Đồng bằng Bắc Bộ|Duyên hải miền Trung|Tây Nguyên|Nam Bộ');
+put(4,'Đạo đức','Biết ơn người lao động|Tôn trọng tài sản|Cảm thông, giúp đỡ người khó khăn|Yêu lao động|Duy trì quan hệ bạn bè|Quý trọng đồng tiền');
+put(4,'Tin học','Phần cứng và phần mềm|Internet và tìm thông tin|Tổ chức tệp, thư mục|Bản quyền|Soạn thảo và trình chiếu|Lập trình trực quan Scratch');
+put(4,'Công nghệ','Hoa và cây cảnh|Trồng hoa, cây cảnh trong chậu|Lắp ghép mô hình kĩ thuật|Đồ chơi dân gian');
+put(5,'Toán','Ôn tập phân số và hỗn số|Số thập phân|Cộng, trừ, nhân, chia số thập phân|Đơn vị đo diện tích|Diện tích tam giác, hình thang, hình tròn|Tỉ số và tỉ số phần trăm|Thể tích và đơn vị đo thể tích|Hình hộp chữ nhật, lập phương, trụ|Số đo thời gian, vận tốc, quãng đường|Thống kê và xác suất');
+put(5,'Tiếng Việt','Từ đồng nghĩa, đồng âm, đa nghĩa|Đại từ|Kết từ|Câu đơn và câu ghép|Liên kết câu trong đoạn|Viết bài văn tả người, tả phong cảnh|Đọc hiểu văn bản');
+put(5,'Tiếng Anh','Past simple|Future with will|Places and directions|Health problems|Holidays|Comparatives|Reading short stories');
+put(5,'Khoa học','Đất và hỗn hợp, dung dịch|Sự biến đổi của chất|Năng lượng và sử dụng năng lượng|Sinh sản ở thực vật, động vật|Vi khuẩn|Con người: sinh sản và phát triển|Môi trường và tài nguyên');
+put(5,'Lịch sử và Địa lí','Đất nước và con người Việt Nam|Những quốc gia đầu tiên trên lãnh thổ Việt Nam|Xây dựng và bảo vệ đất nước|Các nước láng giềng|Tìm hiểu thế giới|Chung tay xây dựng thế giới');
+put(5,'Đạo đức','Biết ơn người có công|Tôn trọng sự khác biệt|Vượt qua khó khăn|Bảo vệ cái đúng|Bảo vệ môi trường sống|Phòng tránh xâm hại|Sử dụng tiền hợp lí');
+put(5,'Tin học','Máy tính giúp giải quyết công việc|Tìm kiếm và đánh giá thông tin|Quản lí tệp|Bản quyền nội dung số|Soạn thảo văn bản nâng cao|Lập trình Scratch: biến, điều kiện, lặp');
+put(5,'Công nghệ','Công nghệ và đời sống|Nhà sáng chế|Thiết kế sản phẩm|Sử dụng điện thoại, tủ lạnh|Lắp ráp xe điện, máy phát điện gió, điện mặt trời');
+put(6,'Toán','Tập hợp số tự nhiên|Tính chia hết, số nguyên tố, ước và bội|Số nguyên|Hình phẳng trong thực tiễn|Tính đối xứng|Phân số|Số thập phân, tỉ số phần trăm|Hình học cơ bản: điểm, đường thẳng, góc|Dữ liệu và xác suất thực nghiệm');
+put(6,'Ngữ văn','Truyện đồng thoại|Thơ lục bát|Kí và du kí|Truyền thuyết, cổ tích|Văn bản nghị luận|Văn bản thông tin|Từ đơn, từ phức, nghĩa của từ|Biện pháp tu từ so sánh, nhân hóa, ẩn dụ, hoán dụ|Viết bài kể lại trải nghiệm');
+put(6,'Tiếng Anh','My new school|My house|My friends|My neighbourhood|Natural wonders|Our Tet holiday|Television|Sports and games|Present simple và present continuous|Past simple');
+put(6,'Khoa học tự nhiên','Đo lường và dụng cụ thí nghiệm|Các thể của chất|Oxygen và không khí|Vật liệu, nhiên liệu, lương thực|Hỗn hợp và tách chất|Tế bào|Đa dạng thế giới sống|Lực|Năng lượng|Trái Đất và bầu trời');
+put(6,'Lịch sử và Địa lí','Vì sao học lịch sử|Xã hội nguyên thủy|Xã hội cổ đại|Đông Nam Á đầu Công nguyên|Việt Nam thời Văn Lang, Âu Lạc|Thời Bắc thuộc và đấu tranh giành độc lập|Bản đồ, Trái Đất trong hệ Mặt Trời|Cấu tạo Trái Đất, địa hình|Khí hậu|Nước, đất, sinh vật trên Trái Đất');
+put(6,'Giáo dục công dân','Tự hào truyền thống gia đình, dòng họ|Yêu thương con người|Siêng năng, kiên trì|Tôn trọng sự thật|Tự lập|Tự nhận thức bản thân|Ứng phó tình huống nguy hiểm|Tiết kiệm|Công dân Việt Nam|Quyền trẻ em');
+put(6,'Tin học','Thông tin và dữ liệu|Mạng máy tính và Internet|World Wide Web, thư điện tử|An toàn trên Internet|Sơ đồ tư duy, soạn thảo|Thuật toán');
+put(6,'Công nghệ','Nhà ở|Bảo quản và chế biến thực phẩm|Trang phục và thời trang|Đồ dùng điện trong gia đình');
+put(7,'Toán','Số hữu tỉ|Số thực|Góc và đường thẳng song song|Tam giác bằng nhau|Thu thập và biểu diễn dữ liệu|Tỉ lệ thức và đại lượng tỉ lệ|Biểu thức đại số và đa thức một biến|Biến cố và xác suất|Quan hệ giữa các yếu tố trong tam giác|Hình khối: hộp chữ nhật, lăng trụ');
+put(7,'Ngữ văn','Truyện ngắn và tiểu thuyết|Thơ bốn chữ, năm chữ|Truyện khoa học viễn tưởng|Nghị luận văn học|Tùy bút, tản văn|Tục ngữ|Số từ, phó từ|Mở rộng thành phần câu|Liên kết và mạch lạc|Viết bài biểu cảm, nghị luận');
+put(7,'Tiếng Anh','Hobbies|Healthy living|Community service|Music and arts|Food and drink|A visit to a school|Traffic|Films|Festivals|So sánh và câu hỏi Wh-');
+put(7,'Khoa học tự nhiên','Nguyên tử, nguyên tố hóa học|Bảng tuần hoàn|Phân tử, liên kết hóa học, hóa trị|Tốc độ|Âm thanh|Ánh sáng|Từ trường|Trao đổi chất và năng lượng ở sinh vật|Cảm ứng, sinh trưởng và sinh sản');
+put(7,'Lịch sử và Địa lí','Tây Âu trung đại|Trung Quốc và Ấn Độ phong kiến|Đông Nam Á nửa sau thế kỉ X đến XVI|Ngô, Đinh, Tiền Lê|Đại Việt thời Lý, Trần, Hồ|Khởi nghĩa Lam Sơn và Lê sơ|Châu Âu|Châu Á|Châu Phi|Châu Mỹ, châu Đại Dương, Nam Cực');
+put(7,'Giáo dục công dân','Tự hào truyền thống quê hương|Quan tâm, cảm thông, chia sẻ|Học tập tự giác, tích cực|Giữ chữ tín|Bảo tồn di sản văn hóa|Ứng phó với tâm lí căng thẳng|Phòng chống bạo lực học đường|Quản lí tiền|Phòng chống tệ nạn xã hội|Quyền và nghĩa vụ trong gia đình');
+put(7,'Tin học','Thiết bị vào ra, hệ điều hành|Mạng xã hội|Ứng xử trên mạng|Bảng tính: công thức và hàm|Trình chiếu|Tìm kiếm và sắp xếp');
+put(7,'Công nghệ','Trồng trọt|Lâm nghiệp|Chăn nuôi|Thủy sản');
+put(8,'Toán','Đa thức nhiều biến|Hằng đẳng thức đáng nhớ và phân tích thành nhân tử|Tứ giác|Định lí Thalès|Dữ liệu và biểu đồ|Phân thức đại số|Phương trình bậc nhất và hàm số bậc nhất|Xác suất của biến cố|Tam giác đồng dạng và định lí Pythagore|Hình chóp tam giác đều, tứ giác đều');
+put(8,'Ngữ văn','Truyện lịch sử|Thơ Đường luật|Nghị luận xã hội|Truyện cười và hài kịch|Thơ sáu chữ, bảy chữ|Văn bản thông tin|Biệt ngữ, từ tượng hình, tượng thanh|Trợ từ, thán từ, thành phần biệt lập|Viết bài phân tích tác phẩm');
+put(8,'Tiếng Anh','Leisure time|Life in the countryside|Teenagers|Ethnic groups of Viet Nam|Our customs and traditions|Lifestyles|Environmental protection|Shopping|Natural disasters|Science and technology|Câu điều kiện loại 1, câu tường thuật');
+put(8,'Khoa học tự nhiên','Phản ứng hóa học, mol và tính theo phương trình|Dung dịch và nồng độ|Tốc độ phản ứng và chất xúc tác|Acid, base, pH, oxide, muối|Khối lượng riêng và áp suất|Tác dụng làm quay của lực, đòn bẩy|Điện|Nhiệt|Cơ thể người|Sinh thái');
+put(8,'Lịch sử và Địa lí','Cách mạng tư sản và cách mạng công nghiệp|Đông Nam Á thế kỉ XVI đến XIX|Việt Nam thế kỉ XVI đến XVIII|Phong trào Tây Sơn|Nhà Nguyễn|Việt Nam chống Pháp cuối thế kỉ XIX|Địa hình và khoáng sản Việt Nam|Khí hậu và thủy văn|Đất và sinh vật|Biển đảo Việt Nam');
+put(8,'Giáo dục công dân','Tự hào truyền thống dân tộc|Tôn trọng sự đa dạng|Lao động cần cù, sáng tạo|Bảo vệ lẽ phải|Bảo vệ môi trường|Xác định mục tiêu cá nhân|Phòng chống bạo lực gia đình|Lập kế hoạch chi tiêu|Phòng ngừa tai nạn vũ khí, cháy nổ, chất độc hại|Quyền và nghĩa vụ lao động');
+put(8,'Tin học','Lịch sử máy tính|Thông tin số và đạo đức số|Bảng tính: sắp xếp, lọc, biểu đồ|Soạn thảo và trình chiếu nâng cao|Lập trình trực quan: thuật toán|Tin học và nghề nghiệp');
+put(8,'Công nghệ','Vẽ kĩ thuật|Cơ khí|An toàn điện|Kĩ thuật điện|Thiết kế kĩ thuật');
+put(9,'Toán','Phương trình và hệ hai phương trình bậc nhất|Bất đẳng thức, bất phương trình bậc nhất|Căn bậc hai, căn bậc ba|Hệ thức lượng trong tam giác vuông|Đường tròn|Hàm số y = ax², phương trình bậc hai, định lí Viète|Tần số và biểu đồ|Xác suất|Đường tròn ngoại tiếp, nội tiếp, tứ giác nội tiếp|Hình trụ, hình nón, hình cầu|Bài toán thi vào lớp 10');
+put(9,'Ngữ văn','Truyện truyền kì|Thơ song thất lục bát|Truyện thơ Nôm và Truyện Kiều|Thơ tám chữ, thơ tự do|Truyện trinh thám|Bi kịch|Nghị luận xã hội|Nghị luận văn học|Từ Hán Việt, câu ghép, biện pháp tu từ|Ôn thi vào lớp 10');
+put(9,'Tiếng Anh','Local community|City life|Healthy living for teens|Remembering the past|Wonders of Viet Nam|Jobs|Tourism|English in the world|Planet Earth|Electronic devices|Wish, câu bị động, mệnh đề quan hệ, câu điều kiện');
+put(9,'Khoa học tự nhiên','Công cơ học, công suất, cơ năng|Ánh sáng: khúc xạ, thấu kính|Điện trở, định luật Ohm, mạch điện|Cảm ứng điện từ|Năng lượng với cuộc sống|Kim loại|Hydrocarbon và nhiên liệu|Ethylic alcohol, acetic acid, lipid, carbohydrate, protein, polymer|Di truyền: ADN, gene, nhiễm sắc thể|Tiến hóa');
+put(9,'Lịch sử và Địa lí','Thế giới 1918–1945|Việt Nam 1918–1945|Thế giới 1945–1991|Việt Nam 1945–1991|Thế giới và Việt Nam từ 1991 đến nay|Dân cư Việt Nam|Các ngành kinh tế|Các vùng kinh tế|Vùng biển và kinh tế biển');
+put(9,'Giáo dục công dân','Sống có lí tưởng|Khoan dung|Tích cực tham gia hoạt động cộng đồng|Khách quan, công bằng|Bảo vệ hòa bình|Quản lí thời gian|Thích ứng với thay đổi|Tiêu dùng thông minh|Vi phạm pháp luật và trách nhiệm pháp lí|Quyền tự do kinh doanh, nghĩa vụ nộp thuế');
+put(9,'Tin học','Thế giới kĩ thuật số|Đánh giá thông tin|Pháp luật và đạo đức số|Phần mềm mô phỏng|Trình bày thông tin|Giải quyết vấn đề, lập trình|Hướng nghiệp');
+put(9,'Công nghệ','Định hướng nghề nghiệp|Lắp đặt mạng điện trong nhà|Trồng cây ăn quả|Chế biến thực phẩm');
+put(10,'Toán','Mệnh đề và tập hợp|Bất phương trình bậc nhất hai ẩn|Hệ thức lượng trong tam giác|Vectơ|Các số đặc trưng của mẫu số liệu|Hàm số, đồ thị, hàm số bậc hai|Phương pháp tọa độ trong mặt phẳng|Đại số tổ hợp|Xác suất cổ điển');
+put(10,'Ngữ văn','Thần thoại và sử thi|Thơ Đường luật|Văn bản nghị luận|Chèo, tuồng|Thơ văn Nguyễn Trãi|Truyện ngắn, tiểu thuyết|Văn bản thông tin|Lỗi dùng từ, mạch lạc, liên kết|Viết bài nghị luận xã hội, nghị luận văn học');
+put(10,'Tiếng Anh','Family life|Humans and the environment|Music|For a better community|Inventions|Gender equality|Viet Nam and international organisations|New ways to learn|Protecting the environment|Ecotourism|Các thì, câu bị động, mệnh đề quan hệ, câu điều kiện');
+put(10,'Vật lí','Làm quen với Vật lí|Động học: độ dịch chuyển, vận tốc, gia tốc|Chuyển động thẳng biến đổi đều, rơi tự do, ném ngang|Động lực học: ba định luật Newton|Năng lượng, công, công suất|Động lượng|Chuyển động tròn|Biến dạng của vật rắn');
+put(10,'Hóa học','Cấu tạo nguyên tử|Bảng tuần hoàn và định luật tuần hoàn|Liên kết hóa học|Phản ứng oxi hóa – khử|Năng lượng hóa học|Tốc độ phản ứng|Nhóm halogen');
+put(10,'Sinh học','Giới thiệu khái quát Sinh học và cấp độ tổ chức sống|Thành phần hóa học của tế bào|Cấu trúc tế bào|Trao đổi chất qua màng|Enzyme, hô hấp và quang hợp|Thông tin ở tế bào, chu kì tế bào và phân bào|Vi sinh vật|Virus');
+put(10,'Lịch sử','Lịch sử và Sử học|Vai trò của Sử học|Một số nền văn minh thế giới cổ – trung đại|Các cuộc cách mạng công nghiệp|Văn minh Đông Nam Á|Văn minh Đại Việt|Cộng đồng các dân tộc Việt Nam');
+put(10,'Địa lí','Bản đồ|Trái Đất, thạch quyển|Khí quyển|Thủy quyển|Sinh quyển, đất|Quy luật địa lí|Địa lí dân cư|Các nguồn lực và cơ cấu kinh tế|Địa lí các ngành kinh tế|Phát triển bền vững');
+put(10,'Giáo dục kinh tế và pháp luật','Hoạt động kinh tế cơ bản|Thị trường và cơ chế thị trường|Ngân sách nhà nước và thuế|Sản xuất kinh doanh|Tín dụng|Lập kế hoạch tài chính|Hệ thống pháp luật Việt Nam|Hiến pháp|Hệ thống chính trị');
+put(10,'Tin học','Tin học và xử lí thông tin|Mạng máy tính và Internet|Đạo đức, pháp luật, văn hóa số|Phần mềm đồ họa|Python: biến, rẽ nhánh, lặp|Python: hàm, danh sách, xâu|Định hướng nghề nghiệp');
+put(10,'Công nghệ','Đại cương về công nghệ|Đổi mới công nghệ|Vẽ kĩ thuật|Thiết kế kĩ thuật|Trồng trọt: đất, phân bón, giống cây');
+put(10,'Giáo dục quốc phòng và an ninh','Truyền thống đánh giặc giữ nước|Quân đội và Công an|Phòng chống vi phạm pháp luật về ma túy|An toàn giao thông|Bảo vệ chủ quyền lãnh thổ|Đội ngũ, cấp cứu ban đầu');
+put(11,'Toán','Hàm số lượng giác và phương trình lượng giác|Dãy số, cấp số cộng, cấp số nhân|Mẫu số liệu ghép nhóm|Quan hệ song song trong không gian|Giới hạn, hàm số liên tục|Hàm số mũ và lôgarit|Quan hệ vuông góc trong không gian|Quy tắc tính xác suất|Đạo hàm');
+put(11,'Ngữ văn','Truyện ngắn|Thơ trữ tình|Nghị luận|Truyện thơ|Bi kịch|Kí, tùy bút, tản văn|Văn bản thông tin|Truyện Kiều|Viết nghị luận xã hội, nghị luận văn học');
+put(11,'Tiếng Anh','A long and healthy life|The generation gap|Cities of the future|ASEAN|Global warming|Heritage preservation|Education options for school-leavers|Becoming independent|Social issues|The ecosystem|Gerund, to-infinitive, mệnh đề phân từ, câu chẻ');
+put(11,'Vật lí','Dao động điều hòa|Sóng cơ và sóng điện từ|Giao thoa và sóng dừng|Điện trường|Tụ điện|Dòng điện không đổi, mạch điện|Công suất và năng lượng điện');
+put(11,'Hóa học','Cân bằng hóa học|Nitrogen và sulfur|Đại cương hóa hữu cơ|Hydrocarbon|Dẫn xuất halogen, alcohol, phenol|Hợp chất carbonyl, carboxylic acid');
+put(11,'Sinh học','Trao đổi nước, khoáng và quang hợp ở thực vật|Hô hấp, tiêu hóa, tuần hoàn ở động vật|Miễn dịch và bài tiết|Cảm ứng ở sinh vật|Sinh trưởng và phát triển|Sinh sản');
+put(11,'Lịch sử','Cách mạng tư sản và chủ nghĩa tư bản|Chủ nghĩa xã hội từ 1917 đến nay|Đông Nam Á giành độc lập|Chiến tranh bảo vệ Tổ quốc trong lịch sử Việt Nam|Cải cách Hồ Quý Ly, Lê Thánh Tông, Minh Mạng|Biển Đông');
+put(11,'Địa lí','Sự khác biệt về phát triển kinh tế – xã hội|Toàn cầu hóa và khu vực hóa|Khu vực Mỹ La-tinh|Liên minh châu Âu|Đông Nam Á|Tây Nam Á|Hoa Kỳ|Liên bang Nga|Nhật Bản|Trung Quốc');
+put(11,'Giáo dục kinh tế và pháp luật','Cạnh tranh, cung cầu|Lạm phát, thất nghiệp|Thị trường lao động, việc làm|Ý tưởng và cơ hội kinh doanh|Đạo đức kinh doanh|Văn hóa tiêu dùng|Quyền bình đẳng của công dân|Quyền tự do cơ bản của công dân');
+put(11,'Tin học','Hệ điều hành và phần mềm|Lưu trữ đám mây, thư điện tử|Ứng xử trên không gian mạng|Cơ sở dữ liệu quan hệ|SQL cơ bản|Kĩ thuật lập trình: tìm kiếm, sắp xếp');
+put(11,'Công nghệ','Cơ khí chế tạo|Vật liệu cơ khí|Động cơ đốt trong và ô tô|Chăn nuôi: giống, thức ăn, phòng bệnh');
+put(11,'Giáo dục quốc phòng và an ninh','Bảo vệ chủ quyền biển đảo|Luật Nghĩa vụ quân sự|Phòng chống tội phạm, tệ nạn xã hội|An ninh mạng|Kĩ thuật sử dụng lựu đạn (lí thuyết an toàn)|Cứu thương');
+put(12,'Toán','Ứng dụng đạo hàm để khảo sát hàm số|Vectơ và tọa độ trong không gian|Số đặc trưng đo mức độ phân tán|Nguyên hàm và tích phân|Phương pháp tọa độ: mặt phẳng, đường thẳng, mặt cầu|Xác suất có điều kiện, công thức Bayes|Ôn thi tốt nghiệp THPT');
+put(12,'Ngữ văn','Tiểu thuyết hiện đại|Thơ trữ tình hiện đại|Văn bản nghị luận|Truyện truyền kì|Tác gia Hồ Chí Minh|Hài kịch|Kí, phóng sự, hồi kí|Văn bản thông tin|Ôn thi tốt nghiệp THPT');
+put(12,'Tiếng Anh','Life stories|A multicultural world|Green living|Urbanisation|The world of work|Artificial intelligence|The world of mass media|Wildlife conservation|Career paths|Lifelong learning|Ôn thi tốt nghiệp THPT');
+put(12,'Vật lí','Vật lí nhiệt|Khí lí tưởng|Từ trường và cảm ứng điện từ|Vật lí hạt nhân và phóng xạ|Ôn thi tốt nghiệp THPT');
+put(12,'Hóa học','Ester – lipid|Carbohydrate|Hợp chất chứa nitrogen|Polymer|Pin điện và điện phân|Đại cương kim loại|Nguyên tố nhóm IA, IIA|Kim loại chuyển tiếp và phức chất|Ôn thi tốt nghiệp THPT');
+put(12,'Sinh học','Di truyền phân tử|Di truyền nhiễm sắc thể và quy luật di truyền|Di truyền quần thể và ứng dụng|Tiến hóa|Sinh thái học và môi trường|Ôn thi tốt nghiệp THPT');
+put(12,'Lịch sử','Thế giới trong và sau Chiến tranh lạnh|ASEAN|Cách mạng tháng Tám và kháng chiến 1945–1975|Công cuộc Đổi mới từ 1986|Đối ngoại Việt Nam|Hồ Chí Minh trong lịch sử Việt Nam|Ôn thi tốt nghiệp THPT');
+put(12,'Địa lí','Vị trí và tự nhiên Việt Nam|Sử dụng tài nguyên, bảo vệ môi trường|Dân cư và đô thị hóa|Chuyển dịch cơ cấu kinh tế|Nông, lâm, thủy sản|Công nghiệp và dịch vụ|Các vùng kinh tế|Kĩ năng Atlat, biểu đồ, bảng số liệu');
+put(12,'Giáo dục kinh tế và pháp luật','Tăng trưởng và phát triển kinh tế|Hội nhập kinh tế quốc tế|Bảo hiểm và an sinh xã hội|Lập kế hoạch kinh doanh|Quản lí thu chi|Quyền và nghĩa vụ công dân về kinh tế, văn hóa, xã hội|Pháp luật quốc tế');
+put(12,'Tin học','Trí tuệ nhân tạo|Mạng máy tính|Ứng xử và đạo đức số|HTML và CSS|Cơ sở dữ liệu|Hướng nghiệp công nghệ thông tin');
+put(12,'Công nghệ','Công nghệ điện – điện tử|Mạch điện ba pha|Điện tử tương tự và số|Vi điều khiển|Lâm nghiệp và thủy sản');
+put(12,'Giáo dục quốc phòng và an ninh','Bảo vệ Tổ quốc trong tình hình mới|Tổ chức Quân đội, Công an|Tuyển sinh quân sự, công an|Phòng chống chiến tranh công nghệ cao (lí thuyết)|Chiến thuật và cứu thương cơ bản');
+var ARTS={'Âm nhạc':['Nốt nhạc và cao độ','Trường độ và nhịp','Đọc nhạc','Nhạc cụ','Thường thức âm nhạc'],'Mĩ thuật':['Màu sắc','Đường nét và hình khối','Bố cục','Trang trí','Thường thức mĩ thuật']};
+for(var g=1;g<=9;g++)for(var a in ARTS)C[g][a]=ARTS[a];
+for(var h=1;h<=2;h++)C[h]['Đạo đức']=['Yêu quê hương','Kính trọng ông bà, cha mẹ','Quan tâm bạn bè','Tự giác làm việc của mình','Thật thà','An toàn khi vui chơi'];
+
+var LV=['Mất gốc','Cơ bản','Khá','Giỏi'];
+var LVD=['Ôn lại nền tảng, câu rất dễ','Nắm chắc kiến thức của bài','Vận dụng nhiều bước','Bài nâng cao'];
+var ST=null,ME=null,root=null,body=null,stack=[],ver=0;
+var G=function(i){return document.getElementById(i)};
+function el(tag,attrs){
+  var e=document.createElement(tag),i,k;
+  for(k in attrs||{}){var v=attrs[k];if(k==='text')e.textContent=v;else if(k==='on'){for(var n in v)e.addEventListener(n,v[n])}else if(v!=null&&v!==false)e.setAttribute(k,v===true?'':v)}
+  for(i=2;i<arguments.length;i++)if(arguments[i])e.append(arguments[i]);
+  return e;
+}
+function btn(text,fn,cls){return el('button',{type:'button',class:'hcb'+(cls?' '+cls:''),text:text,on:{click:fn}})}
+function say(t){try{toast(t)}catch(e){alert(t)}}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var ERR={net:'Không kết nối được. Kiểm tra mạng rồi thử lại.',auth:'Phiên đăng nhập đã hết. Hãy tải lại trang.',hidden:'Mục này đang được quản trị viên tắt.',limit:'Hôm nay bạn đã nhờ AI soạn đủ số lượt. Bạn vẫn làm được các bài đã có, mai quay lại nhé.',ai:'AI chưa soạn được bài lúc này. Hãy thử lại sau ít phút.',access:'Tài khoản chưa được cấp quyền.',maint:'Hệ thống đang bảo trì.'};
+function why(r){return ERR[r&&r.error]||'Có lỗi, hãy thử lại.'}
+function api(b,ms){return window.A9&&A9.study?A9.study(b,ms):Promise.resolve({ok:false,error:'net'})}
+function vnDay(t){return new Date((t||Date.now())+7*3600e3).toISOString().slice(0,10)}
+
+function css(){
+  if(G('dkhocss'))return;
+  var s=el('style',{id:'dkhocss'});
+  s.textContent='#dkhoc{position:fixed;inset:0;z-index:40;background:var(--bg,#fff);color:var(--tx,#111);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}'
+  +'#dkhoc .hch{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bd,#ddd)}#dkhoc .hch b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}'
+  +'#dkhoc .hcw{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}#dkhoc .hcm{max-width:720px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom,0px))}'
+  +'#dkhoc .hcb{font:inherit;color:inherit;background:var(--sb,#f4f4f4);border:1px solid var(--bd,#ddd);border-radius:10px;padding:9px 13px;min-height:40px;cursor:pointer;text-align:left}'
+  +'#dkhoc .hcb:hover{background:var(--hv,#eee)}#dkhoc .hcb:disabled{opacity:.6;cursor:default}#dkhoc .hcb.pri{background:var(--ac,#2563eb);border-color:var(--ac,#2563eb);color:#fff;text-align:center;font-weight:600}'
+  +'#dkhoc .hcb.sm{min-height:32px;padding:4px 10px;font-size:13px}#dkhoc .hcc{border:1px solid var(--bd,#ddd);border-radius:14px;padding:13px 14px;margin-bottom:12px}'
+  +'#dkhoc .hcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}#dkhoc .hcg .hcb{text-align:center;font-weight:600}#dkhoc .hcg.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}'
+  +'#dkhoc .hcl{display:flex;flex-direction:column;gap:8px}#dkhoc .hcl .hcb{display:flex;justify-content:space-between;gap:8px;align-items:center}'
+  +'#dkhoc .hcu{color:var(--mu,#666);font-size:13px}#dkhoc h3{margin:14px 0 8px;font-size:15px}#dkhoc .hcrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}'
+  +'#dkhoc select,#dkhoc input,#dkhoc textarea{font:inherit;color:inherit;background:var(--bg,#fff);border:1px solid var(--bd,#ddd);border-radius:10px;padding:8px 10px;min-height:40px}'
+  +'#dkhoc textarea{width:100%;min-height:90px;resize:vertical}#dkhoc .hcq{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.55;margin:6px 0 12px}'
+  +'#dkhoc .hco{width:100%;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}#dkhoc .hco.ok{border-color:#16a34a;background:rgba(22,163,74,.16);opacity:1}#dkhoc .hco.no{border-color:#dc2626;background:rgba(220,38,38,.14);opacity:1}'
+  +'#dkhoc .hcs{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-left:3px solid var(--ac,#2563eb);padding:4px 0 4px 12px;margin-top:8px}'
+  +'#dkhoc .hcbar{height:6px;border-radius:3px;background:var(--bd,#ddd);overflow:hidden;margin-bottom:8px}#dkhoc .hcbar i{display:block;height:100%;background:var(--ac,#2563eb)}'
+  +'#dkhoc .hcmd{line-height:1.6;overflow-wrap:anywhere}#dkhoc .hcmd pre{overflow:auto}';
+  document.head.append(s);
+}
+
+/* ---------- khung và điều hướng ---------- */
+function open(){
+  css();
+  if(!root){
+    body=el('div',{class:'hcm'});
+    root=el('div',{id:'dkhoc',role:'dialog','aria-label':'Học theo lớp'},
+      el('div',{class:'hch'},el('button',{type:'button',class:'hcb sm',id:'hcback','aria-label':'Quay lại',text:'←',on:{click:back}}),el('b',{id:'hctt'}),el('span',{id:'hcst',class:'hcu'}),el('button',{type:'button',class:'hcb sm','aria-label':'Đóng',text:'✕',on:{click:close}})),
+      el('div',{class:'hcw'},body));
+  }
+  if(!root.isConnected)document.body.append(root);
+  try{if(innerWidth<760)G('sb').classList.add('off')}catch(e){}
+  stack=[home];render();refreshMe();
+}
+function close(){ver++;if(root)root.remove();stack=[]}
+function go(v){stack.push(v);render()}
+function back(){if(stack.length>1){stack.pop();render()}else close()}
+function render(){
+  ver++;body.textContent='';G('hcback').style.visibility=stack.length>1?'visible':'hidden';
+  stack[stack.length-1](ver);
+  body.parentNode.scrollTop=0;
+}
+function title(t){G('hctt').textContent=t}
+function chip(){var c=G('hcst');if(c)c.textContent=ME?'🔥 '+ME.streak+' · ⭐ '+ME.xp:''}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&root&&root.isConnected&&!e.defaultPrevented){e.preventDefault();back()}});
+
+async function refreshMe(){
+  var r=await api({op:'me'});if(!r.ok)return;
+  ME=r;chip();syncReminder();
+  if(stack.length===1&&root&&root.isConnected)render();
+}
+
+/* ---------- trang chính ---------- */
+function home(){
+  title('Học theo lớp 1–12');chip();
+  if(ST&&ST.admin){
+    var t=el('button',{type:'button',class:'hcb sm'+(ST.public?'':' pri'),text:ST.public?'Ẩn khỏi mọi người':'Cho mọi người dùng'});
+    t.addEventListener('click',async function(){
+      var want=!ST.public;
+      if(!confirm(want?'Cho tất cả người dùng thấy công cụ Học tập?':'Ẩn công cụ Học tập, chỉ admin thấy?'))return;
+      t.disabled=true;var r=await api({op:'admin.public',public:want});
+      if(!r.ok){t.disabled=false;return say(why(r))}
+      ST.public=r.public;render();say(r.public?'Đã mở cho mọi người (họ thấy khi mở lại trang).':'Đã ẩn, chỉ admin thấy.');
+    });
+    body.append(el('div',{class:'hcc'},el('b',{text:ST.public?'Đang mở cho mọi người':'Chỉ admin đang thấy'}),el('div',{class:'hcrow'},t)));
+  }
+  var st=ME?el('div',{class:'hcc'},
+    el('b',{text:ME.streak?'🔥 Chuỗi '+ME.streak+' ngày':'🔥 Chưa có chuỗi'}),
+    el('div',{class:'hcu',text:(ME.doneToday?'Hôm nay đã học ✓':'Hôm nay chưa học: làm xong một bộ bài để giữ chuỗi')+' · Dài nhất '+ME.best+' ngày · '+ME.xp+' điểm'})):null;
+  if(st)body.append(st);
+  body.append(reminderCard());
+  body.append(el('div',{class:'hcc'},el('b',{text:'Bài trong SGK, SBT của bạn'}),
+    el('div',{class:'hcu',text:'Chụp ảnh hoặc gõ đề trong sách, AI hướng dẫn giải từng bước.'}),
+    el('div',{class:'hcrow'},btn('Hỏi bài trong sách',function(){ask('Đây là bài trong SGK/SBT của mình (bộ Kết nối tri thức). Hãy hướng dẫn mình làm từng bước, giải thích vì sao, rồi cho mình một bài tương tự để tự làm.\nLớp: \nMôn: \nĐề bài (mình gõ hoặc gửi ảnh): ')},'pri'))));
+  body.append(el('h3',{text:'Chọn lớp'}));
+  var g=el('div',{class:'hcg'}),last=lsGet('dkhoc_grade',0);
+  for(var i=1;i<=12;i++)(function(n){g.append(btn('Lớp '+n,function(){lsSet('dkhoc_grade',n);go(grade(n))},n===last?'pri':''))})(i);
+  body.append(g);
+  if(last&&C[last])body.append(el('h3',{text:'Thử thách hôm nay (lớp '+last+')'}),challenge(last));
+}
+function challenge(g){
+  var w=el('div',{class:'hcg wide'}),day=vnDay();
+  ['Toán','Ngữ văn','Tiếng Việt','Tiếng Anh'].forEach(function(s){
+    if(C[g][s])w.append(btn(s,function(){go(practice(g,s,'Thử thách ngày '+day+' (ôn tập tổng hợp)',2))}));
+  });
+  return w;
+}
+function grade(n){return function(){
+  title('Lớp '+n);
+  var w=el('div',{class:'hcg wide'});
+  Object.keys(C[n]).forEach(function(s){w.append(btn(s,function(){go(subject(n,s))}))});
+  body.append(el('h3',{text:'Chọn môn'}),w);
+}}
+function doneLv(g,s,t){var p=ME&&ME.progress&&ME.progress[g+'|'+s+'|'+t],n=-1;if(p)for(var i=0;i<4;i++)if((p[i]||0)>=80)n=i;return n}
+function subject(g,s){return function(){
+  title(s+' '+g);
+  var list=el('div',{class:'hcl'});
+  C[g][s].forEach(function(t){
+    var d=doneLv(g,s,t);
+    var b=btn('',function(){go(topic(g,s,t))});
+    b.append(el('span',{text:t}),el('span',{class:'hcu',text:d>=0?'✓ '+LV[d]:''}));
+    list.append(b);
+  });
+  var inp=el('input',{type:'text',maxlength:'120',placeholder:'Tên bài trong sách của bạn','aria-label':'Tên bài trong sách',style:'flex:1;min-width:180px'});
+  function own(){var v=inp.value.replace(/["\s]+/g,' ').trim();if(v)go(topic(g,s,v))}
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')own()});
+  body.append(list,el('h3',{text:'Không thấy bài cần học?'}),el('div',{class:'hcrow'},inp,btn('Học bài này',own)));
+}}
+function topic(g,s,t){return function(){
+  title(t);
+  var p=ME&&ME.progress&&ME.progress[g+'|'+s+'|'+t]||{};
+  body.append(el('div',{class:'hcu',text:s+' lớp '+g+'. Mất gốc thì bắt đầu từ mức đầu, đúng từ 80% thì lên mức tiếp theo.'}));
+  LV.forEach(function(name,l){
+    body.append(el('div',{class:'hcc',style:'margin-top:10px'},
+      el('b',{text:(l+1)+'. '+name+(p[l]!=null?' · đúng cao nhất '+p[l]+'%':'')}),el('div',{class:'hcu',text:LVD[l]}),
+      el('div',{class:'hcrow'},btn('Học lý thuyết',function(){go(lesson(g,s,t,l))}),btn('Làm bài tập',function(){go(practice(g,s,t,l))},'pri'))));
+  });
+}}
+
+/* ---------- bài giảng ---------- */
+function lesson(g,s,t,l){return async function(v){
+  title(t+' · '+LV[l]);
+  var wait=el('p',{class:'hcu',text:'Đang tải bài giảng… (lần đầu AI soạn nên hơi lâu)'});body.append(wait);
+  var r=await api({op:'lesson',grade:g,subject:s,topic:t,level:l},140000);
+  if(v!==ver)return;
+  wait.remove();
+  if(!r.ok)return fail(r);
+  var d=el('div',{class:'hcmd body'});
+  if(typeof md==='function')d.innerHTML=md(r.content);else{d.style.whiteSpace='pre-wrap';d.textContent=r.content}
+  body.append(el('div',{class:'hcu',text:'Bài giảng do AI soạn, hãy đối chiếu với sách khi thấy chỗ lạ.'}),d,
+    el('div',{class:'hcrow'},btn('Làm bài tập mức này',function(){stack.pop();go(practice(g,s,t,l))},'pri'),
+      btn('Hỏi thêm AI',function(){ask('Mình đang học '+s+' lớp '+g+', bài "'+t+'" ở mức '+LV[l]+'. Mình chưa hiểu chỗ: ')})));
+}}
+function fail(r){body.append(el('p',{text:why(r)}),el('div',{class:'hcrow'},btn('Thử lại',render)))}
+
+/* ---------- làm bài ---------- */
+function seenKey(g,s,t,l){return 'dkhoc_seen:'+g+'|'+s+'|'+t+'|'+l}
+function practice(g,s,t,l){
+  var S=null;
+  return async function(v){
+    title(t+' · '+LV[l]);
+    if(!S){
+      var wait=el('p',{class:'hcu',text:'Đang chuẩn bị bài… (đề mới AI soạn và kiểm tra lại, có thể mất 1–2 phút)'});body.append(wait);
+      var r=await api({op:'practice',grade:g,subject:s,topic:t,level:l,seen:lsGet(seenKey(g,s,t,l),[])},150000);
+      if(v!==ver)return;
+      wait.remove();
+      if(!r.ok)return fail(r);
+      S={items:r.items,i:0,right:0,total:r.items.filter(function(x){return x.kind==='mc'}).length,sent:false,result:null,pick:{},note:r.note};
+    }
+    step();
+    function step(){
+      body.textContent='';
+      if(S.i>=S.items.length)return end();
+      var it=S.items[S.i];
+      body.append(el('div',{class:'hcbar'},el('i',{style:'width:'+Math.round(S.i/S.items.length*100)+'%'})),
+        el('div',{class:'hcu',text:(it.kind==='mc'?'Câu '+(S.i+1)+'/'+S.total:'Câu tự luận')+(it.kind==='mc'&&!it.verified?' · chưa được kiểm tra chéo':'')+(S.note&&S.i===0?' · đang dùng lại bài cũ':'')}),
+        el('div',{class:'hcq',text:it.q}));
+      var after=el('div'),hint=el('div',{class:'hcs'});
+      var hb=btn('Gợi ý',function(){hint.textContent=it.hint||'Đọc kĩ đề, xác định điều đã biết và điều cần tìm.';hb.after(hint);hb.disabled=true},'sm');
+      var nextBtn=function(){return btn(S.i+1<S.items.length?'Câu tiếp':'Xem kết quả',function(){S.i++;step()},'pri')};
+      var tools=function(){return el('div',{class:'hcrow'},nextBtn(),btn('Câu này sai?',async function(e){
+        var b=e.currentTarget;b.disabled=true;var r=await api({op:'report',id:it.id});say(r.ok?'Đã báo lỗi, cảm ơn bạn.':why(r));if(!r.ok)b.disabled=false},'sm'),
+        btn('Hỏi AI về câu này',function(){ask('Giải thích kĩ giúp mình câu này ('+s+' lớp '+g+'):\n'+it.q+(it.options?'\n'+it.options.map(function(o,k){return 'ABCD'[k]+'. '+o}).join('\n'):''))},'sm'))};
+      if(it.kind==='mc'){
+        var opts=it.options.map(function(o,k){
+          return el('button',{type:'button',class:'hcb hco',text:'ABCD'[k]+'. '+o,on:{click:function(){choose(k)}}});
+        });
+        var shown=function(k){
+          opts.forEach(function(b,j){b.disabled=true;if(j===it.answer)b.classList.add('ok');else if(j===k)b.classList.add('no')});
+          after.append(el('b',{text:k===it.answer?'Đúng rồi!':'Chưa đúng. Đáp án: '+'ABCD'[it.answer]}),el('div',{class:'hcs',text:it.solution}),tools());
+        };
+        var choose=function(k){if(S.pick[S.i]!=null)return;S.pick[S.i]=k;if(k===it.answer)S.right++;shown(k)};
+        opts.forEach(function(b){body.append(b)});
+        body.append(hb,after);
+        if(S.pick[S.i]!=null)shown(S.pick[S.i]);
+      }else{
+        var ta=el('textarea',{placeholder:'Viết bài làm của bạn ở đây (hoặc làm ra giấy)','aria-label':'Bài làm'});
+        var see=btn('Xem hướng dẫn giải',function(){see.disabled=true;after.append(el('div',{class:'hcs',text:it.solution}),tools())});
+        body.append(ta,el('div',{class:'hcrow'},hb,see,btn('Nhờ AI chấm bài',function(){
+          if(!ta.value.trim())return say('Hãy viết bài làm trước, hoặc gửi ảnh bài làm trong khung chat.');
+          ask('Hãy chấm bài làm của mình như giáo viên, chỉ ra chỗ sai và cách sửa.\nMôn '+s+' lớp '+g+'\nĐề: '+it.q+'\nBài làm: '+ta.value.trim());
+        })),after);
+      }
+    }
+    async function end(){
+      title(t+' · Kết quả');
+      var pc=S.total?Math.round(S.right/S.total*100):0;
+      var info=el('div',{class:'hcu',text:'Đang lưu kết quả…'});
+      body.append(el('div',{class:'hcc'},el('b',{text:'Đúng '+S.right+'/'+S.total+' câu ('+pc+'%)'}),
+        el('div',{text:pc>=80?(l<3?'Rất tốt! Bạn đủ sức lên mức '+LV[l+1]+'.':'Xuất sắc! Bạn đã chinh phục mức cao nhất.'):pc>=50?'Khá ổn. Làm thêm một đề nữa để chắc hơn.':(l>0?'Chưa sao cả. Đọc lại lý thuyết hoặc xuống mức '+LV[l-1]+' cho chắc nền.':'Chưa sao cả. Đọc lại lý thuyết rồi thử lại, mỗi lần sẽ khá hơn.')}),info));
+      var row=el('div',{class:'hcrow'});
+      if(pc>=80&&l<3)row.append(btn('Lên mức '+LV[l+1],function(){stack.pop();go(practice(g,s,t,l+1))},'pri'));
+      row.append(btn('Đề khác cùng mức',function(){stack.pop();go(practice(g,s,t,l))},pc>=80&&l<3?'':'pri'),btn('Xem lý thuyết',function(){go(lesson(g,s,t,l))}));
+      if(pc<50&&l>0)row.append(btn('Xuống mức '+LV[l-1],function(){stack.pop();go(practice(g,s,t,l-1))}));
+      body.append(row);
+      var seen=lsGet(seenKey(g,s,t,l),[]);
+      S.items.forEach(function(x){if(seen.indexOf(x.id)<0)seen.push(x.id)});
+      lsSet(seenKey(g,s,t,l),seen.slice(-200));
+      if(!S.sent){
+        S.sent=true;var me=S,r=await api({op:'done',grade:g,subject:s,topic:t,level:l,correct:S.right,total:S.total});
+        if(r.ok){ME=r;chip();syncReminder();me.result=r.streakUp?'🔥 Chuỗi '+r.streak+' ngày!':'Đã lưu.'}else{me.sent=false;me.result='Chưa lưu được kết quả: '+why(r)}
+      }
+      info.textContent=S.result||'';
+    }
+  };
+}
+
+function ask(text){
+  close();
+  try{var n=G('nc');if(n)n.click()}catch(e){}
+  var i=G('inp');if(!i)return;
+  i.value=text;i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();
+  try{i.setSelectionRange(text.length,text.length)}catch(e){}
+}
+
+/* ---------- nhắc học mỗi ngày ---------- */
+function pref(){return lsGet('dkhoc_remind',{on:false,hour:19})}
+function appCan(){var D=window.DKApp;return !!(D&&typeof D.remind==='function')}
+function webCan(){return !window.DKApp&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function syncReminder(){
+  var p=pref(),streak=ME?ME.streak:0,last=ME&&ME.doneToday?vnDay():(ME&&ME.streak?vnDay(Date.now()-864e5):'');
+  if(appCan()&&ME){try{DKApp.remind(!!p.on,p.hour,streak,last)}catch(e){}}
+  if(window.caches&&ME){caches.open('dkhoc').then(function(c){return c.put('/dkhoc-state',new Response(JSON.stringify({streak:streak,lastDay:last}),{headers:{'Content-Type':'application/json'}}))}).catch(function(){})}
+}
+function keyBytes(s){var b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function timeout(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error('timeout'))},ms)})])}
+async function setRemind(on,hour){
+  if(appCan()){
+    try{if(on&&DKApp.askNotify)DKApp.askNotify()}catch(e){}
+    lsSet('dkhoc_remind',{on:on,hour:hour});syncReminder();
+    return on?'Đã bật. Máy sẽ nhắc khoảng '+hour+' giờ nếu hôm đó bạn chưa học (chọn Cho phép nếu máy hỏi).':'Đã tắt nhắc học.';
+  }
+  if(!webCan())throw new Error(window.DKApp?'Bản APK này chưa có nhắc học. Hãy cài bản APK mới.':'Trình duyệt này không hỗ trợ thông báo. Trên iPhone hãy thêm trang vào Màn hình chính rồi mở lại.');
+  var reg=await timeout(navigator.serviceWorker.ready,8000).catch(function(){throw new Error('Trang chưa sẵn sàng nhận thông báo, hãy tải lại rồi thử lần nữa.')});
+  var sub=await reg.pushManager.getSubscription();
+  if(!on){
+    if(sub){var x=await api({op:'push.off',endpoint:sub.endpoint});if(!x.ok&&x.error!=='hidden')throw new Error(why(x))}
+    lsSet('dkhoc_remind',{on:false,hour:hour});return 'Đã tắt nhắc học.';
+  }
+  if(await Notification.requestPermission()!=='granted')throw new Error('Bạn chưa cho phép thông báo. Hãy bật trong phần cài đặt của trình duyệt.');
+  var k=await api({op:'push.key'});if(!k.ok)throw new Error(why(k));
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(k.key)});
+  var r=await api({op:'push.on',endpoint:sub.endpoint,hour:hour});if(!r.ok)throw new Error(why(r));
+  lsSet('dkhoc_remind',{on:true,hour:hour});syncReminder();
+  return 'Đã bật. Thiết bị sẽ được nhắc khoảng '+hour+' giờ nếu hôm đó bạn chưa học.';
+}
+function reminderCard(){
+  var p=pref();
+  var sel=el('select',{'aria-label':'Giờ nhắc'});
+  for(var h=6;h<=22;h++)sel.append(el('option',{value:String(h),text:h+' giờ'}));
+  sel.value=String(p.hour);
+  var b=btn(p.on?'Tắt nhắc':'Bật nhắc',function(){run(!p.on)},p.on?'':'pri');
+  async function run(on){
+    b.disabled=sel.disabled=true;
+    try{say(await setRemind(on,+sel.value))}catch(e){say(e.message||'Chưa bật được thông báo.')}
+    if(stack.length===1&&root&&root.isConnected)render();
+  }
+  sel.addEventListener('change',function(){if(pref().on)run(true);else lsSet('dkhoc_remind',{on:false,hour:+sel.value})});
+  return el('div',{class:'hcc'},el('b',{text:'🔔 Nhắc học mỗi ngày'}),el('div',{class:'hcu',text:p.on?'Đang bật.':'Đang tắt.'}),el('div',{class:'hcrow'},sel,b));
+}
+
+/* ---------- nút trong ngăn Công cụ (chỉ hiện khi máy chủ cho phép) ---------- */
+function mount(){
+  if(G('hocbtn'))return true;
+  var a=G('lybtn')||G('vobtn')||G('gsbtn')||G('upbtn')||G('btbtn');if(!a)return false;
+  var n=el('button',{type:'button',class:a.parentNode.id==='dktl2'?'sbtn dktl':'sbtn',id:'hocbtn',title:'Học theo lớp 1–12',style:'display:flex;align-items:center;gap:8px',on:{click:open}});
+  n.innerHTML='<svg viewBox="0 0 24 24" width=16 height=16 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M2 8l10-5 10 5-10 5zM6 10.5V16c3 3 9 3 12 0v-5.5M22 8v6"/></svg><span>Học theo lớp 1–12</span>';
+  a.after(n);return true;
+}
+var tries=0,asking=false,waitUntil=0;
+async function boot(){
+  if(ST||asking||Date.now()<waitUntil)return;
+  if(!(window.A9&&A9.study&&A9.ready))return;
+  asking=true;var r=await api({op:'status'});asking=false;
+  if(!r.ok){waitUntil=Date.now()+30000;return}
+  ST=r;clearInterval(iv);
+  takeAppOpen();
+  if(!r.visible)return;
+  var m=setInterval(function(){if(mount()||++tries>80)clearInterval(m)},250);
+  if(wantOpen)fromNotice();else if(pref().on)refreshMe();
+}
+/* mở từ thông báo nhắc học */
+var wantOpen=/[?&]hoc=1\b/.test(location.search);
+function takeAppOpen(){try{if(window.DKApp&&DKApp.takeStudyOpen&&DKApp.takeStudyOpen())wantOpen=true}catch(e){}}
+function fromNotice(){
+  takeAppOpen();
+  if(!ST||!ST.visible){wantOpen=true;return}
+  wantOpen=false;
+  try{var u=new URL(location.href);u.searchParams.delete('hoc');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  if(!root||!root.isConnected)open();
+}
+if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener){
+  navigator.serviceWorker.addEventListener('message',function(e){if(e.data==='dkhoc-open')fromNotice()});
+  try{navigator.serviceWorker.startMessages()}catch(e){}
+}
+window.addEventListener('dkhoc-open',fromNotice);
+var iv=setInterval(boot,1500);
+window.dkHoc={open:open,close:close,curriculum:C,boot:boot,notice:fromNotice,get status(){return ST}};
 })();
 </script>
 </body></html>
